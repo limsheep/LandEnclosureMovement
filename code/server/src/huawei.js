@@ -244,6 +244,16 @@ export function createHuaweiAuth(config, deps = {}) {
       throw authUnavailable();
     }
     if (!response || !response.ok) {
+      let detail = '';
+      try {
+        const text = await response.text();
+        const parsed = JSON.parse(text);
+        detail = String(parsed.error ?? '') + ' ' + String(parsed.error_description ?? '');
+      } catch {
+        detail = '';
+      }
+      console.warn('[huawei] token exchange failed: status=' +
+        (response ? response.status : 'none') + ' ' + detail.trim());
       throw authFailed('华为账号授权码校验没有通过');
     }
     let data;

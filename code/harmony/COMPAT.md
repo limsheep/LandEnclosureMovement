@@ -82,8 +82,9 @@ Let's Encrypt 证书，80 端口保留 HTTP / ACME。`ALLOW_DEV_LOGIN = false` �
 
 服务端已在 2026-12-02 发布带 `src/huawei.js` 的版本：用 JWKS 校验 idToken 的
 RS256 / PS256 签名，并校验 `iss/aud/exp/sub`；未签名或过期的 idToken 返回
-`401 AUTH_FAILED`。服务端 `HUAWEI_CLIENT_ID` 为 `6917623325908891395`；建议再
-配置 `HUAWEI_CLIENT_SECRET` 走 authorization code + ID Token 双重校验。
+`401 AUTH_FAILED`。线上已配置 `HUAWEI_CLIENT_SECRET_FILE`，当前走
+**authorization code + ID Token 双重校验**（日志：
+`华为登录: Client ID 6917623325908891395，授权码 + ID Token 校验`）。
 
 **华为账号登录和地图都需要 AGC 配置**。真机日志里的两个典型错误：
 

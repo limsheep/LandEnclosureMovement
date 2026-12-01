@@ -91,9 +91,12 @@ deploy/artifacts/huawei-client-secret.txt
 powershell -ExecutionPolicy Bypass -File deploy\prod\set-huawei-secret.ps1
 ```
 
-脚本会：
+脚本会先用一次无效 code 调华为 token 接口做预检：如果返回
+`1203 invalid client_secret`，直接退出、不改线上配置（避免把登录打挂）。
+预检通过后：
 
-1. 把 secret 上传到 `/tmp`，安装为 `/etc/land-enclosure/huawei-client-secret`（600，root）；
+1. 把 secret 上传到 `/root`，安装为 `/etc/land-enclosure/huawei-client-secret`
+   （600、属主 `lim:lim`；目录 `750 root:lim`），服务账号 `lim` 可读、其他用户不可读；
 2. 写 systemd drop-in `HUAWEI_CLIENT_SECRET_FILE=...`；
 3. `daemon-reload` + 重启 `land-enclosure`；
 4. 成功后台删除本地 secret 文件（加 `-KeepLocalSecret` 可保留）。
@@ -105,6 +108,9 @@ powershell -ExecutionPolicy Bypass -File deploy\prod\set-huawei-secret.ps1
 ```
 
 之后 `/auth/huawei` 会先用 authorization code 换 id_token，再做 PS256/RS256 验签。
+
+2026-12-02 已配置并真机验证：`POST /v1/auth/huawei` 返回 200，日志为
+`授权码 + ID Token 校验`；secret 文件为 `lim:lim 600`。
 
 ## 验收
 

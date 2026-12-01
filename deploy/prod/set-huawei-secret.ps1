@@ -4,10 +4,10 @@
     Install the Huawei Account Kit OAuth client secret on the production host.
 
 .DESCRIPTION
-    The secret is uploaded to /tmp, then installed as a root-only 600 file at
-    /etc/land-enclosure/huawei-client-secret. A systemd drop-in points the
-    service at it through HUAWEI_CLIENT_SECRET_FILE, so the secret never appears
-    in the unit file or command line. The local secret file is removed after a
+    The secret is uploaded to /root, one preflight call checks it against Huawei's
+    token endpoint, and only a valid secret is installed as a lim-readable 600
+    file. A systemd drop-in points the service at it through
+    HUAWEI_CLIENT_SECRET_FILE. The local secret file is removed after a
     successful deployment unless -KeepLocalSecret is passed.
 
 .PARAMETER SecretFile
@@ -47,6 +47,11 @@ if ($secret.Length -lt 8) {
     throw "secret file looks empty/too short: $SecretFile"
 }
 
+$remoteScriptLocal = Join-Path $prodDir 'install-huawei-secret.sh'
+if (-not (Test-Path -LiteralPath $remoteScriptLocal)) {
+    throw "remote installer not found: $remoteScriptLocal"
+}
+
 $sshOpts = @(
     '-o', 'StrictHostKeyChecking=accept-new',
     '-o', "UserKnownHostsFile=$env:TEMP\land-enclosure-known_hosts",
@@ -70,29 +75,14 @@ function Assert-LastExit([string]$What) {
     if ($LASTEXITCODE -ne 0) { throw "$What failed (exit $LASTEXITCODE)" }
 }
 
-$remoteTmp = '/root/le-huawei-secret'
-& scp -q @sshOpts $SecretFile "${User}@${HostName}:$remoteTmp"
+$remoteSecret = '/root/le-huawei-secret'
+$remoteScriptPath = '/root/le-install-huawei-secret.sh'
+& scp -q @sshOpts $SecretFile "${User}@${HostName}:$remoteSecret"
 Assert-LastExit 'scp secret'
-
-$remote = @'
-set -e
-install -d -m 700 /etc/land-enclosure
-install -m 600 -o root -g root /root/le-huawei-secret /etc/land-enclosure/huawei-client-secret
-rm -f /root/le-huawei-secret
-mkdir -p /etc/systemd/system/land-enclosure.service.d
-cat > /etc/systemd/system/land-enclosure.service.d/huawei-secret.conf <<'EOF'
-[Service]
-Environment=HUAWEI_CLIENT_SECRET_FILE=/etc/land-enclosure/huawei-client-secret
-EOF
-chmod 600 /etc/systemd/system/land-enclosure.service.d/huawei-secret.conf
-systemctl daemon-reload
-systemctl restart land-enclosure
-sleep 1
-curl -fsS http://127.0.0.1:8787/v1/health
-echo
-journalctl -u land-enclosure -n 4 --no-pager | grep -E '华为登录|Started' || true
-'@
-& ssh @sshOpts "${User}@${HostName}" $remote
+& scp -q @sshOpts $remoteScriptLocal "${User}@${HostName}:$remoteScriptPath"
+Assert-LastExit 'scp installer'
+$remoteCommand = "bash $remoteScriptPath; rc=`$?; rm -f $remoteScriptPath; exit `$rc"
+& ssh @sshOpts "${User}@${HostName}" $remoteCommand
 Assert-LastExit 'remote install'
 
 if (-not $KeepLocalSecret) {
