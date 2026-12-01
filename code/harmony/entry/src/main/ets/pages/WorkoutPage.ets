@@ -92,6 +92,7 @@ export struct WorkoutPage {
     this.timerId = setInterval(() => {
       this.readSnapshot();
       this.followIfNeeded();
+      this.moveEndMarker();
       this.refreshTrack();
     }, 500);
   }
@@ -172,6 +173,14 @@ export struct WorkoutPage {
     this.bridge.moveTo(this.snap.lastLat, this.snap.lastLng, 17, true);
     this.lastFollowLat = this.snap.lastLat;
     this.lastFollowLng = this.snap.lastLng;
+  }
+
+  /** 终点标记跟随最新定位；轨迹线仍由 refreshTrack 每 3 s 重绘。 */
+  private moveEndMarker(): void {
+    if (!this.snap.hasFix || this.bridge === null) {
+      return;
+    }
+    this.bridge.moveTrackEnd(this.snap.lastLat, this.snap.lastLng);
   }
 
   /** 每 3 秒最多重绘一次轨迹；候选环用低透明度实心 + 描边（MapPolygon 不支持虚线）。 */

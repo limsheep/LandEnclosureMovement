@@ -1,0 +1,116 @@
+# 现网部署记录（Alibaba Cloud Linux 3）
+
+当前线上地址：**http://120.25.102.120/v1**
+
+本目录是 `code/server` 的 Linux 现网部署套件：幂等的服务器初始化脚本、本地一键发布脚本、
+生产冒烟验收脚本。Windows 局域网联调仍用 `deploy/start.ps1`，两者互不影响。
+
+```
+deploy/prod/
+├── deploy.ps1      本地：打包 → scp → 远程 provision → 公网验收
+├── provision.sh    服务器：建用户、装 Node/nginx、systemd、反向代理、每日备份（幂等）
+├── smoke-test.mjs  对已部署地址跑完整业务链路，结束自动注销测试账号
+└── README.md
+```
+
+## 线上形态
+
+| 项 | 值 |
+| --- | --- |
+| 服务器 | `120.25.102.120`（`iZwz9cnag0drt7955mv3syZ`），Alibaba Cloud Linux 3，x86_64，2 vCPU / 1.8 GB / 40 GB |
+| 对外入口 | nginx `:80` → `127.0.0.1:8787`，`/v1` 路径原样透传 |
+| 运行方式 | systemd `land-enclosure.service`，`Restart=always`，开机自启 |
+| 运行账号 | `lim`（uid 1000，属 wheel 组），**不是 root** |
+| 代码目录 | `/opt/land-enclosure/app`（只读，`ProtectSystem=strict`） |
+| 数据文件 | `/var/lib/land-enclosure/db.json`（唯一可写路径 `ReadWritePaths`） |
+| 备份 | `land-enclosure-backup.timer` 每日 03:30 压缩快照到 `/var/lib/land-enclosure/backups/`，保留 14 天 |
+| 开发登录 | `ALLOW_DEV_AUTH=0`，`POST /v1/auth/dev` 返回 404 |
+| Node | v20.20.2（dnf `alinux3-updates`），nginx 1.24.0 |
+
+系统级加固已生效：`NoNewPrivileges`、`PrivateTmp`、`ProtectHome`、`ProtectSystem=strict`，
+应用只监听回环地址（`HOST=127.0.0.1`），公网无法直连 8787 绕过反向代理。
+
+## 发布
+
+```powershell
+$env:LE_SSH_PASSWORD = '***'    # SSH 登录密码
+$env:LIM_PASSWORD    = '***'    # 给服务账号 lim 设置的密码；留空则不改
+powershell -ExecutionPolicy Bypass -File deploy\prod\deploy.ps1
+```
+
+可选参数：`-HostName`、`-User`、`-Port`、`-SshKey`、`-SkipVerify`。
+
+脚本做的事：
+
+1. `tar` 打包 `code/server` 的 `src`、`package.json`、`package-lock.json`、`README.md`
+   （不带 `node_modules` / `data` / `test`）。
+2. `scp` 上传 tar 包、`provision.sh`、一次性密码文件到 `/tmp`。密码只经
+   `SSH_ASKPASS` 交给 ssh/scp，不进入命令行、不落仓库。
+3. 远程执行 `provision.sh`（幂等：重复执行只补差异），结束后立即删除密码文件。
+4. 从公网地址验证 `/v1/health`、`/`，并确认 `/v1/auth/dev` 已关闭。
+
+`provision.sh` 的步骤：建 `lim` 用户并设密码 → 装 node/npm/nginx → 建目录 →
+解包代码（旧版本留作 `app.old`）→ `npm ci --omit=dev`（npmmirror）→ 写 systemd unit →
+写 nginx 配置并 `nginx -t` → 启用每日备份 timer → 本机自检。
+
+## 验收
+
+```powershell
+node deploy\prod\smoke-test.mjs http://120.25.102.120/v1
+```
+
+覆盖健康检查、开发登录已关闭、华为登录建号、`/me` 三层摘要、开始运动、批量上传 97 点、
+`finish` 结算（120 m × 120 m 正方形，实测发放 14368 m²）、领地视野、账本、榜单、通知、
+`/me` 面积记账、注销清理。全过程只用临时账号，结束 `DELETE /me`，不留测试数据。
+
+2026-12-02 的现网验收结果：全部通过，数据文件在清理后为
+`{"version":1,"users":{},"tokens":{},"sessions":{},"territories":{},"ledger":[],"notifications":[]}`。
+
+## 运维
+
+```bash
+systemctl status land-enclosure          # 运行状态
+journalctl -u land-enclosure -f          # 实时日志（journald 负责轮转）
+systemctl restart land-enclosure         # 重启（数据在 /var/lib，不丢）
+nginx -t && systemctl reload nginx       # 改代理后
+systemctl list-timers land-enclosure-backup --all
+ls -l /var/lib/land-enclosure/backups    # 每日快照
+```
+
+`db.json` 写入是「临时文件 + rename」，任何时刻复制都是完整快照。恢复时停服务、
+覆盖 `db.json`、再启动。
+
+## 安全现状与建议
+
+已做：服务以非 root 运行、只监听回环、禁用开发登录、systemd 沙箱、每日备份。
+
+未做，按风险从高到低：
+
+1. **root 仍可密码登录 SSH**（`PermitRootLogin yes`、`PasswordAuthentication yes`）。
+   已确认 `lim` 可以用密码登录并 `sudo`，建议确认后再关闭 root 密码登录：
+   ```bash
+   echo 'PermitRootLogin prohibit-password' > /etc/ssh/sshd_config.d/00-hardening.conf
+   sshd -t && systemctl reload sshd
+   ```
+   公网 + 密码登录很容易被爆破，建议再装 `fail2ban` 或改用密钥。
+2. **`/v1/auth/huawei` 不验签**：只解码 idToken 的 payload，没有 idToken 时用 `code`
+   的 SHA-256 当 openId，因此**任意字符串都能换到一个新账号**。这是 v1 已知偏差，
+   正式对外前必须调华为 Account Kit 验签并校验 audience / 有效期
+   （见 `code/server/README.md`、`deploy/README.md` 第 4 条）。
+3. **没有 HTTPS**：裸 IP 无法签证书。有域名后建议前置 Caddy 或 Nginx + Let's Encrypt，
+   客户端 `API_BASE` 换成 `https://`。
+4. **单机 JSON 快照**：写操作全量序列化，`finish` 靠进程内 mutex 串行，不能水平扩容；
+   数据量上来要换 PostgreSQL + PostGIS。
+
+## 客户端接入
+
+鸿蒙客户端的服务地址在 `code/harmony/entry/src/main/ets/services/Config.ets`：
+
+```ts
+static readonly API_BASE: string = 'http://120.25.102.120/v1';
+static readonly ALLOW_DEV_LOGIN: boolean = false;  // 现网已关闭 dev 登录
+```
+
+改完需要重新构建 HAP 才生效。`ALLOW_DEV_LOGIN=true` 在现网会拿到 404，因为服务端
+`ALLOW_DEV_AUTH=0`。若只是临时演示，可在服务器上把 unit 里的 `ALLOW_DEV_AUTH` 改成
+`1` 后 `systemctl daemon-reload && systemctl restart land-enclosure`，用完改回。

@@ -60,8 +60,13 @@ if ($existing) {
 } else {
     $result = & $HdcPath rport "tcp:$Port" "tcp:$Port" 2>&1
     Write-Host ($result -join ' ')
-    if ($LASTEXITCODE -ne 0 -or ($result -join ' ') -notmatch 'OK') {
-        throw 'Failed to create the reverse port forward.'
+    # 以 fport ls 的实际结果为准：不同 PowerShell 版本下 hdc 的退出码/流向不稳定。
+    $forwards = & $HdcPath fport ls 2>&1
+    $created = $forwards | Where-Object {
+        $_ -match [regex]::Escape($needle) -and $_ -match '\[Reverse\]'
+    }
+    if (-not $created) {
+        throw "Failed to create the reverse port forward. hdc output: $($result -join ' ')"
     }
     Write-Host "Reverse forward created: $needle"
 }

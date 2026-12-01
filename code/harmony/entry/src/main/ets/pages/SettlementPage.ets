@@ -3,6 +3,7 @@ import { AppStore } from '../services/AppStore';
 import { LocalDb } from '../services/LocalDb';
 import { LocalSession, SessionCodec } from '../services/LocalSession';
 import { Nav } from '../services/Nav';
+import { SettlementService } from '../services/SettlementService';
 import { ClosureDetector } from '../common/Closure';
 import { Copy } from '../common/Copy';
 import { Format } from '../common/Format';
@@ -32,6 +33,7 @@ export struct SettlementPage {
   @State grantedAreaM2: number = 0;
   @State layerTotalM2: number = 0;
   @State slow: boolean = false;
+  @State retrying: boolean = false;
 
   private localId: string = '';
   private trackPoints: TrackPoint[] = [];
@@ -202,6 +204,19 @@ export struct SettlementPage {
     }
   }
 
+  /** 离线 / 待确认时的手动重试；结果通过 Events.SESSIONS 回来后再刷新。 */
+  private async retrySettle(): Promise<void> {
+    if (this.retrying) {
+      return;
+    }
+    this.retrying = true;
+    try {
+      await SettlementService.get().submit(this.localId);
+    } finally {
+      this.retrying = false;
+    }
+  }
+
   private complete(): void {
     if (this.result === TerritoryResult.Granted && this.grantGeometry !== null) {
       // 清掉通知页可能留下的落点运动层，避免把结算后的地图框到别的层。
@@ -324,8 +339,23 @@ export struct SettlementPage {
             .onClick(() => {
               this.openRecords();
             })
-        } else if (this.result === TerritoryResult.Pending) {
+        } else if (this.result === TerritoryResult.Pending ||
+          this.result === TerritoryResult.Offline) {
           if (this.pendingSync) {
+            Column() {
+              PrimaryButton({
+                label: this.retrying ? '正在确认…' : '重新尝试',
+                isEnabled: !this.retrying,
+                fillColor: Palette.layer(this.sport),
+                textColor: Palette.onLayer(this.sport),
+                onTap: () => {
+                  this.retrySettle();
+                }
+              })
+            }
+            .width('100%')
+            .margin({ top: Space.L })
+
             if (this.slow) {
               Text('先去看记录')
                 .fontSize(15)
@@ -334,7 +364,7 @@ export struct SettlementPage {
                 .width('100%')
                 .height(48)
                 .textAlign(TextAlign.Center)
-                .margin({ top: Space.L })
+                .margin({ top: Space.XS })
                 .onClick(() => {
                   this.openRecords();
                 })

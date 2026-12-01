@@ -152,6 +152,28 @@ export class LocationService {
     }
   }
 
+  /** 取一次当前定位（默认 6 s 超时），用于地图首次进入 / 点“定位”时把相机移过去。 */
+  async getCurrentFix(timeoutMs: number = 6000): Promise<GeoFix | null> {
+    try {
+      const request: geoLocationManager.CurrentLocationRequest = {
+        priority: geoLocationManager.LocationRequestPriority.ACCURACY,
+        scenario: geoLocationManager.LocationRequestScenario.NAVIGATION,
+        maxAccuracy: 100,
+        timeoutMs: timeoutMs
+      };
+      const location = await geoLocationManager.getCurrentLocation(request);
+      if (location === null || location === undefined) {
+        return null;
+      }
+      const fix = LocationService.toFix(location);
+      this.lastFix = fix;
+      return fix;
+    } catch (error) {
+      Logger.warn(TAG, 'getCurrentLocation failed ' + JSON.stringify(error));
+      return null;
+    }
+  }
+
   /** 订阅持续定位。interval 1 s，导航场景（持续运动）。重复调用先取消旧订阅。 */
   async start(onFix: (fix: GeoFix) => void): Promise<void> {
     if (this.running) {

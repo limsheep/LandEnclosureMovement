@@ -1,8 +1,9 @@
 # 圈地运动 · 部署
 
 `code/server` 是一个无构建步骤的 Node ESM 服务（Express + `polygon-clipping`），
-监听 `0.0.0.0`，数据落在单个 JSON 快照里。本目录提供 Windows 下可直接运行的
-启动 / 停止 / 状态脚本，以及联调与上线注意事项。
+默认监听 `0.0.0.0`（可用 `HOST` 改，反向代理后面设 `127.0.0.1`），数据落在单个
+JSON 快照里。本目录提供 Windows 下可直接运行的启动 / 停止 / 状态脚本、Linux 现网
+部署套件，以及联调与上线注意事项。
 
 ```
 deploy/
@@ -11,7 +12,18 @@ deploy/
 ├── status.ps1    进程、健康、数据文件、日志状态
 ├── run/          server.json（PID / 端口 / 数据文件），运行时生成
 ├── logs/         每次启动一份 server-<时间戳>.out.log / .err.log
+├── prod/         Linux 现网部署：deploy.ps1 / provision.sh / smoke-test.mjs
 └── README.md
+```
+
+## 现网部署（Linux）
+
+现网跑在 `120.25.102.120`（Alibaba Cloud Linux 3 + systemd + nginx），API 入口是
+`http://120.25.102.120/v1`。发布与运维见 [`deploy/prod/README.md`](prod/README.md)：
+
+```powershell
+$env:LE_SSH_PASSWORD='***'; $env:LIM_PASSWORD='***'
+powershell -ExecutionPolicy Bypass -File deploy\prod\deploy.ps1
 ```
 
 ## 前置条件

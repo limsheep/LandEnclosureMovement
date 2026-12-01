@@ -135,6 +135,7 @@ class LocationService {
   async requestBackgroundPermission(context: common.UIAbilityContext): Promise<boolean>
   async isLocationEnabled(): Promise<boolean>
   async getLastFix(): Promise<GeoFix | null>
+  async getCurrentFix(timeoutMs?: number): Promise<GeoFix | null>  // 单次定位，默认 6s 超时
   async start(onFix: (fix: GeoFix) => void): Promise<void>      // 'locationChange' 订阅，interval 1s
   async stop(): Promise<void>
   async startContinuousTask(context: common.UIAbilityContext): Promise<boolean>  // location 长时任务
@@ -247,11 +248,11 @@ class RecordsService {
 | --- | --- | --- |
 | `pages/LoginPage.ets` | `LoginPage` | 华为账号登录、取消提示、错误提示 |
 | `pages/HomePage.ets` | `HomePage` | 底部分段（地图 / 记录 / 我的），内含三个 Tab |
-| `pages/MapPage.ets` | `MapPage` | 运动分段、地图、摘要卡、开始/继续按钮、进行中条、领地详情弹层、开始确认、权限说明 |
-| `pages/WorkoutPage.ets` | `WorkoutPage` | 全屏运动中：地图轨迹、状态条、时长距离配速、预计面积、暂停/继续/结束、结束确认 |
-| `pages/SettlementPage.ets` | `SettlementPage` | 全屏结算：确认中 / 已发放 / 未发放 / 等待同步 |
+| `pages/MapPage.ets` | `MapPage` | 运动分段、地图、摘要卡、开始/继续按钮、进行中条、领地详情弹层、开始确认、权限说明；首次进入有权限时定位到当前位置，地图右下角有常驻「定位」按钮 |
+| `pages/WorkoutPage.ets` | `WorkoutPage` | 全屏运动中：地图轨迹（绿色起点、红色终点，终点跟随最新定位）、状态条、时长距离配速、预计面积、暂停/继续/结束、结束确认 |
+| `pages/SettlementPage.ets` | `SettlementPage` | 全屏结算：确认中 / 已发放 / 未发放 / 等待同步；轨迹带绿起/红终标记 |
 | `pages/RecordsPage.ets` | `RecordsPage` | 记录列表、空状态、左滑删除 |
-| `pages/RecordDetailPage.ets` | `RecordDetailPage` | 记录详情、轨迹、四格摘要、删除 |
+| `pages/RecordDetailPage.ets` | `RecordDetailPage` | 记录详情、轨迹（绿起/红终标记）、四格摘要、删除 |
 | `pages/MinePage.ets` | `MinePage` | 三层卡片、入口列表、编辑昵称 |
 | `pages/LeaderboardPage.ets` | `LeaderboardPage` | 运动分段 + 城市/全国 + 榜单 + 本人行 |
 | `pages/NotificationsPage.ets` | `NotificationsPage` | 通知列表、已读、点按回地图 |

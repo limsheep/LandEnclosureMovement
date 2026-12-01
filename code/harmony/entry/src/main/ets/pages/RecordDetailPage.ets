@@ -1,7 +1,9 @@
 import { promptAction } from '@kit.ArkUI';
 import { Copy } from '../common/Copy';
 import { Format } from '../common/Format';
-import { Palette } from '../common/Theme';
+import { Palette, Space } from '../common/Theme';
+import { PrimaryButton } from '../components/PrimaryButton';
+import { SettlementService } from '../services/SettlementService';
 import { Geometry, Sport, TerritoryResult, TrackPoint } from '../common/Types';
 import { EmptyState } from '../components/EmptyState';
 import { MapBridge, MapCanvas } from '../components/MapCanvas';
@@ -22,6 +24,7 @@ export struct RecordDetailPage {
   @State points: TrackPoint[] = [];
   @State geometry: Geometry | null = null;
   @State loaded: boolean = false;
+  @State retrying: boolean = false;
   private recordId: string = '';
   private bridge: MapBridge | null = null;
   private deleting: boolean = false;
@@ -124,6 +127,20 @@ export struct RecordDetailPage {
       return '已圈地';
     }
     return Format.resultShort(session.result);
+  }
+
+  /** 待确认记录的重试入口：网络恢复后由用户手动补提交。 */
+  private async retrySettle(): Promise<void> {
+    if (this.retrying) {
+      return;
+    }
+    this.retrying = true;
+    try {
+      await SettlementService.get().submit(this.recordId);
+    } finally {
+      this.retrying = false;
+    }
+    this.toast('已重新提交，结果以服务端为准');
   }
 
   private confirmDelete(): void {
@@ -257,6 +274,28 @@ export struct RecordDetailPage {
         Text('净增 ' + Format.signedArea(session.netGainM2))
           .fontSize(13)
           .fontColor(Palette.layer(session.sport))
+      }
+
+      if (session.pendingSync) {
+        Column() {
+          PrimaryButton({
+            label: this.retrying ? '正在重新确认…' : '重新确认领地',
+            isEnabled: !this.retrying,
+            fillColor: Palette.layer(session.sport),
+            textColor: Palette.onLayer(session.sport),
+            onTap: () => {
+              this.retrySettle();
+            }
+          })
+        }
+        .width('100%')
+        .margin({ top: Space.M })
+
+        Text('网络恢复后点这里重新提交；服务端结果为准。')
+          .fontSize(13)
+          .fontColor($r('app.color.ink_secondary'))
+          .width('100%')
+          .margin({ top: Space.XS })
       }
     }
     .width('100%')

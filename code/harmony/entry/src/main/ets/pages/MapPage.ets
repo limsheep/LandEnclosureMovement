@@ -2,7 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { ApiClient } from '../services/ApiClient';
 import { AppStore } from '../services/AppStore';
 import { AppConfig } from '../services/Config';
-import { LocationService } from '../services/LocationService';
+import { GeoFix, LocationService } from '../services/LocationService';
 import { Nav } from '../services/Nav';
 import { TerritoryService } from '../services/TerritoryService';
 import { Tracker } from '../services/Tracker';
@@ -49,6 +49,7 @@ export struct MapPage {
   @State showBackgroundSheet: boolean = false;
   @State signalWeak: boolean = false;
   @State starting: boolean = false;
+  @State locating: boolean = false;
   @State sheetVisible: boolean = false;
   @State sheetTerritory: Territory = new Territory();
 
@@ -63,6 +64,10 @@ export struct MapPage {
   /** 开始流程（权限申请、弹层、启动）互斥，避免系统弹窗期间重复点按。 */
   private flowBusy: boolean = false;
   private applyingFocus: boolean = false;
+  /** 首次进入地图是否已经尝试把相机放到当前位置。 */
+  private initialLocateAttempted: boolean = false;
+  /** 权限说明弹层的来源：start（开始运动）或 locate（定位）。 */
+  private permissionIntent: string = 'start';
 
   aboutToAppear(): void {
     const store = AppStore.get();
@@ -298,6 +303,44 @@ export struct MapPage {
       this.lastBbox = box;
       this.drawCachedThenLoad(box, this.zoom);
     }
+    this.centerOnLocationOnce();
+  }
+
+  /**
+   * 首次进入地图时默认显示当前位置。
+   * 没有授权 / 没有定位时保持默认地图中心，不主动弹系统权限，等用户点“定位”。
+   */
+  private async centerOnLocationOnce(): Promise<void> {
+    if (this.initialLocateAttempted) {
+      return;
+    }
+    this.initialLocateAttempted = true;
+    let granted = false;
+    try {
+      granted = await LocationService.get().hasForegroundPermission();
+    } catch (error) {
+      granted = false;
+    }
+    if (!granted) {
+      return;
+    }
+    let fix: GeoFix | null = null;
+    try {
+      fix = await LocationService.get().getLastFix();
+    } catch (error) {
+      fix = null;
+    }
+    if (fix === null) {
+      try {
+        fix = await LocationService.get().getCurrentFix(5000);
+      } catch (error) {
+        fix = null;
+      }
+    }
+    if (fix === null || this.bridge === null) {
+      return;
+    }
+    this.bridge.moveTo(fix.lat, fix.lng, 17, false);
   }
 
   private async drawCachedThenLoad(box: number[] | null, zoom: number): Promise<void> {
@@ -434,36 +477,46 @@ export struct MapPage {
   }
 
   private async locate(): Promise<void> {
-    let granted = false;
-    try {
-      granted = await LocationService.get().hasForegroundPermission();
-    } catch (error) {
-      granted = false;
-    }
-    if (!granted) {
-      this.showPermissionSheet = true;
+    if (this.locating) {
       return;
     }
-    this.permissionDenied = false;
-    let lat = 0;
-    let lng = 0;
-    let hasFix = false;
+    this.locating = true;
     try {
-      const fix = await LocationService.get().getLastFix();
-      if (fix !== null) {
-        lat = fix.lat;
-        lng = fix.lng;
-        hasFix = true;
+      let granted = false;
+      try {
+        granted = await LocationService.get().hasForegroundPermission();
+      } catch (error) {
+        granted = false;
       }
-    } catch (error) {
-      hasFix = false;
-    }
-    if (!hasFix) {
-      this.toast('还没拿到定位');
-      return;
-    }
-    if (this.bridge !== null) {
-      this.bridge.moveTo(lat, lng, 17, true);
+      if (!granted) {
+        this.permissionIntent = 'locate';
+        this.permissionDenied = false;
+        this.showPermissionSheet = true;
+        return;
+      }
+      this.permissionDenied = false;
+      let fix: GeoFix | null = null;
+      try {
+        fix = await LocationService.get().getLastFix();
+      } catch (error) {
+        fix = null;
+      }
+      if (fix === null) {
+        try {
+          fix = await LocationService.get().getCurrentFix(6000);
+        } catch (error) {
+          fix = null;
+        }
+      }
+      if (fix === null) {
+        this.toast('还没拿到定位');
+        return;
+      }
+      if (this.bridge !== null) {
+        this.bridge.moveTo(fix.lat, fix.lng, 17, true);
+      }
+    } finally {
+      this.locating = false;
     }
   }
 
@@ -487,6 +540,7 @@ export struct MapPage {
     }
     if (!granted) {
       this.permissionDenied = false;
+      this.permissionIntent = 'start';
       this.showPermissionSheet = true;
       return;
     }
@@ -539,6 +593,11 @@ export struct MapPage {
       return;
     }
     this.permissionDenied = false;
+    if (this.permissionIntent === 'locate') {
+      this.permissionIntent = 'start';
+      await this.locate();
+      return;
+    }
     await this.openStartSheet();
   }
 
@@ -905,9 +964,11 @@ export struct MapPage {
           .fontWeight(FontWeight.Medium)
           .fontColor(Palette.onLayer(this.activeSport))
       } else {
-        Text('▶')
-          .fontSize(28)
-          .fontColor(Palette.onLayer(this.sport))
+        Image($r('app.media.ic_start_go'))
+          .width(40)
+          .height(40)
+          .objectFit(ImageFit.Contain)
+          .draggable(false)
       }
     }
     .type(ButtonType.Circle)
@@ -924,6 +985,34 @@ export struct MapPage {
   }
 
   @Builder
+  locateButton() {
+    Button() {
+      Row({ space: 4 }) {
+        Text(this.locating ? '…' : '◎')
+          .fontSize(15)
+          .fontColor(Palette.layer(this.sport))
+        Text(this.locating ? '定位中' : '定位')
+          .fontSize(13)
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.ink'))
+      }
+    }
+    .type(ButtonType.Normal)
+    .height(40)
+    .padding({ left: Space.M, right: Space.M })
+    .backgroundColor($r('app.color.paper'))
+    .borderRadius(20)
+    .borderWidth(1)
+    .borderColor($r('app.color.line'))
+    .shadow({ radius: 8, color: '#1F000000', offsetX: 0, offsetY: 2 })
+    .enabled(!this.locating)
+    .accessibilityText('定位到当前位置')
+    .onClick(() => {
+      this.locate();
+    })
+  }
+
+  @Builder
   mapArea() {
     Stack({ alignContent: Alignment.Bottom }) {
       Stack({ alignContent: Alignment.TopStart }) {
@@ -931,7 +1020,7 @@ export struct MapPage {
           initialLat: AppConfig.DEFAULT_LAT,
           initialLng: AppConfig.DEFAULT_LNG,
           initialZoom: AppConfig.DEFAULT_ZOOM,
-          myLocationEnabled: false,
+          myLocationEnabled: true,
           onReady: (bridge: MapBridge) => {
             this.handleMapReady(bridge);
           },
@@ -968,6 +1057,16 @@ export struct MapPage {
       .width('100%')
       .padding({ left: Space.PAGE, right: Space.PAGE, bottom: Space.M })
       .alignItems(VerticalAlign.Bottom)
+
+      Stack({ alignContent: Alignment.BottomEnd }) {
+        Column() {
+          this.locateButton()
+        }
+        .margin({ right: Space.PAGE, bottom: 104 })
+      }
+      .width('100%')
+      .height('100%')
+      .hitTestBehavior(HitTestMode.Transparent)
     }
     .width('100%')
     .layoutWeight(1)

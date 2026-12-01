@@ -26,6 +26,13 @@ export class MapBridge {
   private ownMarkers: map.Marker[] = [];
   private tracks: map.MapPolyline[] = [];
   private meMarker: map.Marker | null = null;
+  /** 轨迹起点（绿）与终点（红）标记；终点随运动中最后一个点移动。 */
+  private startMarker: map.Marker | null = null;
+  private endMarker: map.Marker | null = null;
+  private startMarkerPending: boolean = false;
+  private endMarkerPending: boolean = false;
+  private pendingEndLatLng: mapCommon.LatLng | null = null;
+  private trackMarkerEpoch: number = 0;
   private widthPx: number = 360;
   private heightPx: number = 780;
   private ready: boolean = false;
@@ -324,12 +331,13 @@ export class MapBridge {
     }
   }
 
-  /** 本次轨迹，按连续段分别画线，段与段不连。 */
+  /** 本次轨迹，按连续段分别画线，段与段不连；起点绿、终点红。 */
   drawTrack(points: TrackPoint[], sport: Sport): void {
     if (this.controller === null) {
       return;
     }
-    this.clearTrack();
+    this.clearTrackLines();
+    this.updateTrackMarkers(points);
     if (points.length < 2) {
       return;
     }
@@ -368,6 +376,11 @@ export class MapBridge {
   }
 
   clearTrack(): void {
+    this.clearTrackLines();
+    this.clearTrackMarkers();
+  }
+
+  private clearTrackLines(): void {
     for (const polyline of this.tracks) {
       try {
         polyline.remove();
@@ -376,6 +389,154 @@ export class MapBridge {
       }
     }
     this.tracks = [];
+  }
+
+  /** 让终点标记跟随最新定位（运动中每 0.5 s 调用一次；轨迹线仍按 3 s 重绘）。 */
+  moveTrackEnd(lat: number, lng: number): void {
+    if (this.endMarker === null) {
+      return;
+    }
+    const gcj = Coord.wgs84ToGcj02(lat, lng);
+    const position: mapCommon.LatLng = { latitude: gcj[0], longitude: gcj[1] };
+    try {
+      this.endMarker.setPosition(position);
+    } catch (error) {
+      Logger.warn(TAG, 'move end marker failed ' + JSON.stringify(error));
+    }
+  }
+
+  private updateTrackMarkers(points: TrackPoint[]): void {
+    if (points.length === 0) {
+      this.clearTrackMarkers();
+      return;
+    }
+    this.ensureTrackMarker(true, points[0]);
+    if (points.length >= 2) {
+      this.ensureTrackMarker(false, points[points.length - 1]);
+    } else {
+      this.removeEndMarker();
+    }
+  }
+
+  private ensureTrackMarker(isStart: boolean, point: TrackPoint): void {
+    if (this.controller === null) {
+      return;
+    }
+    const gcj = Coord.wgs84ToGcj02(point.lat, point.lng);
+    const position: mapCommon.LatLng = { latitude: gcj[0], longitude: gcj[1] };
+    if (isStart) {
+      if (this.startMarker !== null) {
+        try {
+          this.startMarker.setPosition(position);
+        } catch (error) {
+          Logger.warn(TAG, 'move start marker failed');
+        }
+        return;
+      }
+      if (this.startMarkerPending) {
+        return;
+      }
+      this.startMarkerPending = true;
+      this.addTrackMarker(position, 'map/start.png', true);
+      return;
+    }
+    if (this.endMarker !== null) {
+      try {
+        this.endMarker.setPosition(position);
+      } catch (error) {
+        Logger.warn(TAG, 'move end marker failed');
+      }
+      return;
+    }
+    this.pendingEndLatLng = position;
+    if (this.endMarkerPending) {
+      return;
+    }
+    this.endMarkerPending = true;
+    this.addTrackMarker(position, 'map/end.png', false);
+  }
+
+  private addTrackMarker(position: mapCommon.LatLng, icon: string, isStart: boolean): void {
+    if (this.controller === null) {
+      return;
+    }
+    const epoch = this.trackMarkerEpoch;
+    const options: mapCommon.MarkerOptions = {
+      position: position,
+      icon: icon,
+      anchorU: 0.5,
+      anchorV: 1.0,
+      clickable: false,
+      visible: true,
+      zIndex: 40
+    };
+    this.controller.addMarker(options).then((marker: map.Marker) => {
+      if (epoch !== this.trackMarkerEpoch) {
+        try {
+          marker.remove();
+        } catch (error) {
+          Logger.warn(TAG, 'remove stale track marker failed');
+        }
+        return;
+      }
+      if (isStart) {
+        this.startMarker = marker;
+        this.startMarkerPending = false;
+      } else {
+        this.endMarker = marker;
+        this.endMarkerPending = false;
+        if (this.pendingEndLatLng !== null) {
+          try {
+            marker.setPosition(this.pendingEndLatLng);
+          } catch (error) {
+            Logger.warn(TAG, 'apply pending end position failed');
+          }
+        }
+      }
+    }).catch((error: BusinessError) => {
+      if (isStart) {
+        this.startMarkerPending = false;
+      } else {
+        this.endMarkerPending = false;
+      }
+      Logger.warn(TAG, 'add track marker failed ' + JSON.stringify(error));
+    });
+  }
+
+  private removeEndMarker(): void {
+    if (this.endMarker !== null) {
+      try {
+        this.endMarker.remove();
+      } catch (error) {
+        Logger.warn(TAG, 'remove end marker failed');
+      }
+      this.endMarker = null;
+    }
+    this.endMarkerPending = false;
+    this.pendingEndLatLng = null;
+  }
+
+  private clearTrackMarkers(): void {
+    this.trackMarkerEpoch++;
+    this.startMarkerPending = false;
+    this.endMarkerPending = false;
+    this.pendingEndLatLng = null;
+    if (this.startMarker !== null) {
+      try {
+        this.startMarker.remove();
+      } catch (error) {
+        Logger.warn(TAG, 'remove start marker failed');
+      }
+      this.startMarker = null;
+    }
+    if (this.endMarker !== null) {
+      try {
+        this.endMarker.remove();
+      } catch (error) {
+        Logger.warn(TAG, 'remove end marker failed');
+      }
+      this.endMarker = null;
+    }
   }
 
   private clearTerritories(): void {
@@ -444,6 +605,10 @@ export class MapBridge {
     }
     try {
       this.controller.setMyLocationEnabled(enabled);
+      if (enabled) {
+        // Map Kit 打开定位层时会顺带打开自带的定位按钮；页面已有自己的“定位”按钮。
+        this.controller.setMyLocationControlsEnabled(false);
+      }
     } catch (error) {
       Logger.warn(TAG, 'setMyLocationEnabled failed ' + JSON.stringify(error));
     }

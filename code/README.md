@@ -52,8 +52,10 @@ npm start         # http://localhost:8787/v1
 | --- | --- |
 | 华为账号登录、昵称、注销 | `AuthService`、`LoginPage`、`MinePage`、`DeleteAccountPage` |
 | 三层地图与视野查询、领地详情、放弃 | `MapPage`、`MapCanvas`、`TerritorySheet`、`TerritoryService` |
+| 地图默认定位当前位置、定位按钮 | `MapPage`、`MapCanvas`、`LocationService` |
 | 开始确认、权限说明、后台记录说明 | `MapPage`、`LocationService`、`NotificationService` |
 | 轨迹记录、暂停/继续、自动暂停、进程恢复 | `Tracker`、`LocalDb`、`WorkoutPage` |
+| 轨迹起终点标记（绿色起点、红色终点，终点跟随移动） | `MapCanvas.ets`、`WorkoutPage.ets` |
 | 闭合检测与预计面积（客户端预期） | `common/Closure.ets` |
 | 结算、覆盖、整块划转、合并（服务端裁决） | `server/src/settlement.js` |
 | 结算结果页（确认中/已发放/未发放/等待同步） | `SettlementPage`、`SettlementService` |
