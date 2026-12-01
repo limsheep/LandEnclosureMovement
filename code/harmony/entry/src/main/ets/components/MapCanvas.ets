@@ -1,0 +1,532 @@
+import { MapComponent, mapCommon, map } from '@kit.MapKit';
+import { AsyncCallback, BusinessError } from '@kit.BasicServicesKit';
+import { TrackPoint, Territory, Geometry, Sport } from '../common/Types';
+import { Palette } from '../common/Theme';
+import { Coord } from '../common/Coord';
+import { Geo } from '../common/Geo';
+import { AppConfig } from '../services/Config';
+import { Logger } from '../utils/Logger';
+
+const TAG: string = 'MapBridge';
+
+/** 地图上的一块领地，mapPolygon 与 territoryId 一一对应。 */
+class TerritoryOverlay {
+  polygon: map.MapPolygon | null = null;
+  territoryId: string = '';
+}
+
+/**
+ * 地图操作桥。页面在 onReady 里拿到实例，此后只调这里的方法。
+ * 所有坐标进入地图前从 WGS84 转 GCJ-02，查询视野时再转回 WGS84。
+ */
+export class MapBridge {
+  private controller: map.MapComponentController | null = null;
+  private eventManager: map.MapEventManager | null = null;
+  private territories: TerritoryOverlay[] = [];
+  private ownMarkers: map.Marker[] = [];
+  private tracks: map.MapPolyline[] = [];
+  private meMarker: map.Marker | null = null;
+  private widthPx: number = 360;
+  private heightPx: number = 780;
+  private ready: boolean = false;
+  private renderSeq: number = 0;
+  private lastZoom: number = AppConfig.DEFAULT_ZOOM;
+  private onTerritoryClick: (id: string) => void = (id: string) => {
+  };
+  private onCameraIdle: (bbox: number[], zoom: number) => void = (bbox: number[], zoom: number) => {
+  };
+  private onUserDrag: () => void = () => {
+  };
+
+  bind(controller: map.MapComponentController, eventManager: map.MapEventManager,
+    onTerritoryClick: (id: string) => void, onCameraIdle: (bbox: number[], zoom: number) => void,
+    onUserDrag: () => void): void {
+    this.controller = controller;
+    this.eventManager = eventManager;
+    this.onTerritoryClick = onTerritoryClick;
+    this.onCameraIdle = onCameraIdle;
+    this.onUserDrag = onUserDrag;
+    this.ready = true;
+    this.applyControls();
+    this.registerEvents();
+  }
+
+  isReady(): boolean {
+    return this.ready;
+  }
+
+  setViewportSize(widthVp: number, heightVp: number): void {
+    this.widthPx = vp2px(widthVp);
+    this.heightPx = vp2px(heightVp);
+  }
+
+  private applyControls(): void {
+    if (this.controller === null) {
+      return;
+    }
+    try {
+      this.controller.setZoomControlsEnabled(false);
+      this.controller.setMyLocationControlsEnabled(false);
+      this.controller.setCompassControlsEnabled(false);
+      this.controller.setScaleControlsEnabled(false);
+      this.controller.setBuildingEnabled(false);
+    } catch (error) {
+      Logger.warn(TAG, 'applyControls failed ' + JSON.stringify(error));
+    }
+  }
+
+  private registerEvents(): void {
+    if (this.eventManager === null) {
+      return;
+    }
+    this.eventManager.on('polygonClick', (polygon: map.MapPolygon) => {
+      for (const overlay of this.territories) {
+        if (overlay.polygon === polygon) {
+          this.onTerritoryClick(overlay.territoryId);
+          return;
+        }
+      }
+    });
+    this.eventManager.on('cameraIdle', () => {
+      const box = this.viewport();
+      if (box !== null) {
+        this.onCameraIdle(box, this.lastZoom);
+      }
+    });
+    this.eventManager.on('cameraMoveStart', () => {
+      this.onUserDrag();
+    });
+  }
+
+  /** 视野包围盒 [minLng, minLat, maxLng, maxLat]，WGS84。 */
+  viewport(): number[] | null {
+    if (this.controller === null) {
+      return null;
+    }
+    try {
+      const projection = this.controller.getProjection();
+      const nw = projection.fromScreenLocation({ positionX: 0, positionY: 0 });
+      const se = projection.fromScreenLocation({ positionX: this.widthPx, positionY: this.heightPx });
+      const nwWgs = Coord.gcj02ToWgs84(nw.latitude, nw.longitude);
+      const seWgs = Coord.gcj02ToWgs84(se.latitude, se.longitude);
+      const camera = this.controller.getCameraPosition();
+      this.lastZoom = camera.zoom;
+      return [
+        Math.min(nwWgs[1], seWgs[1]),
+        Math.min(nwWgs[0], seWgs[0]),
+        Math.max(nwWgs[1], seWgs[1]),
+        Math.max(nwWgs[0], seWgs[0])
+      ];
+    } catch (error) {
+      Logger.warn(TAG, 'viewport failed ' + JSON.stringify(error));
+      return null;
+    }
+  }
+
+  moveTo(lat: number, lng: number, zoom: number, animate: boolean): void {
+    if (this.controller === null) {
+      return;
+    }
+    const gcj = Coord.wgs84ToGcj02(lat, lng);
+    const position: mapCommon.CameraPosition = {
+      target: { latitude: gcj[0], longitude: gcj[1] },
+      zoom: zoom
+    };
+    try {
+      const update: map.CameraUpdate = map.newCameraPosition(position);
+      if (animate) {
+        this.controller.animateCamera(update, 300);
+      } else {
+        this.controller.moveCamera(update);
+      }
+      this.lastZoom = zoom;
+    } catch (error) {
+      Logger.warn(TAG, 'moveTo failed ' + JSON.stringify(error));
+    }
+  }
+
+  /** 把几何框进屏幕。底部留白给信息板。 */
+  fitGeometry(geometry: Geometry, bottomPaddingVp: number): void {
+    const box = Geo.bboxOfGeometry(geometry);
+    this.fitBox(box, bottomPaddingVp);
+  }
+
+  fitPoints(points: TrackPoint[], bottomPaddingVp: number): void {
+    if (points.length === 0) {
+      return;
+    }
+    let minLng = points[0].lng;
+    let maxLng = points[0].lng;
+    let minLat = points[0].lat;
+    let maxLat = points[0].lat;
+    for (const point of points) {
+      minLng = Math.min(minLng, point.lng);
+      maxLng = Math.max(maxLng, point.lng);
+      minLat = Math.min(minLat, point.lat);
+      maxLat = Math.max(maxLat, point.lat);
+    }
+    this.fitBox([minLng, minLat, maxLng, maxLat], bottomPaddingVp);
+  }
+
+  private fitBox(box: number[], bottomPaddingVp: number): void {
+    if (this.controller === null || box.length !== 4) {
+      return;
+    }
+    const swGcj = Coord.wgs84ToGcj02(box[1], box[0]);
+    const neGcj = Coord.wgs84ToGcj02(box[3], box[2]);
+    const bounds: mapCommon.LatLngBounds = {
+      southwest: { latitude: swGcj[0], longitude: swGcj[1] },
+      northeast: { latitude: neGcj[0], longitude: neGcj[1] }
+    };
+    try {
+      const update: map.CameraUpdate = map.newLatLngBounds(bounds, vp2px(bottomPaddingVp));
+      this.controller.animateCamera(update, 400);
+    } catch (error) {
+      Logger.warn(TAG, 'fitBox failed ' + JSON.stringify(error));
+    }
+  }
+
+  /** 重绘某层的领地。自己的用层色实心，他人的更淡；放大后自己的领地加“我”字标记。 */
+  drawTerritories(list: Territory[], sport: Sport, ownUserId: string): void {
+    if (this.controller === null) {
+      return;
+    }
+    this.clearTerritories();
+    const seq = ++this.renderSeq;
+    let markersLeft = 50;
+    for (const territory of list) {
+      const own = territory.owner.id === ownUserId;
+      this.addTerritoryPolygons(territory.geometry, territory.id, sport, own, false, seq);
+      if (own && markersLeft > 0 && this.lastZoom >= 12) {
+        const ring = MapBridge.outerRing(territory.geometry);
+        if (ring.length > 2) {
+          const center = Geo.centroidOfRing(ring);
+          this.addOwnMarker(center.latitude, center.longitude, seq);
+          markersLeft--;
+        }
+      }
+    }
+  }
+
+  private static outerRing(geometry: Geometry): number[][] {
+    for (const polygon of geometry.coordinates) {
+      if (polygon.length > 0) {
+        return polygon[0];
+      }
+    }
+    return [];
+  }
+
+  private addOwnMarker(lat: number, lng: number, seq: number): void {
+    if (this.controller === null) {
+      return;
+    }
+    const gcj = Coord.wgs84ToGcj02(lat, lng);
+    const options: mapCommon.MarkerOptions = {
+      position: { latitude: gcj[0], longitude: gcj[1] },
+      icon: 'map/me.png',
+      anchorU: 0.5,
+      anchorV: 0.5,
+      clickable: false,
+      visible: true
+    };
+    this.controller.addMarker(options).then((marker: map.Marker) => {
+      if (seq !== this.renderSeq) {
+        try {
+          marker.remove();
+        } catch (error) {
+          Logger.warn(TAG, 'remove stale marker failed');
+        }
+        return;
+      }
+      this.ownMarkers.push(marker);
+    }).catch((error: BusinessError) => {
+      Logger.warn(TAG, 'add own marker failed ' + JSON.stringify(error));
+    });
+  }
+
+  /** 画本次发放 / 待确认的几何。 */
+  drawPreview(geometry: Geometry, sport: Sport, pending: boolean): void {
+    if (this.controller === null) {
+      return;
+    }
+    this.clearPreview();
+    this.addTerritoryPolygons(geometry, '__preview__', sport, true, pending, this.renderSeq);
+  }
+
+  clearPreview(): void {
+    const kept: TerritoryOverlay[] = [];
+    for (const overlay of this.territories) {
+      if (overlay.territoryId === '__preview__') {
+        if (overlay.polygon !== null) {
+          try {
+            overlay.polygon.remove();
+          } catch (error) {
+            Logger.warn(TAG, 'remove preview item failed');
+          }
+        }
+      } else {
+        kept.push(overlay);
+      }
+    }
+    this.territories = kept;
+  }
+
+  private addTerritoryPolygons(geometry: Geometry, territoryId: string, sport: Sport, own: boolean,
+    pending: boolean, seq: number): void {
+    if (this.controller === null) {
+      return;
+    }
+    const fillAlpha = own ? (pending ? 0.10 : 0.32) : 0.16;
+    const strokeAlpha = own ? 1.0 : 0.7;
+    const widthVp = own ? 3 : 1.5;
+    const fillColor = Palette.argb(pending ? Palette.PENDING : Palette.layer(sport), fillAlpha);
+    const strokeColor = Palette.argb(pending ? Palette.PENDING : Palette.layer(sport), strokeAlpha);
+    for (const polygonRings of geometry.coordinates) {
+      if (polygonRings.length === 0) {
+        continue;
+      }
+      const points: mapCommon.LatLng[] = [];
+      for (const pair of polygonRings[0]) {
+        const gcj = Coord.wgs84ToGcj02(pair[1], pair[0]);
+        points.push({ latitude: gcj[0], longitude: gcj[1] });
+      }
+      if (points.length < 3) {
+        continue;
+      }
+      const options: mapCommon.MapPolygonOptions = {
+        points: points,
+        clickable: true,
+        fillColor: fillColor,
+        strokeColor: strokeColor,
+        strokeWidth: vp2px(widthVp),
+        geodesic: false,
+        jointType: mapCommon.JointType.DEFAULT,
+        visible: true,
+        zIndex: own ? 20 : 10
+      };
+      const record = new TerritoryOverlay();
+      record.territoryId = territoryId;
+      this.territories.push(record);
+      this.controller.addPolygon(options).then((polygon: map.MapPolygon) => {
+        if (seq !== this.renderSeq) {
+          try {
+            polygon.remove();
+          } catch (error) {
+            Logger.warn(TAG, 'remove stale polygon failed');
+          }
+          return;
+        }
+        record.polygon = polygon;
+      }).catch((error: BusinessError) => {
+        Logger.warn(TAG, 'addPolygon failed ' + JSON.stringify(error));
+      });
+    }
+  }
+
+  /** 本次轨迹，按连续段分别画线，段与段不连。 */
+  drawTrack(points: TrackPoint[], sport: Sport): void {
+    if (this.controller === null) {
+      return;
+    }
+    this.clearTrack();
+    if (points.length < 2) {
+      return;
+    }
+    let segmentStart = 0;
+    for (let i = 1; i <= points.length; i++) {
+      const boundary = i === points.length || points[i].segment !== points[i - 1].segment;
+      if (!boundary) {
+        continue;
+      }
+      const slice = points.slice(segmentStart, i);
+      segmentStart = i;
+      if (slice.length < 2) {
+        continue;
+      }
+      const latLngs: mapCommon.LatLng[] = [];
+      for (const point of slice) {
+        const gcj = Coord.wgs84ToGcj02(point.lat, point.lng);
+        latLngs.push({ latitude: gcj[0], longitude: gcj[1] });
+      }
+      const options: mapCommon.MapPolylineOptions = {
+        points: latLngs,
+        clickable: false,
+        color: Palette.argb(Palette.layer(sport), 1.0),
+        width: vp2px(4),
+        geodesic: false,
+        jointType: mapCommon.JointType.DEFAULT,
+        visible: true,
+        zIndex: 30
+      };
+      this.controller.addPolyline(options).then((polyline: map.MapPolyline) => {
+        this.tracks.push(polyline);
+      }).catch((error: BusinessError) => {
+        Logger.warn(TAG, 'addPolyline failed ' + JSON.stringify(error));
+      });
+    }
+  }
+
+  clearTrack(): void {
+    for (const polyline of this.tracks) {
+      try {
+        polyline.remove();
+      } catch (error) {
+        Logger.warn(TAG, 'remove track failed');
+      }
+    }
+    this.tracks = [];
+  }
+
+  private clearTerritories(): void {
+    for (const overlay of this.territories) {
+      if (overlay.polygon !== null) {
+        try {
+          overlay.polygon.remove();
+        } catch (error) {
+          Logger.warn(TAG, 'remove polygon failed');
+        }
+      }
+    }
+    this.territories = [];
+    for (const marker of this.ownMarkers) {
+      try {
+        marker.remove();
+      } catch (error) {
+        Logger.warn(TAG, 'remove own marker failed');
+      }
+    }
+    this.ownMarkers = [];
+  }
+
+  /** 自己的位置标记（“我”）。不依赖系统蓝点，避免和领地混淆。 */
+  showMe(lat: number, lng: number): void {
+    if (this.controller === null) {
+      return;
+    }
+    const gcj = Coord.wgs84ToGcj02(lat, lng);
+    const options: mapCommon.MarkerOptions = {
+      position: { latitude: gcj[0], longitude: gcj[1] },
+      icon: 'map/me.png',
+      anchorU: 0.5,
+      anchorV: 0.5,
+      clickable: false,
+      visible: true
+    };
+    this.controller.addMarker(options).then((marker: map.Marker) => {
+      if (this.meMarker !== null) {
+        try {
+          this.meMarker.remove();
+        } catch (error) {
+          Logger.warn(TAG, 'remove old marker failed');
+        }
+      }
+      this.meMarker = marker;
+    }).catch((error: BusinessError) => {
+      Logger.warn(TAG, 'addMarker failed ' + JSON.stringify(error));
+    });
+  }
+
+  hideMe(): void {
+    if (this.meMarker !== null) {
+      try {
+        this.meMarker.remove();
+      } catch (error) {
+        Logger.warn(TAG, 'remove marker failed');
+      }
+      this.meMarker = null;
+    }
+  }
+
+  setMyLocationEnabled(enabled: boolean): void {
+    if (this.controller === null) {
+      return;
+    }
+    try {
+      this.controller.setMyLocationEnabled(enabled);
+    } catch (error) {
+      Logger.warn(TAG, 'setMyLocationEnabled failed ' + JSON.stringify(error));
+    }
+  }
+
+  clearAll(): void {
+    this.clearTerritories();
+    this.clearTrack();
+    this.hideMe();
+  }
+}
+
+/**
+ * 地图画布。只负责地图与覆盖物，不放业务按钮。
+ * 领地、轨迹、预览的绘制由页面通过 MapBridge 驱动。
+ */
+@Component
+export struct MapCanvas {
+  @Prop initialLat: number = AppConfig.DEFAULT_LAT;
+  @Prop initialLng: number = AppConfig.DEFAULT_LNG;
+  @Prop initialZoom: number = AppConfig.DEFAULT_ZOOM;
+  @Prop myLocationEnabled: boolean = false;
+  onReady: (bridge: MapBridge) => void = (bridge: MapBridge) => {
+  };
+  onCameraIdle: (bbox: number[], zoom: number) => void = (bbox: number[], zoom: number) => {
+  };
+  onTerritoryClick: (id: string) => void = (id: string) => {
+  };
+  onUserDrag: () => void = () => {
+  };
+
+  private bridge: MapBridge = new MapBridge();
+  private mapOptions: mapCommon.MapOptions | null = null;
+  private mapCallback: AsyncCallback<map.MapComponentController> | null = null;
+  private viewWidth: number = 360;
+  private viewHeight: number = 780;
+  private appliedMyLocation: boolean = false;
+
+  aboutToAppear(): void {
+    this.mapOptions = {
+      position: {
+        target: { latitude: this.initialLat, longitude: this.initialLng },
+        zoom: this.initialZoom
+      }
+    };
+    this.mapCallback = (err: BusinessError, controller: map.MapComponentController) => {
+      if (err) {
+        Logger.error(TAG, 'map init failed ' + JSON.stringify(err));
+        return;
+      }
+      const eventManager = controller.getEventManager();
+      this.bridge.bind(controller, eventManager, this.onTerritoryClick, this.onCameraIdle, this.onUserDrag);
+      this.bridge.setViewportSize(this.viewWidth, this.viewHeight);
+      if (this.myLocationEnabled) {
+        this.bridge.setMyLocationEnabled(true);
+        this.appliedMyLocation = true;
+      }
+      this.onReady(this.bridge);
+    };
+  }
+
+  aboutToDisappear(): void {
+    this.bridge.clearAll();
+  }
+
+  build() {
+    Stack() {
+      if (this.mapOptions !== null && this.mapCallback !== null) {
+        MapComponent({ mapOptions: this.mapOptions, mapCallback: this.mapCallback })
+          .width('100%')
+          .height('100%')
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .onAreaChange((oldValue: Area, newValue: Area) => {
+      this.viewWidth = Number.parseFloat(newValue.width.toString());
+      this.viewHeight = Number.parseFloat(newValue.height.toString());
+      this.bridge.setViewportSize(this.viewWidth, this.viewHeight);
+      if (this.myLocationEnabled && !this.appliedMyLocation) {
+        this.bridge.setMyLocationEnabled(true);
+        this.appliedMyLocation = true;
+      }
+    })
+  }
+}

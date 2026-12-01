@@ -1,0 +1,559 @@
+import { http } from '@kit.NetworkKit';
+import { AppConfig } from './Config';
+import {
+  AuthResponse,
+  NotificationListResponse,
+  PointsUploadResponse,
+  SessionCreateResponse
+} from './ApiModels';
+import {
+  ApiErrorBody,
+  FinishResponse,
+  Geometry,
+  LeaderboardResponse,
+  LedgerEntry,
+  MeResponse,
+  SessionSummary,
+  Sport,
+  Territory,
+  TerritoryListResponse,
+  TrackPoint,
+  User
+} from '../common/Types';
+import { AppError, Logger } from '../utils/Logger';
+
+const TAG: string = 'ApiClient';
+
+/** 请求头必须有显式类型，ArkTS 不接受无类型的 Object 字面量。 */
+interface RequestHeader {
+  'Content-Type': string;
+  'Authorization': string;
+}
+
+/**
+ * 昵称走 POST /v1/me/nickname（API 24 的 http.RequestMethod 没有 PATCH；
+ * 服务端保留 PATCH /me 并新增该别名，见 CONTRACTS 第 3 节）。
+ */
+
+/** 兼容服务端返回的 Polygon。只在 normalizeGeometry 里解析。 */
+class PolygonGeometry {
+  type: string = 'Polygon';
+  coordinates: number[][][] = [];
+}
+
+/** POST /auth/huawei 的请求体。 */
+class LoginHuaweiBody {
+  code: string = '';
+  idToken: string = '';
+}
+
+/** POST /auth/huawei 的请求体（服务端可保存昵称头像时）。 */
+class LoginHuaweiProfileBody {
+  code: string = '';
+  idToken: string = '';
+  nickname: string = '';
+  avatarUrl: string = '';
+}
+
+/** POST /auth/dev 的请求体。 */
+class DevLoginBody {
+  nickname: string = '';
+}
+
+/** POST /me/nickname 的请求体。 */
+class NicknameBody {
+  nickname: string = '';
+}
+
+/** POST /sessions 的请求体。 */
+class CreateSessionBody {
+  sport: string = Sport.Run;
+}
+
+/** API 的轨迹点：时间为 ISO 字符串，字段名 t。 */
+class ApiGeoPoint {
+  seq: number = 0;
+  lat: number = 0;
+  lng: number = 0;
+  altitude: number | null = null;
+  accuracy: number = 0;
+  speed: number = 0;
+  t: string = '';
+}
+
+/** POST /sessions/{id}/points 的请求体。 */
+class PointsBody {
+  startSeq: number = 0;
+  points: ApiGeoPoint[] = [];
+}
+
+/** POST /sessions/{id}/finish 的请求体。 */
+class FinishBody {
+  endedAt: string = '';
+  points: ApiGeoPoint[] = [];
+}
+
+/** POST /me/nickname 的响应。 */
+class UserResponse {
+  user: User = new User();
+}
+
+/** GET /territories/{id} 的响应。 */
+class TerritoryResponse {
+  territory: Territory = new Territory();
+}
+
+/** GET /ledger 的响应。 */
+class LedgerListResponse {
+  entries: LedgerEntry[] = [];
+}
+
+/**
+ * /v1 传输层。只做 HTTP、鉴权头、JSON 解析与几何归一，不含业务判断。
+ * 所有非 2xx 转成 AppError(code, message, status)，网络错误转 AppError('NETWORK')。
+ */
+export class ApiClient {
+  private static readonly TIMEOUT_MS: number = 15000;
+  private static instance: ApiClient | null = null;
+
+  private token: string = '';
+
+  static get(): ApiClient {
+    if (ApiClient.instance === null) {
+      ApiClient.instance = new ApiClient();
+    }
+    return ApiClient.instance;
+  }
+
+  setToken(token: string): void {
+    this.token = token;
+  }
+
+  async loginHuawei(code: string, idToken: string, nickname: string, avatarUrl: string): Promise<AuthResponse> {
+    try {
+      let bodyText: string = '';
+      if (nickname.length > 0 || avatarUrl.length > 0) {
+        const body = new LoginHuaweiProfileBody();
+        body.code = code;
+        body.idToken = idToken;
+        body.nickname = nickname;
+        body.avatarUrl = avatarUrl;
+        bodyText = JSON.stringify(body);
+      } else {
+        const body = new LoginHuaweiBody();
+        body.code = code;
+        body.idToken = idToken;
+        bodyText = JSON.stringify(body);
+      }
+      const text = await this.request(http.RequestMethod.POST, '/auth/huawei', bodyText);
+      const parsed = JSON.parse(text) as AuthResponse;
+      if (parsed === null) {
+        throw new AppError('PARSE', '服务返回的数据无法识别');
+      }
+      return parsed;
+    } catch (error) {
+      throw this.fail(error, 'loginHuawei');
+    }
+  }
+
+  async devLogin(nickname: string): Promise<AuthResponse> {
+    try {
+      const body = new DevLoginBody();
+      body.nickname = nickname;
+      const text = await this.request(http.RequestMethod.POST, '/auth/dev', JSON.stringify(body));
+      const parsed = JSON.parse(text) as AuthResponse;
+      if (parsed === null) {
+        throw new AppError('PARSE', '服务返回的数据无法识别');
+      }
+      return parsed;
+    } catch (error) {
+      throw this.fail(error, 'devLogin');
+    }
+  }
+
+  async me(): Promise<MeResponse> {
+    try {
+      const text = await this.request(http.RequestMethod.GET, '/me', '');
+      const parsed = JSON.parse(text) as MeResponse;
+      if (parsed === null) {
+        throw new AppError('PARSE', '服务返回的数据无法识别');
+      }
+      return parsed;
+    } catch (error) {
+      throw this.fail(error, 'me');
+    }
+  }
+
+  async updateNickname(nickname: string): Promise<User> {
+    try {
+      const body = new NicknameBody();
+      body.nickname = nickname;
+      // API 24 的 RequestMethod 没有 PATCH，服务端提供 POST /me/nickname 别名。
+      const text = await this.request(http.RequestMethod.POST, '/me/nickname', JSON.stringify(body));
+      const parsed = JSON.parse(text) as UserResponse;
+      if (parsed === null) {
+        throw new AppError('PARSE', '服务返回的数据无法识别');
+      }
+      return parsed.user;
+    } catch (error) {
+      throw this.fail(error, 'updateNickname');
+    }
+  }
+
+  async deleteAccount(): Promise<void> {
+    try {
+      await this.request(http.RequestMethod.DELETE, '/me', '');
+    } catch (error) {
+      throw this.fail(error, 'deleteAccount');
+    }
+  }
+
+  async createSession(sport: Sport): Promise<SessionSummary> {
+    try {
+      const body = new CreateSessionBody();
+      body.sport = sport;
+      const text = await this.request(http.RequestMethod.POST, '/sessions', JSON.stringify(body));
+      const parsed = JSON.parse(text) as SessionCreateResponse;
+      if (parsed === null) {
+        throw new AppError('PARSE', '服务返回的数据无法识别');
+      }
+      return parsed.session;
+    } catch (error) {
+      throw this.fail(error, 'createSession');
+    }
+  }
+
+  async appendPoints(sessionId: string, startSeq: number, points: TrackPoint[]): Promise<number> {
+    try {
+      const body = new PointsBody();
+      body.startSeq = startSeq;
+      body.points = this.toApiPoints(points);
+      const path = '/sessions/' + encodeURIComponent(sessionId) + '/points';
+      const text = await this.request(http.RequestMethod.POST, path, JSON.stringify(body));
+      const parsed = JSON.parse(text) as PointsUploadResponse;
+      if (parsed === null) {
+        throw new AppError('PARSE', '服务返回的数据无法识别');
+      }
+      return parsed.nextSeq;
+    } catch (error) {
+      throw this.fail(error, 'appendPoints');
+    }
+  }
+
+  async pauseSession(sessionId: string): Promise<void> {
+    try {
+      const path = '/sessions/' + encodeURIComponent(sessionId) + '/pause';
+      await this.request(http.RequestMethod.POST, path, '');
+    } catch (error) {
+      throw this.fail(error, 'pauseSession');
+    }
+  }
+
+  async resumeSession(sessionId: string): Promise<void> {
+    try {
+      const path = '/sessions/' + encodeURIComponent(sessionId) + '/resume';
+      await this.request(http.RequestMethod.POST, path, '');
+    } catch (error) {
+      throw this.fail(error, 'resumeSession');
+    }
+  }
+
+  async finishSession(sessionId: string, endedAtIso: string, points: TrackPoint[]): Promise<FinishResponse> {
+    try {
+      const body = new FinishBody();
+      body.endedAt = endedAtIso;
+      body.points = this.toApiPoints(points);
+      const path = '/sessions/' + encodeURIComponent(sessionId) + '/finish';
+      const text = await this.request(http.RequestMethod.POST, path, JSON.stringify(body));
+      const parsed = JSON.parse(text) as FinishResponse;
+      if (parsed === null) {
+        throw new AppError('PARSE', '服务返回的数据无法识别');
+      }
+      if (parsed.geometry !== null) {
+        parsed.geometry = this.normalizeGeometry(parsed.geometry);
+      }
+      return parsed;
+    } catch (error) {
+      throw this.fail(error, 'finishSession');
+    }
+  }
+
+  async deleteSession(sessionId: string): Promise<void> {
+    try {
+      const path = '/sessions/' + encodeURIComponent(sessionId);
+      await this.request(http.RequestMethod.DELETE, path, '');
+    } catch (error) {
+      throw this.fail(error, 'deleteSession');
+    }
+  }
+
+  async territories(sport: Sport, bbox: number[], zoom: number): Promise<TerritoryListResponse> {
+    try {
+      const path = '/territories?sport=' + encodeURIComponent(sport) +
+        '&bbox=' + this.bboxValue(bbox) +
+        '&zoom=' + Math.round(zoom).toString();
+      const text = await this.request(http.RequestMethod.GET, path, '');
+      const parsed = JSON.parse(text) as TerritoryListResponse;
+      if (parsed === null) {
+        throw new AppError('PARSE', '服务返回的数据无法识别');
+      }
+      for (const territory of parsed.territories) {
+        territory.geometry = this.normalizeGeometry(territory.geometry);
+      }
+      return parsed;
+    } catch (error) {
+      throw this.fail(error, 'territories');
+    }
+  }
+
+  async territory(id: string): Promise<Territory> {
+    try {
+      const path = '/territories/' + encodeURIComponent(id);
+      const text = await this.request(http.RequestMethod.GET, path, '');
+      const parsed = JSON.parse(text) as TerritoryResponse;
+      if (parsed === null) {
+        throw new AppError('PARSE', '服务返回的数据无法识别');
+      }
+      parsed.territory.geometry = this.normalizeGeometry(parsed.territory.geometry);
+      return parsed.territory;
+    } catch (error) {
+      throw this.fail(error, 'territory');
+    }
+  }
+
+  async abandonTerritory(id: string): Promise<void> {
+    try {
+      const path = '/territories/' + encodeURIComponent(id);
+      await this.request(http.RequestMethod.DELETE, path, '');
+    } catch (error) {
+      throw this.fail(error, 'abandonTerritory');
+    }
+  }
+
+  async ledger(sport: Sport): Promise<LedgerEntry[]> {
+    try {
+      const path = '/ledger?sport=' + encodeURIComponent(sport) + '&limit=100';
+      const text = await this.request(http.RequestMethod.GET, path, '');
+      const parsed = JSON.parse(text) as LedgerListResponse;
+      if (parsed === null || parsed.entries === undefined) {
+        throw new AppError('PARSE', '服务返回的数据无法识别');
+      }
+      return parsed.entries;
+    } catch (error) {
+      throw this.fail(error, 'ledger');
+    }
+  }
+
+  async leaderboard(sport: Sport, scope: string, city: string): Promise<LeaderboardResponse> {
+    try {
+      let path = '/leaderboard?sport=' + encodeURIComponent(sport) +
+        '&scope=' + encodeURIComponent(scope);
+      if (city.length > 0) {
+        path = path + '&city=' + encodeURIComponent(city);
+      }
+      const text = await this.request(http.RequestMethod.GET, path, '');
+      const parsed = JSON.parse(text) as LeaderboardResponse;
+      if (parsed === null) {
+        throw new AppError('PARSE', '服务返回的数据无法识别');
+      }
+      return parsed;
+    } catch (error) {
+      throw this.fail(error, 'leaderboard');
+    }
+  }
+
+  async notifications(limit: number): Promise<NotificationListResponse> {
+    try {
+      const capped = Math.max(1, Math.round(limit));
+      const text = await this.request(http.RequestMethod.GET, '/notifications?limit=' + capped.toString(), '');
+      const parsed = JSON.parse(text) as NotificationListResponse;
+      if (parsed === null) {
+        throw new AppError('PARSE', '服务返回的数据无法识别');
+      }
+      return parsed;
+    } catch (error) {
+      throw this.fail(error, 'notifications');
+    }
+  }
+
+  async readNotification(id: string): Promise<void> {
+    try {
+      const path = '/notifications/' + encodeURIComponent(id) + '/read';
+      await this.request(http.RequestMethod.POST, path, '');
+    } catch (error) {
+      throw this.fail(error, 'readNotification');
+    }
+  }
+
+  /** 统一的 HTTP 出口：拼地址、带鉴权、超时、错误码转换、释放资源。 */
+  private async request(method: http.RequestMethod, path: string, body: string): Promise<string> {
+    const url = AppConfig.API_BASE + path;
+    const options: http.HttpRequestOptions = {
+      method: method,
+      header: this.buildHeader(),
+      connectTimeout: ApiClient.TIMEOUT_MS,
+      readTimeout: ApiClient.TIMEOUT_MS,
+      expectDataType: http.HttpDataType.STRING,
+      usingCache: false
+    };
+    if (body.length > 0) {
+      options.extraData = body;
+    }
+    let client: http.HttpRequest | null = null;
+    try {
+      client = http.createHttp();
+      const response: http.HttpResponse = await client.request(url, options);
+      const status: number = Number(response.responseCode);
+      const text: string = this.responseText(response);
+      if (status >= 200 && status < 300) {
+        return text;
+      }
+      if (status <= 0) {
+        throw new AppError('NETWORK', '网络不可用');
+      }
+      throw this.httpError(status, text);
+    } catch (error) {
+      if (error instanceof AppError) {
+        throw error;
+      }
+      Logger.warn(TAG, 'network error ' + String(method) + ' ' + path + ': ' + JSON.stringify(error));
+      throw new AppError('NETWORK', '网络不可用');
+    } finally {
+      if (client !== null) {
+        client.destroy();
+      }
+    }
+  }
+
+  private buildHeader(): Object {
+    const header: RequestHeader = {
+      'Content-Type': 'application/json',
+      'Authorization': this.token.length > 0 ? 'Bearer ' + this.token : ''
+    };
+    return header;
+  }
+
+  private responseText(response: http.HttpResponse): string {
+    const result: string | Object | ArrayBuffer = response.result;
+    if (typeof result === 'string') {
+      return result;
+    }
+    return JSON.stringify(result);
+  }
+
+  private httpError(status: number, text: string): AppError {
+    let code: string = this.codeForStatus(status);
+    let message: string = this.statusMessage(status);
+    if (text.length > 0) {
+      try {
+        const body = JSON.parse(text) as ApiErrorBody;
+        if (body !== null && body.error !== undefined && body.error !== null) {
+          if (body.error.code !== undefined && body.error.code.length > 0) {
+            code = body.error.code;
+          }
+          if (body.error.message !== undefined && body.error.message.length > 0) {
+            message = body.error.message;
+          }
+        }
+      } catch (parseError) {
+        Logger.warn(TAG, 'error body parse failed, status=' + status.toString());
+      }
+    }
+    return new AppError(code, message, status);
+  }
+
+  private codeForStatus(status: number): string {
+    switch (status) {
+      case 400:
+        return 'INVALID_ARGUMENT';
+      case 401:
+        return 'UNAUTHORIZED';
+      case 403:
+        return 'FORBIDDEN';
+      case 404:
+        return 'NOT_FOUND';
+      case 409:
+        return 'CONFLICT';
+      case 422:
+        return 'UNPROCESSABLE';
+      default:
+        return 'HTTP_' + status.toString();
+    }
+  }
+
+  private statusMessage(status: number): string {
+    switch (status) {
+      case 400:
+        return '请求内容不正确';
+      case 401:
+        return '登录已过期，请重新登录';
+      case 403:
+        return '没有访问权限';
+      case 404:
+        return '没有找到这条记录';
+      case 409:
+        return '状态冲突，请刷新后重试';
+      case 422:
+        return '这次请求无法处理';
+      case 500:
+        return '服务暂时不可用';
+      default:
+        return '请求失败（' + status.toString() + '）';
+    }
+  }
+
+  private fail(error: Object, action: string): AppError {
+    if (error instanceof AppError) {
+      return error;
+    }
+    Logger.error(TAG, action + ' failed: ' + JSON.stringify(error));
+    return new AppError('PARSE', '服务返回的数据无法识别');
+  }
+
+  private bboxValue(bbox: number[]): string {
+    if (bbox.length < 4) {
+      return '0.0000,0.0000,0.0000,0.0000';
+    }
+    return bbox[0].toFixed(4) + ',' + bbox[1].toFixed(4) + ',' +
+      bbox[2].toFixed(4) + ',' + bbox[3].toFixed(4);
+  }
+
+  private toApiPoints(points: TrackPoint[]): ApiGeoPoint[] {
+    const list: ApiGeoPoint[] = [];
+    const nowIso = new Date().toISOString();
+    for (const point of points) {
+      const api = new ApiGeoPoint();
+      api.seq = point.seq;
+      api.lat = point.lat;
+      api.lng = point.lng;
+      api.altitude = point.altitude;
+      api.accuracy = point.accuracy;
+      api.speed = point.speed;
+      if (point.ts > 0) {
+        api.t = new Date(point.ts).toISOString();
+      } else {
+        api.t = nowIso;
+      }
+      list.push(api);
+    }
+    return list;
+  }
+
+  /**
+   * 服务端可能返回 Polygon（兼容旧版本）。内部统一按 MultiPolygon 处理，
+   * 把 Polygon 的环数组包一层。
+   */
+  private normalizeGeometry(raw: Geometry): Geometry {
+    const geometry = new Geometry();
+    geometry.type = 'MultiPolygon';
+    if (raw.type === 'Polygon') {
+      const polygon = JSON.parse(JSON.stringify(raw)) as PolygonGeometry;
+      if (polygon.coordinates.length > 0) {
+        geometry.coordinates = [polygon.coordinates];
+      }
+      return geometry;
+    }
+    geometry.coordinates = raw.coordinates;
+    return geometry;
+  }
+}

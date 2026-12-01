@@ -1,0 +1,210 @@
+import { Format } from './Format';
+import { sportConfig } from './SportConfig';
+import { Sport, TerritoryResult } from './Types';
+
+/** 文案统一放这里，对应 UX 第 8 节，避免页面各写一份。 */
+export class Copy {
+  static sport(sport: Sport): string {
+    return Format.sportName(sport);
+  }
+
+  /** 运动中状态条，按优先级只取一条（UX 5.3）。 */
+  static statusLine(sport: Sport, signalWeak: boolean, canClose: boolean, closeButSmall: boolean,
+    needCloserM: number, autoPaused: boolean): string {
+    if (signalWeak) {
+      return '信号弱，这段暂时不画进轨迹';
+    }
+    if (canClose) {
+      return '现在结束就可以收口';
+    }
+    if (closeButSmall) {
+      return '这圈还太小，再绕大一点';
+    }
+    if (needCloserM > 0) {
+      return '再靠近 ' + needCloserM + ' 米就可以收口';
+    }
+    if (autoPaused) {
+      return '你停了一会儿，' + Format.sportName(sport) + '已暂停';
+    }
+    return '';
+  }
+
+  static startCondition(sport: Sport): string {
+    const cfg = sportConfig(sport);
+    return '回到路径上已经走过的位置，距离小于 ' + cfg.closeThresholdM +
+      ' 米，这一圈才能收下。';
+  }
+
+  static startTerritoryLine(sport: Sport): string {
+    return '圈住的范围计入' + Format.sportName(sport) + '领地。盖住别人的部分会改归你。';
+  }
+
+  static endConfirm(canClose: boolean, sport: Sport): string {
+    if (canClose) {
+      return '结束后将结算' + Format.sportName(sport) + '领地。和别人重叠的部分会改归你。';
+    }
+    return '还没有闭合。结束后会保存这次' + Format.sportName(sport) + '，不会新增领地。';
+  }
+
+  static resultTitle(result: TerritoryResult, sport: Sport): string {
+    switch (result) {
+      case TerritoryResult.Granted:
+        return '这圈已计入' + Format.sportName(sport) + '领地';
+      case TerritoryResult.Open:
+        return '这次还没有圈上';
+      case TerritoryResult.TooShort:
+        return '时间太短，还不能圈地';
+      case TerritoryResult.Speed:
+        return '速度不像' + Format.sportName(sport) + '，这次不计入领地';
+      case TerritoryResult.TooBig:
+        return '这一圈太大，超出单次上限';
+      case TerritoryResult.TooSmall:
+        return '圈住的范围还不到最小面积';
+      case TerritoryResult.Rejected:
+        return '这次轨迹没有通过校验';
+      case TerritoryResult.Offline:
+        return '网络恢复后确认领地';
+      default:
+        return '正在确认领地';
+    }
+  }
+
+  static resultAux(result: TerritoryResult, sport: Sport): string {
+    switch (result) {
+      case TerritoryResult.Open:
+        return '回到已经走过的位置附近再结束，领地才会落下';
+      case TerritoryResult.TooShort:
+        return '运动记录已保存';
+      case TerritoryResult.Speed:
+        return '换成对应的运动再圈一次。记录已保存';
+      case TerritoryResult.TooBig:
+        return '把一圈收在 ' + Format.maxAreaLabel(sportConfig(sport).maxAreaM2) + ' 以内再试。记录已保存';
+      case TerritoryResult.TooSmall:
+        return '再向外扩一圈。记录已保存';
+      case TerritoryResult.Rejected:
+        return '这段轨迹点没有通过服务端校验，记录已保存';
+      case TerritoryResult.Offline:
+        return '轨迹已经在手机里';
+      case TerritoryResult.Pending:
+        return '已保存这次' + Format.sportName(sport);
+      default:
+        return '';
+    }
+  }
+
+  static pendingTitle(): string {
+    return '正在确认领地';
+  }
+
+  static gainedFromOthers(areaM2: number, sport: Sport): string {
+    return '其中 ' + Format.area(areaM2) + ' 来自其他' + Format.sportName(sport) + '者';
+  }
+
+  static mergedGain(netGainM2: number): string {
+    return '与你原来的领地合并后，净增 ' + Format.area(netGainM2);
+  }
+
+  static layerTotal(areaM2: number, sport: Sport): string {
+    return Format.sportName(sport) + '领地现在是 ' + Format.area(areaM2);
+  }
+
+  static abandon(sport: Sport): string {
+    return '放弃后，这块' + Format.sportName(sport) + '领地变为无主，不会退给之前的主人。';
+  }
+
+  static deleteRecord(): string {
+    return '删除后这条轨迹不再出现。已经计入地图的领地保持不变。';
+  }
+
+  static emptyMap(): string {
+    return '沿路边走回起点附近，圈中的范围就会成为你的领地。';
+  }
+
+  static noTerritory(): string {
+    return '绕完一圈后出现在这里';
+  }
+
+  static emptyRecords(): string {
+    return '还没有运动。去地图上开始第一次。';
+  }
+
+  static emptyNotifications(): string {
+    return '领地变化会出现在这里。';
+  }
+
+  static emptyLeaderboard(sport: Sport): string {
+    return '这个范围还没有' + Format.sportName(sport) + '领地。';
+  }
+
+  static leaderboardSelfEmpty(): string {
+    return '绕出第一圈后出现在榜上';
+  }
+
+  static lostPartial(nickname: string, areaM2: number, sport: Sport): string {
+    return nickname + ' 圈走了你 ' + Format.area(areaM2) + ' 的' + Format.sportName(sport) + '领地';
+  }
+
+  static lostWhole(nickname: string, areaM2: number, sport: Sport): string {
+    return nickname + ' 圈走了你的一整块' + Format.sportName(sport) + '领地，' + Format.area(areaM2);
+  }
+
+  static sportLocked(): string {
+    return '这次运动结束前不能换类型';
+  }
+
+  static processRestored(sport: Sport): string {
+    return '上次' + Format.sportName(sport) + '还在记录，已为你接上';
+  }
+
+  static loginCancelled(): string {
+    return '需要华为账号才能把领地记到你名下';
+  }
+
+  static locationDenied(): string {
+    return '还不能记录轨迹。';
+  }
+
+  static permissionLocationTitle(): string {
+    return '需要你的位置来画下这一圈';
+  }
+
+  static permissionLocationBody(): string {
+    return '位置只在运动中持续记录。别人看到的是结算后的领地，不是你的实时位置。';
+  }
+
+  static permissionBackgroundTitle(): string {
+    return '锁屏后继续记录';
+  }
+
+  static permissionBackgroundBody(): string {
+    return '切到其他应用或锁屏时，圈地运动要继续记轨迹，闭合才算得准。';
+  }
+
+  static backgroundOnlyForeground(): string {
+    return '回到应用才能继续画轨迹';
+  }
+
+  static signalGood(): string {
+    return '信号良好';
+  }
+
+  static signalWeak(): string {
+    return '信号弱，先到空旷处';
+  }
+
+  static territoriesTruncated(): string {
+    return '领地太多，放大地图查看';
+  }
+
+  static networkError(): string {
+    return '领地没有更新';
+  }
+
+  static deleteAccountHint(): string {
+    return '三层领地都会释放为无主；运动记录和账本会删除；榜单上不再出现你。';
+  }
+
+  static territoryGone(): string {
+    return '这块领地后来又变化了';
+  }
+}

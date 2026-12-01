@@ -1,0 +1,28 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "圈地运动：跑步、骑行、步行各自圈地"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "圈地运动主入口"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "圈地运动"
+    },
+    {
+      "name": "reason_location",
+      "value": "记录运动轨迹并判断这一圈是否闭合"
+    },
+    {
+      "name": "reason_approximately_location",
+      "value": "把你放回地图中心，显示附近的领地"
+    },
+    {
+      "name": "reason_location_background",
+      "value": "锁屏或切到其他应用时继续记录本次运动轨迹"
+    }
+  ]
+}

@@ -1,0 +1,313 @@
+import { promptAction } from '@kit.ArkUI';
+import { Copy } from '../common/Copy';
+import { Format } from '../common/Format';
+import { Palette } from '../common/Theme';
+import { Geometry, Sport, TerritoryResult, TrackPoint } from '../common/Types';
+import { EmptyState } from '../components/EmptyState';
+import { MapBridge, MapCanvas } from '../components/MapCanvas';
+import { AppConfig } from '../services/Config';
+import { LocalSession, SessionCodec } from '../services/LocalSession';
+import { Nav } from '../services/Nav';
+import { RecordsService } from '../services/RecordsService';
+import { EventBus, Events } from '../utils/EventBus';
+import { Logger } from '../utils/Logger';
+
+const TAG: string = 'RecordDetailPage';
+const MAP_HEIGHT: number = 320;
+
+/** 记录详情（UX 5.8 / FR-6）。只画本人轨迹，发放时实心画出结算新增的领地。 */
+@Component
+export struct RecordDetailPage {
+  @State session: LocalSession | null = null;
+  @State points: TrackPoint[] = [];
+  @State geometry: Geometry | null = null;
+  @State loaded: boolean = false;
+  private recordId: string = '';
+  private bridge: MapBridge | null = null;
+  private deleting: boolean = false;
+
+  aboutToAppear(): void {
+    this.recordId = Nav.params.recordId;
+    EventBus.on(Events.SESSIONS, this.onSessionsChanged);
+    this.load();
+  }
+
+  aboutToDisappear(): void {
+    EventBus.off(Events.SESSIONS, this.onSessionsChanged);
+  }
+
+  private onSessionsChanged = (payload: string): void => {
+    if (this.deleting) {
+      return;
+    }
+    this.load();
+  };
+
+  private load(): void {
+    const run = async (): Promise<void> => {
+      let detail: LocalSession | null = null;
+      try {
+        detail = await RecordsService.get().detail(this.recordId);
+      } catch (error) {
+        Logger.error(TAG, 'detail failed ' + JSON.stringify(error));
+        detail = null;
+      }
+      if (this.deleting) {
+        return;
+      }
+      this.loaded = true;
+      if (detail === null) {
+        return;
+      }
+      this.session = detail;
+      this.points = SessionCodec.decodePoints(detail.pointsJson);
+      this.geometry = this.parseGeometry(detail.geometryJson);
+      this.renderMap();
+    };
+    run();
+  }
+
+  /** geometryJson 统一按 MultiPolygon 读取（common/Types.ets）。 */
+  private parseGeometry(json: string): Geometry | null {
+    if (json.length === 0) {
+      return null;
+    }
+    try {
+      const geo = JSON.parse(json) as Geometry;
+      if (geo === null || geo.coordinates.length === 0) {
+        return null;
+      }
+      return geo;
+    } catch (error) {
+      Logger.warn(TAG, 'geometry parse failed');
+      return null;
+    }
+  }
+
+  private current(): LocalSession {
+    const session = this.session;
+    if (session === null) {
+      return new LocalSession();
+    }
+    return session;
+  }
+
+  /** 地图就绪与数据就绪先后不定，两边都调这里。 */
+  private renderMap(): void {
+    const session = this.session;
+    const bridge = this.bridge;
+    if (session === null || bridge === null) {
+      return;
+    }
+    if (this.points.length > 0) {
+      bridge.fitPoints(this.points, 120);
+      bridge.drawTrack(this.points, session.sport);
+    }
+    if (this.geometry !== null && session.result === TerritoryResult.Granted) {
+      bridge.drawPreview(this.geometry, session.sport, false);
+    }
+  }
+
+  private paceValue(session: LocalSession): string {
+    const moving = session.movingDurationS > 0 ? session.movingDurationS : session.durationS;
+    if (session.sport === Sport.Ride) {
+      return Format.speedFrom(session.distanceM, moving);
+    }
+    return Format.paceFrom(session.distanceM, moving);
+  }
+
+  private resultValue(session: LocalSession): string {
+    if (session.pendingSync) {
+      return '待确认';
+    }
+    if (session.result === TerritoryResult.Granted) {
+      return '已圈地';
+    }
+    return Format.resultShort(session.result);
+  }
+
+  private confirmDelete(): void {
+    if (this.session === null) {
+      return;
+    }
+    AlertDialog.show({
+      title: '删除记录',
+      message: Copy.deleteRecord(),
+      autoCancel: true,
+      alignment: DialogAlignment.Center,
+      primaryButton: {
+        value: '取消',
+        action: () => {
+        }
+      },
+      secondaryButton: {
+        value: '删除',
+        fontColor: $r('app.color.danger'),
+        action: () => {
+          this.remove();
+        }
+      }
+    });
+  }
+
+  private remove(): void {
+    const run = async (): Promise<void> => {
+      this.deleting = true;
+      try {
+        await RecordsService.get().delete(this.recordId);
+      } catch (error) {
+        this.deleting = false;
+        Logger.error(TAG, 'delete failed ' + JSON.stringify(error));
+        this.toast('删除没有完成，请稍后重试');
+        return;
+      }
+      Nav.pop();
+    };
+    run();
+  }
+
+  private toast(message: string): void {
+    try {
+      const options: promptAction.ShowToastOptions = { message: message };
+      this.getUIContext().getPromptAction().showToast(options);
+    } catch (error) {
+      Logger.warn(TAG, 'toast failed');
+    }
+  }
+
+  @Builder
+  titleBar() {
+    Row() {
+      Text('‹')
+        .fontSize(26)
+        .fontColor($r('app.color.ink'))
+        .width(40)
+        .height(40)
+        .textAlign(TextAlign.Center)
+        .onClick(() => {
+          Nav.pop();
+        })
+      Text('记录详情')
+        .fontSize(20)
+        .fontWeight(FontWeight.Bold)
+        .fontColor($r('app.color.ink'))
+        .margin({ left: 4 })
+      Blank()
+    }
+    .width('100%')
+    .height(52)
+    .padding({ left: 8, right: 16 })
+  }
+
+  @Builder
+  summaryCell(label: string, value: string) {
+    Column({ space: 4 }) {
+      Text(label)
+        .fontSize(12)
+        .fontColor($r('app.color.ink_secondary'))
+      Text(value)
+        .fontSize(16)
+        .fontColor($r('app.color.ink'))
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+    }
+    .alignItems(HorizontalAlign.Start)
+    .layoutWeight(1)
+  }
+
+  @Builder
+  body(session: LocalSession) {
+    Column({ space: 12 }) {
+      Column() {
+        MapCanvas({
+          initialLat: AppConfig.DEFAULT_LAT,
+          initialLng: AppConfig.DEFAULT_LNG,
+          initialZoom: 15,
+          myLocationEnabled: false,
+          onReady: (bridge: MapBridge) => {
+            this.bridge = bridge;
+            this.renderMap();
+          }
+        })
+      }
+      .width('100%')
+      .height(MAP_HEIGHT)
+      .borderRadius(12)
+      .clip(true)
+
+      Row({ space: 12 }) {
+        this.summaryCell('距离', Format.distance(session.distanceM))
+        this.summaryCell('时长', Format.durationShort(session.durationS))
+      }
+      .width('100%')
+
+      Row({ space: 12 }) {
+        this.summaryCell(session.sport === Sport.Ride ? '速度' : '配速', this.paceValue(session))
+        this.summaryCell('领地结果', this.resultValue(session))
+      }
+      .width('100%')
+
+      if (session.gainedFromOthersM2 > 0) {
+        Text('从他人获得 ' + Format.area(session.gainedFromOthersM2))
+          .fontSize(13)
+          .fontColor($r('app.color.ink_secondary'))
+      }
+
+      if (session.result === TerritoryResult.Granted && !session.pendingSync) {
+        Text('净增 ' + Format.signedArea(session.netGainM2))
+          .fontSize(13)
+          .fontColor(Palette.layer(session.sport))
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding({ left: 16, right: 16, top: 8 })
+  }
+
+  build() {
+    NavDestination() {
+      Column() {
+        this.titleBar()
+
+        if (this.session !== null) {
+          Scroll() {
+            this.body(this.current())
+          }
+          .width('100%')
+          .layoutWeight(1)
+          .scrollBar(BarState.Off)
+        } else if (this.loaded) {
+          Column() {
+            EmptyState({
+              message: '这条记录已经不在了。'
+            })
+          }
+          .width('100%')
+          .layoutWeight(1)
+        } else {
+          Column() {
+          }
+          .width('100%')
+          .layoutWeight(1)
+        }
+
+        Row() {
+          Text('删除记录')
+            .fontSize(15)
+            .fontColor($r('app.color.danger'))
+            .height(48)
+            .onClick(() => {
+              this.confirmDelete();
+            })
+        }
+        .width('100%')
+        .justifyContent(FlexAlign.Center)
+        .padding({ bottom: 8 })
+      }
+      .width('100%')
+      .height('100%')
+    }
+    .hideTitleBar(true)
+    .backgroundColor($r('app.color.paper'))
+  }
+}

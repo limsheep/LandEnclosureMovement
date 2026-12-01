@@ -1,0 +1,19 @@
+{
+  "name": "land-enclosure-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "圈地运动 v1 服务端：轨迹闭合、领地结算、视野查询与排行榜（Node ESM + Express + JSON 快照）",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "polygon-clipping": "^0.15.7"
+  }
+}

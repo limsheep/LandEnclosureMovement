@@ -1,0 +1,78 @@
+import { MapPage } from './MapPage';
+import { RecordsPage } from './RecordsPage';
+import { MinePage } from './MinePage';
+
+/**
+ * 登录后的三 Tab 主框架：地图 / 记录 / 我的。
+ * 底部导航由这里提供，地图页的摘要卡与开始按钮都在导航栏上方。
+ *
+ * homeTabIndex 用 AppStorage 双向绑定：通知页、记录页可以把它设为 0
+ * 让主框架切回地图（见 NotificationsPage / RecordsPage 的落点约定）。
+ * 变量名不能叫 tabIndex：它会和 CustomComponent 的通用属性重名。
+ */
+@Component
+export struct HomePage {
+  @StorageLink('homeTabIndex') currentTab: number = 0;
+
+  aboutToAppear(): void {
+    // 确保跨页面的落点 key 在 MapPage 建立 @StorageLink 之前已经存在。
+    if (AppStorage.get<number>('homeTabIndex') === undefined) {
+      AppStorage.setOrCreate<number>('homeTabIndex', 0);
+    }
+    if (AppStorage.get<string>('focusSport') === undefined) {
+      AppStorage.setOrCreate<string>('focusSport', '');
+    }
+    // 每次登录后回到地图；通知页 / 记录页仍可通过 AppStorage 请求切 Tab。
+    this.currentTab = 0;
+  }
+
+  @Builder
+  tabBuilder(index: number, label: string, symbol: string) {
+    Column({ space: 2 }) {
+      Text(symbol)
+        .fontSize(18)
+        .fontColor(this.currentTab === index ? $r('app.color.ink') : $r('app.color.ink_secondary'))
+      Text(label)
+        .fontSize(12)
+        .fontWeight(this.currentTab === index ? FontWeight.Medium : FontWeight.Regular)
+        .fontColor(this.currentTab === index ? $r('app.color.ink') : $r('app.color.ink_secondary'))
+    }
+    .width('100%')
+    .height(56)
+    .justifyContent(FlexAlign.Center)
+    .backgroundColor($r('app.color.paper'))
+    .border({ width: { top: 1 }, color: $r('app.color.line') })
+  }
+
+  build() {
+    Column() {
+      Tabs({ barPosition: BarPosition.End, index: this.currentTab }) {
+        TabContent() {
+          MapPage({ visible: this.currentTab === 0 })
+        }
+        .tabBar(this.tabBuilder(0, '地图', '◎'))
+
+        TabContent() {
+          RecordsPage({ visible: this.currentTab === 1 })
+        }
+        .tabBar(this.tabBuilder(1, '记录', '≡'))
+
+        TabContent() {
+          MinePage({ visible: this.currentTab === 2 })
+        }
+        .tabBar(this.tabBuilder(2, '我的', '◉'))
+      }
+      .barHeight(56)
+      .barMode(BarMode.Fixed)
+      .scrollable(false)
+      .width('100%')
+      .layoutWeight(1)
+      .onChange((index: number) => {
+        this.currentTab = index;
+      })
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor($r('app.color.paper'))
+  }
+}

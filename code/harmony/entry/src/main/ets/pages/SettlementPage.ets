@@ -1,0 +1,419 @@
+import { AppConfig } from '../services/Config';
+import { AppStore } from '../services/AppStore';
+import { LocalDb } from '../services/LocalDb';
+import { LocalSession, SessionCodec } from '../services/LocalSession';
+import { Nav } from '../services/Nav';
+import { ClosureDetector } from '../common/Closure';
+import { Copy } from '../common/Copy';
+import { Format } from '../common/Format';
+import { Geo } from '../common/Geo';
+import { Palette, Metrics as Metric, Space } from '../common/Theme';
+import { Geometry, Sport, TerritoryResult, TrackPoint } from '../common/Types';
+import { Events, EventBus } from '../utils/EventBus';
+import { Logger } from '../utils/Logger';
+import { MapBridge, MapCanvas } from '../components/MapCanvas';
+import { PrimaryButton } from '../components/PrimaryButton';
+
+const TAG: string = 'SettlementPage';
+
+/**
+ * 结算页（全屏 NavDestination）。参数 Nav.params.sessionId 是本机记录 id。
+ * 状态：确认中 / 已发放 / 未发放 / 等待同步。
+ */
+@Component
+export struct SettlementPage {
+  @State loaded: boolean = false;
+  @State missing: boolean = false;
+  @State sport: Sport = Sport.Run;
+  @State result: TerritoryResult = TerritoryResult.Pending;
+  @State pendingSync: boolean = true;
+  @State netGainM2: number = 0;
+  @State gainedFromOthersM2: number = 0;
+  @State grantedAreaM2: number = 0;
+  @State layerTotalM2: number = 0;
+  @State slow: boolean = false;
+
+  private localId: string = '';
+  private trackPoints: TrackPoint[] = [];
+  private grantGeometry: Geometry | null = null;
+  private bridge: MapBridge | null = null;
+  private slowTimer: number = -1;
+  private seenFinal: boolean = false;
+
+  aboutToAppear(): void {
+    this.localId = Nav.params.sessionId;
+    this.loadSession();
+    EventBus.on(Events.SESSIONS, this.onSessionsChanged);
+    this.slowTimer = setTimeout(() => {
+      this.slowTimer = -1;
+      this.slow = true;
+    }, 10000);
+  }
+
+  aboutToDisappear(): void {
+    if (this.slowTimer >= 0) {
+      clearTimeout(this.slowTimer);
+      this.slowTimer = -1;
+    }
+    EventBus.off(Events.SESSIONS, this.onSessionsChanged);
+    this.bridge = null;
+  }
+
+  private onSessionsChanged = (payload: string): void => {
+    if (payload.length > 0 && payload !== this.localId) {
+      return;
+    }
+    this.loadSession();
+  };
+
+  private async loadSession(): Promise<void> {
+    if (this.localId.length === 0) {
+      this.missing = true;
+      this.loaded = true;
+      return;
+    }
+    let session: LocalSession | null = null;
+    try {
+      session = await LocalDb.get().getSession(this.localId);
+    } catch (error) {
+      Logger.error(TAG, 'load local session failed');
+      this.missing = true;
+      this.loaded = true;
+      return;
+    }
+    if (session === null) {
+      this.missing = true;
+      this.loaded = true;
+      return;
+    }
+    this.applySession(session);
+    this.loaded = true;
+  }
+
+  private applySession(session: LocalSession): void {
+    this.sport = session.sport;
+    // 服务端结果一旦到达，就不再被旧的 pending 快照覆盖（避免闪回“确认中”）。
+    if (this.seenFinal &&
+      (session.result === TerritoryResult.Pending || session.result === TerritoryResult.Offline)) {
+      return;
+    }
+    if (session.result !== TerritoryResult.Pending && session.result !== TerritoryResult.Offline) {
+      this.seenFinal = true;
+    }
+    this.result = session.result;
+    this.pendingSync = session.pendingSync;
+    this.netGainM2 = session.netGainM2;
+    this.gainedFromOthersM2 = session.gainedFromOthersM2;
+    this.grantedAreaM2 = session.grantedAreaM2;
+    this.layerTotalM2 = session.layerTotalM2;
+    this.trackPoints = SessionCodec.decodePoints(session.pointsJson);
+    this.grantGeometry = this.parseGeometry(session.geometryJson);
+    if (this.grantGeometry === null && this.result === TerritoryResult.Pending) {
+      // Tracker.finish 会清掉 pendingPreview，这里用本机点列重算一次待确认区域。
+      this.grantGeometry = this.buildPreviewGeometry(this.trackPoints);
+    }
+    if (this.grantGeometry === null && this.result === TerritoryResult.Pending) {
+      this.grantGeometry = AppStore.get().pendingPreview;
+    }
+    this.paintMap();
+  }
+
+  /** 由本机点列重算候选闭合环，作为待确认纹理。 */
+  private buildPreviewGeometry(points: TrackPoint[]): Geometry | null {
+    if (points.length < 4) {
+      return null;
+    }
+    const copy: TrackPoint[] = [];
+    for (let i = 0; i < points.length; i++) {
+      const point = new TrackPoint();
+      point.seq = i;
+      point.lat = points[i].lat;
+      point.lng = points[i].lng;
+      point.altitude = points[i].altitude;
+      point.accuracy = points[i].accuracy;
+      point.speed = points[i].speed;
+      point.ts = points[i].ts;
+      point.segment = points[i].segment;
+      copy.push(point);
+    }
+    const detector = new ClosureDetector(this.sport);
+    detector.load(copy);
+    const hint = detector.evaluate();
+    if (hint.candidate === null || hint.candidate.areaM2 <= 0 || hint.candidate.ring.length < 3) {
+      return null;
+    }
+    const simplified = Geo.simplifyRing(hint.candidate.ring, 3, 200);
+    if (simplified.length < 3) {
+      return null;
+    }
+    const geometry = new Geometry();
+    geometry.type = 'MultiPolygon';
+    geometry.coordinates = [[simplified]];
+    return geometry;
+  }
+
+  private parseGeometry(json: string): Geometry | null {
+    if (json.length === 0) {
+      return null;
+    }
+    try {
+      const geometry = JSON.parse(json) as Geometry;
+      if (geometry === null || geometry.coordinates.length === 0) {
+        return null;
+      }
+      return geometry;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  private handleMapReady(bridge: MapBridge): void {
+    this.bridge = bridge;
+    this.paintMap();
+  }
+
+  private paintMap(): void {
+    if (this.bridge === null) {
+      return;
+    }
+    if (this.trackPoints.length > 1) {
+      this.bridge.drawTrack(this.trackPoints, this.sport);
+    } else {
+      this.bridge.clearTrack();
+    }
+    if (this.grantGeometry !== null) {
+      this.bridge.drawPreview(this.grantGeometry, this.sport, this.result !== TerritoryResult.Granted);
+    } else {
+      this.bridge.clearPreview();
+    }
+    this.fitCamera();
+  }
+
+  private fitCamera(): void {
+    if (this.bridge === null) {
+      return;
+    }
+    if (this.result === TerritoryResult.Granted && this.grantGeometry !== null) {
+      this.bridge.fitGeometry(this.grantGeometry, 40);
+      return;
+    }
+    if (this.trackPoints.length > 1) {
+      this.bridge.fitPoints(this.trackPoints, 40);
+    }
+  }
+
+  private complete(): void {
+    if (this.result === TerritoryResult.Granted && this.grantGeometry !== null) {
+      // 清掉通知页可能留下的落点运动层，避免把结算后的地图框到别的层。
+      AppStorage.setOrCreate<string>('focusSport', '');
+      AppStorage.delete('focusBbox');
+      AppStore.get().focusGeometry = this.grantGeometry;
+      EventBus.emit(Events.TERRITORIES, 'focus');
+    }
+    Nav.clearToRoot();
+  }
+
+  private openRecords(): void {
+    // 记录页是主框架的 Tab 内容，不压栈：清回根页并请求切到「记录」。
+    AppStorage.setOrCreate<number>('homeTabIndex', 1);
+    Nav.clearToRoot();
+  }
+
+  private titleText(): string {
+    return Copy.resultTitle(this.result, this.sport);
+  }
+
+  private auxText(): string {
+    return Copy.resultAux(this.result, this.sport);
+  }
+
+  private showMergedLine(): boolean {
+    return this.grantedAreaM2 > 0 && this.netGainM2 < this.grantedAreaM2 * 0.5;
+  }
+
+  @Builder
+  resultBody() {
+    Column({ space: Space.S }) {
+      if (!this.loaded) {
+        LoadingProgress()
+          .width(32)
+          .height(32)
+          .color(Palette.layer(this.sport))
+          .margin({ top: Space.L, bottom: Space.L })
+      } else if (this.missing) {
+        Text('没有找到这条记录')
+          .fontSize(20)
+          .fontWeight(FontWeight.Bold)
+          .fontColor($r('app.color.ink'))
+          .width('100%')
+        Text('它可能已经被删除。')
+          .fontSize(13)
+          .fontColor($r('app.color.ink_secondary'))
+          .width('100%')
+        Column() {
+          PrimaryButton({
+            label: '完成',
+            fillColor: Palette.INK,
+            textColor: Palette.WHITE,
+            onTap: () => {
+              this.complete();
+            }
+          })
+        }
+        .width('100%')
+        .margin({ top: Space.L })
+      } else {
+        Text(this.titleText())
+          .fontSize(20)
+          .fontWeight(FontWeight.Bold)
+          .fontColor($r('app.color.ink'))
+          .width('100%')
+        if (this.auxText().length > 0) {
+          Text(this.auxText())
+            .fontSize(13)
+            .fontColor($r('app.color.ink_secondary'))
+            .width('100%')
+        }
+        if (this.result === TerritoryResult.Granted) {
+          Text(Format.signedArea(this.netGainM2))
+            .fontSize(32)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(Palette.layer(this.sport))
+            .width('100%')
+            .margin({ top: Space.S })
+          if (this.gainedFromOthersM2 > 0) {
+            Text(Copy.gainedFromOthers(this.gainedFromOthersM2, this.sport))
+              .fontSize(13)
+              .fontColor($r('app.color.ink_secondary'))
+              .width('100%')
+          }
+          if (this.showMergedLine()) {
+            Text(Copy.mergedGain(this.netGainM2))
+              .fontSize(13)
+              .fontColor($r('app.color.ink_secondary'))
+              .width('100%')
+          }
+          if (this.layerTotalM2 > 0) {
+            Text(Copy.layerTotal(this.layerTotalM2, this.sport))
+              .fontSize(13)
+              .fontColor($r('app.color.ink'))
+              .width('100%')
+              .margin({ top: Space.XS })
+          }
+        }
+        if (this.result === TerritoryResult.Granted) {
+          Column() {
+            PrimaryButton({
+              label: '完成',
+              fillColor: Palette.layer(this.sport),
+              textColor: Palette.onLayer(this.sport),
+              onTap: () => {
+                this.complete();
+              }
+            })
+          }
+          .width('100%')
+          .margin({ top: Space.L })
+          Text('查看记录')
+            .fontSize(15)
+            .fontColor($r('app.color.ink_secondary'))
+            .width('100%')
+            .height(Metric.TOUCH_MIN)
+            .textAlign(TextAlign.Center)
+            .margin({ top: Space.XS })
+            .onClick(() => {
+              this.openRecords();
+            })
+        } else if (this.result === TerritoryResult.Pending) {
+          if (this.pendingSync) {
+            if (this.slow) {
+              Text('先去看记录')
+                .fontSize(15)
+                .fontColor($r('app.color.ink'))
+                .fontWeight(FontWeight.Medium)
+                .width('100%')
+                .height(48)
+                .textAlign(TextAlign.Center)
+                .margin({ top: Space.L })
+                .onClick(() => {
+                  this.openRecords();
+                })
+            }
+          } else {
+            Column() {
+              PrimaryButton({
+                label: '完成',
+                fillColor: Palette.INK,
+                textColor: Palette.WHITE,
+                onTap: () => {
+                  this.complete();
+                }
+              })
+            }
+            .width('100%')
+            .margin({ top: Space.L })
+          }
+        } else {
+          Column() {
+            PrimaryButton({
+              label: '完成',
+              fillColor: Palette.INK,
+              textColor: Palette.WHITE,
+              onTap: () => {
+                this.complete();
+              }
+            })
+          }
+          .width('100%')
+          .margin({ top: Space.L })
+        }
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding({ left: Space.PAGE, right: Space.PAGE, top: Space.XL, bottom: Space.XL })
+  }
+
+  build() {
+    NavDestination() {
+      Column() {
+        Stack({ alignContent: Alignment.Center }) {
+          MapCanvas({
+            initialLat: AppConfig.DEFAULT_LAT,
+            initialLng: AppConfig.DEFAULT_LNG,
+            initialZoom: 15,
+            myLocationEnabled: false,
+            onReady: (bridge: MapBridge) => {
+              this.handleMapReady(bridge);
+            },
+            onCameraIdle: (bbox: number[], zoom: number) => {
+            },
+            onTerritoryClick: (id: string) => {
+            },
+            onUserDrag: () => {
+            }
+          })
+        }
+        .width('100%')
+        .layoutWeight(1)
+
+        Column() {
+          this.resultBody()
+        }
+        .width('100%')
+        .backgroundColor($r('app.color.paper'))
+        .borderRadius({ topLeft: Metric.SHEET_RADIUS, topRight: Metric.SHEET_RADIUS })
+        .border({ width: { top: 1 }, color: $r('app.color.line') })
+      }
+      .width('100%')
+      .height('100%')
+      .backgroundColor($r('app.color.paper'))
+    }
+    .hideTitleBar(true)
+    .backgroundColor($r('app.color.paper'))
+    .onBackPressed(() => {
+      this.complete();
+      return true;
+    })
+  }
+}

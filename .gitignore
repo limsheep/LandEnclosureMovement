@@ -1,0 +1,20 @@
+# 依赖与构建产物
+node_modules/
+oh_modules/
+build/
+.hvigor/
+.idea/
+local.properties
+*.hap
+*.hsp
+*.har
+
+# 服务端运行时数据
+code/server/data/
+
+# 交叉检查的临时副本
+code/tools/typecheck/src/
+
+# 系统
+.DS_Store
+Thumbs.db

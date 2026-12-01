@@ -1,0 +1,52 @@
+{
+  "color": [
+    {
+      "name": "start_window_background",
+      "value": "#121614"
+    },
+    {
+      "name": "paper",
+      "value": "#121614"
+    },
+    {
+      "name": "ink",
+      "value": "#F4F1EA"
+    },
+    {
+      "name": "ink_secondary",
+      "value": "#A9B3AC"
+    },
+    {
+      "name": "line",
+      "value": "#2A322D"
+    },
+    {
+      "name": "sheet",
+      "value": "#1A211D"
+    },
+    {
+      "name": "run",
+      "value": "#E23D2B"
+    },
+    {
+      "name": "ride",
+      "value": "#1E8C4A"
+    },
+    {
+      "name": "walk",
+      "value": "#E09A12"
+    },
+    {
+      "name": "danger",
+      "value": "#B42318"
+    },
+    {
+      "name": "pending",
+      "value": "#8A6A2F"
+    },
+    {
+      "name": "on_layer_light",
+      "value": "#FFFFFF"
+    }
+  ]
+}
