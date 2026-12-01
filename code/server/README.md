@@ -54,8 +54,19 @@ curl -s -X POST http://127.0.0.1:8787/v1/auth/dev \
 | `PORT` | `8787` | 监听端口 |
 | `DATA_FILE` | `<server>/data/db.json` | JSON 快照路径；测试用临时文件或内存模式 |
 | `ALLOW_DEV_AUTH` | 关闭 | 为 `1` 时开放 `POST /v1/auth/dev`；生产不要开启 |
+| `HUAWEI_CLIENT_ID` | `6917623325908891395` | AGC 应用的 Client ID，校验 ID Token 的 `aud` |
+| `HUAWEI_CLIENT_SECRET` | 空 | AGC OAuth 2.0 Client Secret；设置后用 authorization code 换 id_token，未设置则只校验客户端 id_token 的 JWKS 签名 |
+| `HUAWEI_ISSUER` | `https://accounts.huawei.com` | ID Token 的 `iss` |
+| `HUAWEI_JWKS_URI` | `https://oauth-login.cloud.huawei.com/oauth2/v3/certs` | 华为 ID Token 公钥 |
+| `HUAWEI_TOKEN_ENDPOINT` | `https://oauth-login.cloud.huawei.com/oauth2/v3/token` | 用 code 换 token 的地址 |
+| `HUAWEI_REDIRECT_URI` | 空 | 仅当华为 token 接口要求 redirect_uri 时设置 |
+| `HUAWEI_TIMEOUT_MS` | `8000` | 访问华为接口的超时 |
 
 `ALLOW_DEV_AUTH` 不是 `1` 时，`POST /v1/auth/dev` 返回 404 `NOT_FOUND`。
+
+`HUAWEI_CLIENT_SECRET` 建议配置：没有它时仍会验签 id_token 并校验
+`iss/aud/exp/sub`，但不会向华为核验 authorization code；配置后会先用 code 换
+id_token，再由服务端验签。
 
 ## 目录与职责
 
@@ -219,15 +230,21 @@ README 与代码注释均已标注。
 
 ## 华为登录说明
 
-v1 的 `POST /v1/auth/huawei` 只做 base64url 解码 JWT payload，取 `sub` 作为
-华为开放 ID；**不验签**。没有可解析 `idToken` 时，用 `code` 的 SHA-256 摘要
-兜底，保证同一 code 重复登录得到同一用户。
+`POST /v1/auth/huawei` 现在做真实校验（`src/huawei.js`）：
 
-生产必须：
+1. 客户端传 `code` 和 `idToken`；
+2. 配置了 `HUAWEI_CLIENT_SECRET`：先用 `code` 调华为 token 接口换 `id_token`，
+   再校验换回来的 token；这样能确认 code 属于本应用；
+3. 没有配置 secret：校验客户端上传的 `id_token`：
+   - 从 `https://oauth-login.cloud.huawei.com/oauth2/v3/certs` 取 JWKS，
+     按 `kid` 选公钥，验 `RS256` / `PS256` 签名；
+   - 校验 `iss = https://accounts.huawei.com`、`aud = HUAWEI_CLIENT_ID`、
+     `exp` 未过期、`iat` 不在未来、`sub` 非空；
+4. 用验签后的 `sub` 作为开放 ID（`huawei:<sub>`），同一华为账号稳定映射到同一用户。
 
-1. 用华为 Account Kit 服务端接口校验 `code` / `idToken` 的签名、有效期和 audience；
-2. 用华为返回的 openid 作为唯一开放 ID；
-3. 不要把 `code` 摘要当正式账号标识。
+旧实现“只 base64 解码 payload、不验签、用 code 摘要兜底”已删除；没有通过
+验签的 idToken 会返回 `401 AUTH_FAILED`，华为接口不可用返回
+`503 AUTH_UNAVAILABLE`。
 
 `POST /v1/auth/dev` 每次调用创建一个新用户，仅用于本地联调与测试，不是稳定账号。
 
@@ -257,6 +274,10 @@ npm test
 `zoom<12` 过滤、300 块截断、两个用户先后覆盖同一块、排行榜城市/全国、
 JSON 快照重载、注销后历史通知昵称显示“已注销用户”、错误码与权限。
 
+`test/huawei.test.js` 覆盖华为 ID Token 验签：RS256、PS256、JWKS 缓存、
+错误签名 / `alg=none` / 错误 `aud` / `iss` / 过期全部拒绝、配置 client secret
+时用 code 换 token、华为接口不可用返回 503。当前共 **37 个测试**。
+
 测试使用 `node --test --test-concurrency=1`，避免 300 块领地等用例相互抢 CPU。
 
 ## 偏差与解释
@@ -279,6 +300,8 @@ JSON 快照重载、注销后历史通知昵称显示“已注销用户”、错
 5. **城市归属用最近城市中心**：v1 没有逆地理/行政区服务，见上节。
 6. **`SPORT_LOCKED` 未触发**：v1 契约没有“结束后修改运动层”的端点；会话创建后
    `sport` 不可改，因此只保留错误码语义，不返回该错误。
-7. **华为登录不验签**：见上节，这是 v1 的联调实现，不是生产安全实现。
+7. **华为登录已验签**：见上节；没有 `HUAWEI_CLIENT_SECRET` 时用 JWKS 本地验签，
+   配置后走 authorization code 换 token 的强校验。服务端需要能访问
+   `oauth-login.cloud.huawei.com:443`。
 8. **单进程串行**：JSON + 进程内 mutex 只保证单实例按提交顺序结算；生产用 PostGIS
    事务/行锁替代。

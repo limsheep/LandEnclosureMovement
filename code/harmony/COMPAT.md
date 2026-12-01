@@ -6,7 +6,7 @@
 
 | 验证 | 结果 |
 | --- | --- |
-| 服务端规则测试（PRD 13 节 1–12） | `npm test` 30/30 通过 |
+| 服务端规则测试（PRD 13 节 1–12） | `npm test` 37/37 通过（含华为 RS256/PS256 验签） |
 | 服务端接口冒烟（登录→开始→上传点→结算→视野→榜单→三层隔离→幂等） | 通过，见 `server/README.md` |
 | 客户端 ArkTS 编译（本机 DevEco 6.1.1 自带 API 24 SDK） | **通过**：`CompileArkTS` 成功，`assembleHap` 产出未签名 HAP（约 1.2 MB） |
 | 客户端针对 API 26 的编译 | **未执行**：本机没有 API 26 SDK，见第 3 节 |
@@ -60,31 +60,30 @@ Map Kit / Account Kit / Location Kit / Notification Kit / Background Tasks Kit �
 
 ## 5. 客户端本地配置
 
-`entry/src/main/ets/services/Config.ets`（当前仓库是实体机联调配置）：
+`entry/src/main/ets/services/Config.ets`（当前指向已部署服务器）：
 
 ```ts
-static readonly API_BASE: string = 'http://127.0.0.1:8787/v1';
-static readonly ALLOW_DEV_LOGIN: boolean = true;
+static readonly API_BASE: string = 'http://120.25.102.120/v1';
+static readonly ALLOW_DEV_LOGIN: boolean = false;
 ```
 
-真机联调有两种网络接法：
+`120.25.102.120` 的 80 端口由 nginx 反代到服务端 `/v1`；生产建议在 nginx 上
+启用 HTTPS 后把 `API_BASE` 换成 `https://` 地址。`ALLOW_DEV_LOGIN = false`
+时登录页只显示「使用华为账号登录」。
 
-1. **同一局域网**：`API_BASE` 填电脑的局域网地址（如 `http://192.168.1.20:8787/v1`）。
-   手机与电脑必须在同一网段（用 `ping` 电脑 IP 确认）。
-2. **USB 反向端口转发（不同网段时用）**：手机与电脑不在同一网段（例如手机
-   `192.168.1.x`、电脑 `192.168.3.x`）时，先执行：
+本机联调可以临时改回：
 
-   ```powershell
-   "C:\Program Files\Huawei\DevEco Studio\sdk\default\openharmony\toolchains\hdc.exe" rport tcp:8787 tcp:8787
-   ```
+1. **同一局域网**：`API_BASE` 填电脑的局域网地址（如 `http://192.168.1.20:8787/v1`），
+   客户端 `ALLOW_DEV_LOGIN = true`，服务端 `ALLOW_DEV_AUTH=1`。
+2. **USB 反向端口转发**：手机与电脑不同网段时，电脑执行
+   `hdc rport tcp:8787 tcp:8787`，`API_BASE` 用 `http://127.0.0.1:8787/v1`。
+   重新插拔后运行 `deploy\connect-phone.ps1` 恢复；`hdc fport ls` 里能看到
+   `[Reverse] tcp:8787 tcp:8787`。
 
-   再把 `API_BASE` 设为 `http://127.0.0.1:8787/v1`。USB 断开或 hdc 服务重启后
-   需要重新执行（也可以直接运行 `deploy\connect-phone.ps1`，它会重加转发并检查
-   服务健康）；`hdc fport ls` 里能看到 `[Reverse] tcp:8787 tcp:8787`。
-
-服务端启动时加 `ALLOW_DEV_AUTH=1`，客户端 `ALLOW_DEV_LOGIN = true`，登录页
-才会出现「本地账号登录」。正式构建要改回 `ALLOW_DEV_LOGIN = false` 和正式
-HTTPS 地址。
+服务端已在 2026-12-02 发布带 `src/huawei.js` 的版本：用 JWKS 校验 idToken 的
+RS256 / PS256 签名，并校验 `iss/aud/exp/sub`；未签名或过期的 idToken 返回
+`401 AUTH_FAILED`。服务端 `HUAWEI_CLIENT_ID` 为 `6917623325908891395`；建议再
+配置 `HUAWEI_CLIENT_SECRET` 走 authorization code + ID Token 双重校验。
 
 **华为账号登录和地图都需要 AGC 配置**。真机日志里的两个典型错误：
 

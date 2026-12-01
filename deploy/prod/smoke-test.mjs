@@ -88,15 +88,35 @@ async function main() {
   step('GET /health 200 ok:true', health.json?.ok === true, JSON.stringify(health.json));
 
   const dev = await call('POST', '/auth/dev', { nickname: '冒烟' }, { auth: false });
-  step('POST /auth/dev 已关闭', dev.status === 404, `status=${dev.status}`);
+  const devEnabled = dev.status === 200;
+  step('POST /auth/dev 生产关闭', dev.status === 404, `status=${dev.status}`);
 
   console.log('\n2. 登录与账号');
   const code = `smoke-${Date.now()}`;
-  const login = await call('POST', '/auth/huawei',
-    { code, nickname: '部署验收' }, { auth: false, expect: 200 });
-  token = login.json.token;
-  step('POST /auth/huawei 签发 token', typeof token === 'string' && token.length > 0);
-  step('返回用户昵称', login.json.user?.nickname === '部署验收');
+  const unsigned = await call('POST', '/auth/huawei',
+    { code, nickname: '部署验收' }, { auth: false });
+  step('未签名 / 无 idToken 的华为登录被拒绝',
+    unsigned.status === 401 && unsigned.json?.error?.code === 'AUTH_FAILED',
+    `status=${unsigned.status}`);
+
+  const suppliedIdToken = process.env.SMOKE_HUAWEI_ID_TOKEN ?? '';
+  if (suppliedIdToken.length > 0) {
+    const login = await call('POST', '/auth/huawei',
+      { code, idToken: suppliedIdToken, nickname: '部署验收' }, { auth: false, expect: 200 });
+    token = login.json.token;
+    step('华为 idToken 登录签发 token', typeof token === 'string' && token.length > 0);
+    step('返回用户昵称', login.json.user?.nickname === '部署验收');
+  } else if (devEnabled) {
+    const login = await call('POST', '/auth/dev',
+      { nickname: '部署验收' }, { auth: false, expect: 200 });
+    token = login.json.token;
+    step('开发登录可用（ALLOW_DEV_AUTH=1）', typeof token === 'string' && token.length > 0);
+  } else {
+    console.log('  [SKIP] 未提供 SMOKE_HUAWEI_ID_TOKEN，且开发登录关闭；跳过后续业务链路。');
+    console.log('  如需完整冒烟，请从 App 登录后导出一次真实 idToken，或用本地 ALLOW_DEV_AUTH=1 服务。');
+    console.log(failures > 0 ? `\n✗ ${failures} 项失败` : '\n✓ 基础检查通过');
+    process.exit(failures > 0 ? 1 : 0);
+  }
 
   const me = await call('GET', '/me', undefined, { expect: 200 });
   step('GET /me 三层摘要齐全',

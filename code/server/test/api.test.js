@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { ApiError } from '../src/errors.js';
 import { startTestServer, devLogin } from './helpers.js';
 
 function assertErrorShape(result, status, code) {
@@ -86,8 +87,16 @@ test('认证、/me 与昵称修改', async (t) => {
   assertErrorShape(await api.raw('GET', '/me', { token: auth.token }), 401, 'UNAUTHORIZED');
 });
 
-test('华为登录：code 必填、idToken payload 的 sub 稳定', async (t) => {
-  const env = await startTestServer();
+test('华为登录：code 必填、校验失败拒绝、sub 稳定', async (t) => {
+  const huaweiAuth = {
+    async authenticate(input) {
+      if (input.idToken !== 'signed-test-token') {
+        throw new ApiError(401, 'AUTH_FAILED', '华为账号校验没有通过');
+      }
+      return { openId: 'huawei:huawei-open-id-001' };
+    }
+  };
+  const env = await startTestServer({ huaweiAuth });
   t.after(() => env.close());
   const { api } = env;
 
@@ -101,19 +110,29 @@ test('华为登录：code 必填、idToken payload 的 sub 稳定', async (t) =>
     400,
     'INVALID_ARGUMENT'
   );
+  assertErrorShape(
+    await api.raw('POST', '/auth/huawei', { body: { code: 'code-1', idToken: 123 } }),
+    400,
+    'INVALID_ARGUMENT'
+  );
 
-  const header = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url');
-  const payload = Buffer.from(JSON.stringify({
-    sub: 'huawei-open-id-001',
-    nickname: '华为跑者'
-  })).toString('base64url');
-  const idToken = `${header}.${payload}.signature`;
+  // 没有验签通过的 idToken，不再走 code 摘要兜底。
+  assertErrorShape(
+    await api.raw('POST', '/auth/huawei', { body: { code: 'code-1' } }),
+    401,
+    'AUTH_FAILED'
+  );
+  assertErrorShape(
+    await api.raw('POST', '/auth/huawei', { body: { code: 'x', idToken: 'bad-token' } }),
+    401,
+    'AUTH_FAILED'
+  );
 
   const first = await api.ok('POST', '/auth/huawei', {
-    body: { code: 'code-1', idToken, nickname: '华为跑者' }
+    body: { code: 'code-1', idToken: 'signed-test-token', nickname: '华为跑者' }
   });
   const second = await api.ok('POST', '/auth/huawei', {
-    body: { code: 'code-2', idToken, nickname: '换个昵称' }
+    body: { code: 'code-2', idToken: 'signed-test-token', nickname: '换个昵称' }
   });
 
   assert.equal(first.user.id, second.user.id);
@@ -122,12 +141,6 @@ test('华为登录：code 必填、idToken payload 的 sub 稳定', async (t) =>
 
   const me = await api.ok('GET', '/me', { token: second.token });
   assert.equal(me.user.id, first.user.id);
-
-  assertErrorShape(
-    await api.raw('POST', '/auth/huawei', { body: { code: 'x', idToken: 'bad-token' } }),
-    400,
-    'INVALID_ARGUMENT'
-  );
 });
 
 test('会话与参数错误：409 / 403 / 404 / 400 的稳定错误体', async (t) => {

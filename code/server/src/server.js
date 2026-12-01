@@ -12,6 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './api.js';
 import { createStore } from './store.js';
+import { createHuaweiAuth, huaweiConfigFromEnv } from './huawei.js';
 
 const rootDir = fileURLToPath(new URL('..', import.meta.url));
 const host = process.env.HOST ?? '0.0.0.0';
@@ -27,12 +28,18 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 }
 
 const store = createStore({ filePath: dataFile });
-const app = createApp({ store, allowDevAuth });
+const huaweiConfig = huaweiConfigFromEnv();
+const huaweiAuth = createHuaweiAuth(huaweiConfig);
+const app = createApp({ store, allowDevAuth, huaweiAuth });
 
 const server = app.listen(port, host, () => {
   console.log(`圈地运动服务端已启动: http://${host}:${port}/v1`);
   console.log(`数据文件: ${dataFile}`);
   console.log(`开发登录: ${allowDevAuth ? '开放 POST /v1/auth/dev' : '关闭'}`);
+  console.log(`华为登录: Client ID ${huaweiConfig.clientId}` +
+    (huaweiConfig.clientSecret.length > 0
+      ? '，授权码 + ID Token 校验'
+      : '，仅 ID Token JWKS 校验（未配置 HUAWEI_CLIENT_SECRET）'));
 });
 
 function shutdown(signal) {

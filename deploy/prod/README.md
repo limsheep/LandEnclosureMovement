@@ -59,11 +59,12 @@ powershell -ExecutionPolicy Bypass -File deploy\prod\deploy.ps1
 node deploy\prod\smoke-test.mjs http://120.25.102.120/v1
 ```
 
-覆盖健康检查、开发登录已关闭、华为登录建号、`/me` 三层摘要、开始运动、批量上传 97 点、
-`finish` 结算（120 m × 120 m 正方形，实测发放 14368 m²）、领地视野、账本、榜单、通知、
-`/me` 面积记账、注销清理。全过程只用临时账号，结束 `DELETE /me`，不留测试数据。
+覆盖健康检查、开发登录已关闭、未签名华为 idToken 被拒绝；设置
+`$env:SMOKE_HUAWEI_ID_TOKEN` 时继续跑 `/me`、开始运动、批量上传 97 点、
+`finish` 结算、领地视野、账本、榜单、通知、`/me` 面积记账、注销清理。
+没有真实 idToken 时只做基础检查并跳过业务链路（生产不允许再用 code 摘要建号）。
 
-2026-12-02 的现网验收结果：全部通过，数据文件在清理后为
+2026-12-02 的现网验收（历史版本）数据文件清理后为
 `{"version":1,"users":{},"tokens":{},"sessions":{},"territories":{},"ledger":[],"notifications":[]}`。
 
 ## 运维
@@ -93,10 +94,11 @@ ls -l /var/lib/land-enclosure/backups    # 每日快照
    sshd -t && systemctl reload sshd
    ```
    公网 + 密码登录很容易被爆破，建议再装 `fail2ban` 或改用密钥。
-2. **`/v1/auth/huawei` 不验签**：只解码 idToken 的 payload，没有 idToken 时用 `code`
-   的 SHA-256 当 openId，因此**任意字符串都能换到一个新账号**。这是 v1 已知偏差，
-   正式对外前必须调华为 Account Kit 验签并校验 audience / 有效期
-   （见 `code/server/README.md`、`deploy/README.md` 第 4 条）。
+2. **华为登录已验签**：2026-12-02 已发布 `src/huawei.js`，服务端用 JWKS 校验
+   idToken 的 RS256 / PS256 签名，并校验 `iss/aud/exp/sub`；未签名或过期的
+   idToken 返回 `401 AUTH_FAILED`。未配置 `HUAWEI_CLIENT_SECRET` 时不会用 code
+   换 token；建议在 AGC 取 OAuth 2.0 Client Secret 后加入 systemd 环境变量，
+   走授权码 + ID Token 的双重校验。
 3. **没有 HTTPS**：裸 IP 无法签证书。有域名后建议前置 Caddy 或 Nginx + Let's Encrypt，
    客户端 `API_BASE` 换成 `https://`。
 4. **单机 JSON 快照**：写操作全量序列化，`finish` 靠进程内 mutex 串行，不能水平扩容；

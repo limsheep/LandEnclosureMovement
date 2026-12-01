@@ -20,9 +20,13 @@ export function toLngLat(xM, yM) {
   ];
 }
 
-export async function startTestServer({ filePath = null } = {}) {
+export async function startTestServer({ filePath = null, huaweiAuth = null } = {}) {
   const store = createStore({ filePath });
-  const app = createApp({ store, allowDevAuth: true });
+  const options = { store, allowDevAuth: true };
+  if (huaweiAuth !== null) {
+    options.huaweiAuth = huaweiAuth;
+  }
+  const app = createApp(options);
   const server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();

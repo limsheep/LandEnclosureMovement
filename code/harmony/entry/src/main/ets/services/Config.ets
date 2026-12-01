@@ -1,19 +1,14 @@
 /**
  * 运行配置。
  *
- * 部署时只需要改 API_BASE：把服务端 /v1 的地址填进来。
- * 同一局域网时填电脑 IP，例如 'http://192.168.1.20:8787/v1'；
- * 手机与电脑不同网段时，可先用 USB 反向端口转发
- * （电脑执行 hdc rport tcp:8787 tcp:8787），再用 127.0.0.1。
- *
- * 当前是实体机联调配置：本地账号登录已打开，正式构建请改回
- * ALLOW_DEV_LOGIN = false 并把 API_BASE 换成正式 HTTPS 地址。
+ * 当前指向已部署服务器：http://120.25.102.120/v1（nginx 80 端口反代到 /v1）。
+ * 生产建议在 nginx 上启用 HTTPS 后把这里换成 https:// 地址；当前 HTTP 仅供联调。
  */
 export class AppConfig {
-  static readonly API_BASE: string = 'http://127.0.0.1:8787/v1';
+  static readonly API_BASE: string = 'http://120.25.102.120/v1';
 
-  /** 允许本地账号登录（仅调试构建打开）。服务端需同时设 ALLOW_DEV_AUTH=1。 */
-  static readonly ALLOW_DEV_LOGIN: boolean = true;
+  /** 正式构建关闭本地账号登录，只走华为账号。 */
+  static readonly ALLOW_DEV_LOGIN: boolean = false;
 
   /** 华为账号登录申请的作用域。 */
   static readonly HUAWEI_SCOPES: string[] = ['openid', 'profile'];

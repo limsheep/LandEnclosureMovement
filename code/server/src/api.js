@@ -5,10 +5,11 @@
  * { error: { code, message } }。
  */
 
-import { createHash, randomInt, randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import express from 'express';
 import { TRACK_POLICY, isSport } from './config.js';
 import { ApiError, badRequest, conflict, forbidden, notFound, unauthorized } from './errors.js';
+import { createHuaweiAuth, huaweiConfigFromEnv } from './huawei.js';
 import { appendPointBatch } from './points.js';
 import { withLock } from './mutex.js';
 import { buildLeaderboard, cityForUser } from './leaderboard.js';
@@ -89,28 +90,6 @@ function geometryIntersectsBbox(geometry, bbox) {
   return box[0] <= bbox[2] && box[2] >= bbox[0] && box[1] <= bbox[3] && box[3] >= bbox[1];
 }
 
-function decodeJwtPayload(idToken) {
-  if (typeof idToken !== 'string') {
-    throw badRequest('idToken 必须是字符串');
-  }
-  const parts = idToken.split('.');
-  if (parts.length < 2) {
-    throw badRequest('idToken 不是合法 JWT');
-  }
-  const payloadPart = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-  const padded = payloadPart + '='.repeat((4 - (payloadPart.length % 4)) % 4);
-  let parsed;
-  try {
-    parsed = JSON.parse(Buffer.from(padded, 'base64').toString('utf8'));
-  } catch {
-    throw badRequest('idToken payload 无法解析');
-  }
-  if (!parsed || typeof parsed !== 'object') {
-    throw badRequest('idToken payload 不是对象');
-  }
-  return parsed;
-}
-
 function defaultNickname(prefix) {
   return `${prefix}${String(randomInt(0, 10000)).padStart(4, '0')}`;
 }
@@ -139,8 +118,9 @@ function authMiddleware(store) {
   };
 }
 
-export function createApp({ store, allowDevAuth = false, now = () => new Date() }) {
+export function createApp({ store, allowDevAuth = false, now = () => new Date(), huaweiAuth = null }) {
   const app = express();
+  const verifier = huaweiAuth ?? createHuaweiAuth(huaweiConfigFromEnv());
   app.disable('x-powered-by');
   app.use(express.json({ limit: '16mb' }));
 
@@ -181,19 +161,18 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date() 
       typeof body.avatarUrl !== 'string') {
       throw badRequest('avatarUrl 必须是字符串');
     }
-    let openId = null;
-    if (body.idToken !== undefined && body.idToken !== null) {
-      const payload = decodeJwtPayload(body.idToken);
-      if (typeof payload.sub === 'string' && payload.sub.length > 0) {
-        openId = `huawei:${payload.sub}`;
-      }
+    if (body.idToken !== undefined && body.idToken !== null &&
+      typeof body.idToken !== 'string') {
+      throw badRequest('idToken 必须是字符串');
     }
-    if (openId === null) {
-      // v1 容错：没有可解析的 idToken 时，用 code 的摘要作为稳定开放 ID。
-      // 生产必须验签并调华为接口换 openid，见 README。
-      const digest = createHash('sha256').update(code).digest('hex');
-      openId = `huawei-code:${digest}`;
+    const identity = await verifier.authenticate({
+      code,
+      idToken: typeof body.idToken === 'string' ? body.idToken : ''
+    });
+    if (typeof identity.openId !== 'string' || identity.openId.length === 0) {
+      throw new ApiError(401, 'AUTH_FAILED', '华为账号校验没有通过');
     }
+    const openId = identity.openId;
 
     let user = store.findUserByOpenId(openId);
     if (!user) {

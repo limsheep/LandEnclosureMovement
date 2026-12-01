@@ -1,0 +1,196 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { constants as cryptoConstants, generateKeyPairSync, sign } from 'node:crypto';
+import { ApiError } from '../src/errors.js';
+import { createHuaweiAuth } from '../src/huawei.js';
+
+const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const { privateKey: otherPrivateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const jwk = {
+  ...publicKey.export({ format: 'jwk' }),
+  kid: 'test-kid',
+  alg: 'RS256',
+  use: 'sig'
+};
+
+function base64url(value) {
+  return Buffer.from(JSON.stringify(value), 'utf8').toString('base64url');
+}
+
+function makeToken(payload, options = {}) {
+  const key = options.privateKey ?? privateKey;
+  const header = {
+    alg: options.alg ?? 'RS256',
+    typ: 'JWT',
+    kid: options.kid ?? 'test-kid'
+  };
+  const signingInput = `${base64url(header)}.${base64url(payload)}`;
+  if (header.alg === 'none') {
+    return `${signingInput}.`;
+  }
+  const signature = sign('RSA-SHA256', Buffer.from(signingInput, 'utf8'), key).toString('base64url');
+  return `${signingInput}.${signature}`;
+}
+
+function makePs256Token(payload) {
+  const header = { alg: 'PS256', typ: 'JWT', kid: 'test-kid' };
+  const signingInput = `${base64url(header)}.${base64url(payload)}`;
+  const signature = sign('sha256', Buffer.from(signingInput, 'utf8'), {
+    key: privateKey,
+    padding: cryptoConstants.RSA_PKCS1_PSS_PADDING,
+    saltLength: cryptoConstants.RSA_PSS_SALTLEN_DIGEST
+  }).toString('base64url');
+  return `${signingInput}.${signature}`;
+}
+
+function basePayload(overrides = {}) {
+  const now = Math.floor(Date.now() / 1000);
+  return {
+    iss: 'https://accounts.huawei.com',
+    aud: 'client-123',
+    sub: 'huawei-sub-001',
+    iat: now - 10,
+    exp: now + 600,
+    ...overrides
+  };
+}
+
+function config(overrides = {}) {
+  return {
+    clientId: 'client-123',
+    clientSecret: '',
+    issuer: 'https://accounts.huawei.com',
+    jwksUri: 'https://jwks.test/certs',
+    tokenEndpoint: 'https://token.test/oauth2/v3/token',
+    redirectUri: '',
+    timeoutMs: 1000,
+    ...overrides
+  };
+}
+
+function response(body, status = 200) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    async json() {
+      return body;
+    }
+  };
+}
+
+function jwksFetch(counter) {
+  return async (url) => {
+    if (url === 'https://jwks.test/certs') {
+      counter.calls++;
+      return response({ keys: [jwk] });
+    }
+    throw new Error('unexpected fetch ' + url);
+  };
+}
+
+function expectAuthError(promise, status = 401) {
+  return assert.rejects(promise, (error) => {
+    assert.ok(error instanceof ApiError);
+    assert.equal(error.status, status);
+    return true;
+  });
+}
+
+test('华为 idToken：RS256 验签通过，返回稳定 openId', async () => {
+  const counter = { calls: 0 };
+  const auth = createHuaweiAuth(config(), { fetchImpl: jwksFetch(counter) });
+  const idToken = makeToken(basePayload());
+  const result = await auth.authenticate({ code: 'code-1', idToken });
+  assert.equal(result.openId, 'huawei:huawei-sub-001');
+  assert.equal(counter.calls, 1);
+});
+
+test('华为 idToken：PS256 验签通过', async () => {
+  const counter = { calls: 0 };
+  const auth = createHuaweiAuth(config(), { fetchImpl: jwksFetch(counter) });
+  const result = await auth.authenticate({
+    code: 'code-ps',
+    idToken: makePs256Token(basePayload({ sub: 'huawei-ps-sub' }))
+  });
+  assert.equal(result.openId, 'huawei:huawei-ps-sub');
+});
+
+test('华为 idToken：JWKS 公钥缓存，多次校验不重复拉取', async () => {
+  const counter = { calls: 0 };
+  const auth = createHuaweiAuth(config(), { fetchImpl: jwksFetch(counter) });
+  await auth.authenticate({ code: 'code-1', idToken: makeToken(basePayload()) });
+  await auth.authenticate({ code: 'code-2', idToken: makeToken(basePayload({ sub: 'huawei-sub-002' })) });
+  assert.equal(counter.calls, 1);
+});
+
+test('华为 idToken：错误签名、alg=none、错误 aud/iss、过期都拒绝', async () => {
+  const counter = { calls: 0 };
+  const auth = createHuaweiAuth(config(), { fetchImpl: jwksFetch(counter) });
+
+  await expectAuthError(auth.authenticate({
+    code: 'c',
+    idToken: makeToken(basePayload(), { privateKey: otherPrivateKey })
+  }));
+  await expectAuthError(auth.authenticate({
+    code: 'c',
+    idToken: makeToken(basePayload(), { alg: 'none' })
+  }));
+  await expectAuthError(auth.authenticate({
+    code: 'c',
+    idToken: makeToken(basePayload({ aud: 'other-client' }))
+  }));
+  await expectAuthError(auth.authenticate({
+    code: 'c',
+    idToken: makeToken(basePayload({ iss: 'https://evil.example.com' }))
+  }));
+  await expectAuthError(auth.authenticate({
+    code: 'c',
+    idToken: makeToken(basePayload({ exp: Math.floor(Date.now() / 1000) - 3600 }))
+  }));
+  await expectAuthError(auth.authenticate({ code: 'c', idToken: '' }));
+});
+
+test('华为 idToken：缺少 kid / 未知 kid 不复用别的公钥', async () => {
+  const counter = { calls: 0 };
+  const auth = createHuaweiAuth(config(), { fetchImpl: jwksFetch(counter) });
+  await expectAuthError(auth.authenticate({
+    code: 'c',
+    idToken: makeToken(basePayload(), { kid: 'unknown-kid' })
+  }));
+  // 未知 kid 会触发一次强制刷新，仍找不到就失败。
+  assert.equal(counter.calls, 2);
+});
+
+test('配置 client_secret 时用 code 换 id_token，并校验换回来的 token', async () => {
+  let tokenBody = '';
+  const idToken = makeToken(basePayload());
+  const fetchImpl = async (url, options) => {
+    if (url === 'https://jwks.test/certs') {
+      return response({ keys: [jwk] });
+    }
+    if (url === 'https://token.test/oauth2/v3/token') {
+      tokenBody = options.body;
+      return response({ id_token: idToken, access_token: 'access' });
+    }
+    throw new Error('unexpected fetch ' + url);
+  };
+  const auth = createHuaweiAuth(config({ clientSecret: 'secret-1' }), { fetchImpl });
+  const result = await auth.authenticate({ code: 'auth-code-1', idToken: 'ignored' });
+  assert.equal(result.openId, 'huawei:huawei-sub-001');
+  assert.match(tokenBody, /grant_type=authorization_code/);
+  assert.match(tokenBody, /code=auth-code-1/);
+  assert.match(tokenBody, /client_id=client-123/);
+  assert.match(tokenBody, /client_secret=secret-1/);
+});
+
+test('华为校验服务不可用时返回 503，而不是放行', async () => {
+  const auth = createHuaweiAuth(config(), {
+    fetchImpl: async () => {
+      throw new Error('network down');
+    }
+  });
+  await expectAuthError(auth.authenticate({
+    code: 'c',
+    idToken: makeToken(basePayload())
+  }), 503);
+});

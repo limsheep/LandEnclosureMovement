@@ -137,7 +137,7 @@ interface LeaderboardResponse {
 
 | 方法 | 路径 | 请求 | 响应 |
 | --- | --- | --- | --- |
-| POST | `/auth/huawei` | `{ code, idToken?, nickname?, avatarUrl? }` | `{ token, user }` |
+| POST | `/auth/huawei` | `{ code, idToken?, nickname?, avatarUrl? }`；服务端验签（配置 client secret 时先用 code 换 token） | `{ token, user }` |
 | POST | `/auth/dev` | `{ nickname? }`（仅 `ALLOW_DEV_AUTH=1`） | `{ token, user }` |
 | POST | `/auth/logout` | — | `204` |
 | GET | `/me` | — | `MeResponse` |
@@ -186,11 +186,13 @@ interface LeaderboardResponse {
 | 400 | `INVALID_ARGUMENT` | 字段缺失、格式错误 |
 | 400 | `LOCATION_INVALID` | 点列纬度越界、时间倒序、序号跳变 |
 | 401 | `UNAUTHORIZED` | 无 token 或 token 失效 |
+| 401 | `AUTH_FAILED` | 华为 idToken / code 校验不通过（签名、aud、iss、过期） |
 | 403 | `FORBIDDEN` | 访问他人运动/领地 |
 | 404 | `NOT_FOUND` | 会话、领地、通知不存在 |
 | 409 | `SESSION_ACTIVE` | 同一账号已有进行中的运动 |
 | 409 | `SPORT_LOCKED` | 结束后修改运动层 |
 | 422 | `UNPROCESSABLE` | 结算前的其它业务拒绝（当前未使用） |
+| 503 | `AUTH_UNAVAILABLE` | 服务端访问华为账号校验接口失败 |
 
 ## 4. 客户端本地状态
 
