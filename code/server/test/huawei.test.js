@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { constants as cryptoConstants, generateKeyPairSync, sign } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { ApiError } from '../src/errors.js';
-import { createHuaweiAuth } from '../src/huawei.js';
+import { createHuaweiAuth, huaweiConfigFromEnv } from '../src/huawei.js';
 
 const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const { privateKey: otherPrivateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -95,6 +98,20 @@ function expectAuthError(promise, status = 401) {
     return true;
   });
 }
+
+test('HUAWEI_CLIENT_SECRET_FILE：从 600 文件读取 client secret', () => {
+  const file = path.join(os.tmpdir(), `le-huawei-secret-${process.pid}.txt`);
+  fs.writeFileSync(file, 'file-secret\n', { mode: 0o600 });
+  try {
+    const cfg = huaweiConfigFromEnv({
+      HUAWEI_CLIENT_ID: 'client-123',
+      HUAWEI_CLIENT_SECRET_FILE: file
+    });
+    assert.equal(cfg.clientSecret, 'file-secret');
+  } finally {
+    fs.rmSync(file, { force: true });
+  }
+});
 
 test('华为 idToken：RS256 验签通过，返回稳定 openId', async () => {
   const counter = { calls: 0 };

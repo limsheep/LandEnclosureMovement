@@ -56,20 +56,20 @@ export function buildClientLogic() {
 }
 
 /**
- * 动态加载一个或多个 common 模块。
+ * 动态加载一个或多个 common 模块，返回合并后的导出。
  * 必须在调用前完成 buildClientLogic()；本函数会自己再保证一次。
  */
 export async function importCommon(...names) {
   const outDir = buildClientLogic();
-  const modules = {};
+  const merged = {};
   for (const name of names) {
     if (!COMMON_MODULES.includes(name)) {
       throw new Error(`不支持的 common 模块：${name}`);
     }
     const file = path.join(outDir, `${name}.mts`);
-    modules[name] = await import(pathToFileURL(file).href);
+    Object.assign(merged, await import(pathToFileURL(file).href));
   }
-  return modules;
+  return merged;
 }
 
 /** 测试文件在运行期检查 Node 是否带类型擦除参数，给出可执行的提示。 */

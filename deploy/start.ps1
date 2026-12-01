@@ -22,6 +22,10 @@
 .PARAMETER HealthTimeoutSeconds
     How long to wait for the health check. Default 30.
 
+.PARAMETER SkipTests
+    Skip the experience test gate. Use only for local debugging: releases and
+    deployments must keep the gate on.
+
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File deploy\start.ps1
 
@@ -33,7 +37,8 @@ param(
     [int]$Port = 8787,
     [string]$DataFile,
     [switch]$NoDevAuth,
-    [int]$HealthTimeoutSeconds = 30
+    [int]$HealthTimeoutSeconds = 30,
+    [switch]$SkipTests
 )
 
 $ErrorActionPreference = 'Stop'
@@ -115,6 +120,19 @@ $listener = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction Sil
 if ($listener) {
     $owner = ($listener | Select-Object -First 1).OwningProcess
     throw "Port $Port is already in use by PID $owner. Choose another -Port or stop that process."
+}
+
+# Experience gate: every deployment must pass the automated tests first.
+if (-not $SkipTests) {
+    $gate = Join-Path $repoRoot 'test\run-all.mjs'
+    if (-not (Test-Path -LiteralPath $gate)) {
+        throw "Test gate not found: $gate"
+    }
+    Write-Host '=== experience test gate ===' -ForegroundColor Cyan
+    & $nodePath $gate --gate
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Experience test gate failed; server was not started.'
+    }
 }
 
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'

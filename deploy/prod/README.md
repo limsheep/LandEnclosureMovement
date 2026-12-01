@@ -38,10 +38,12 @@ $env:LIM_PASSWORD    = '***'    # 给服务账号 lim 设置的密码；留空�
 powershell -ExecutionPolicy Bypass -File deploy\prod\deploy.ps1
 ```
 
-可选参数：`-HostName`、`-User`、`-Port`、`-SshKey`、`-SkipVerify`。
+可选参数：`-HostName`、`-User`、`-Port`、`-SshKey`、`-SkipVerify`、
+`-WithDevice`（把真机 UI 冒烟纳入门禁）、`-SkipTests`（仅本地调试，发布不要用）。
 
 脚本做的事：
 
+0. 先跑体验测试门禁 `node test/run-all.mjs --gate`，失败即中止，不打包、不上传。
 1. `tar` 打包 `code/server` 的 `src`、`package.json`、`package-lock.json`、`README.md`
    （不带 `node_modules` / `data` / `test`）。
 2. `scp` 上传 tar 包、`provision.sh`、一次性密码文件到 `/tmp`。密码只经
@@ -49,9 +51,60 @@ powershell -ExecutionPolicy Bypass -File deploy\prod\deploy.ps1
 3. 远程执行 `provision.sh`（幂等：重复执行只补差异），结束后立即删除密码文件。
 4. 从公网地址验证 `/v1/health`、`/`，并确认 `/v1/auth/dev` 已关闭。
 
+发布门禁的用例与人工清单见 [`../../test/README.md`](../../test/README.md) 与
+[`../../test/cases/RELEASE-CHECKLIST.md`](../../test/cases/RELEASE-CHECKLIST.md)。
+
 `provision.sh` 的步骤：建 `lim` 用户并设密码 → 装 node/npm/nginx → 建目录 →
 解包代码（旧版本留作 `app.old`）→ `npm ci --omit=dev`（npmmirror）→ 写 systemd unit →
 写 nginx 配置并 `nginx -t` → 启用每日备份 timer → 本机自检。
+
+## HTTPS
+
+已用 `deploy/prod/setup-https.sh` 配置：
+
+- 域名：`120-25-102-120.sslip.io`（sslip.io 把 `120-25-102-120` 解析到 `120.25.102.120`）
+- 证书：Let's Encrypt ECC，acme.sh HTTP-01 webroot，自动续期 cron（每天 03:15）
+- nginx：`/etc/nginx/conf.d/land-enclosure-ssl.conf` 监听 443，
+  `/etc/nginx/conf.d/land-enclosure-acme.conf` 保留 80 端口的 ACME challenge
+- 证书目录：`/etc/nginx/ssl/120-25-102-120.sslip.io/`
+
+阿里云 ECS 安全组已放行入方向 TCP 443，公网验证：
+
+```powershell
+curl.exe https://120-25-102-120.sslip.io/v1/health
+# {"ok":true}
+```
+
+客户端 `API_BASE` 已改为 `https://120-25-102-120.sslip.io/v1` 并重新构建安装。
+
+## 华为 Client Secret
+
+从 AGC「项目设置 > 常规 > 应用 > OAuth 2.0 客户端」复制 Client Secret，写到：
+
+```
+deploy/artifacts/huawei-client-secret.txt
+```
+
+然后运行（需要 `$env:LE_SSH_PASSWORD`）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\prod\set-huawei-secret.ps1
+```
+
+脚本会：
+
+1. 把 secret 上传到 `/tmp`，安装为 `/etc/land-enclosure/huawei-client-secret`（600，root）；
+2. 写 systemd drop-in `HUAWEI_CLIENT_SECRET_FILE=...`；
+3. `daemon-reload` + 重启 `land-enclosure`；
+4. 成功后台删除本地 secret 文件（加 `-KeepLocalSecret` 可保留）。
+
+验证服务日志出现：
+
+```
+华为登录: Client ID 6917623325908891395，授权码 + ID Token 校验
+```
+
+之后 `/auth/huawei` 会先用 authorization code 换 id_token，再做 PS256/RS256 验签。
 
 ## 验收
 

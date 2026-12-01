@@ -1,9 +1,10 @@
-﻿#requires -Version 5.1
+#requires -Version 5.1
 <#
 .SYNOPSIS
     Deploy code/server to the production host (Alibaba Cloud Linux 3 + systemd + nginx).
 
 .DESCRIPTION
+    0. Run the experience test gate (test/run-all.mjs --gate)
     1. Pack code/server locally (src, package.json, package-lock.json, README.md)
     2. scp the tarball, provision.sh and a one-shot password file to /tmp
     3. Run provision.sh remotely (idempotent), then delete the password file
@@ -29,6 +30,13 @@
     Password to set for the service account "lim"; defaults to $env:LIM_PASSWORD.
     When empty the existing password is left alone.
 
+.PARAMETER SkipTests
+    Skip the experience test gate. Do not use for releases: the gate must pass.
+
+.PARAMETER WithDevice
+    Run the real-device UI smoke test as part of the gate (sets LE_TEST_DEVICE=1).
+    Requires a connected HarmonyOS device with the app installed.
+
 .PARAMETER Port
     Public HTTP port served by nginx. Default 80.
 
@@ -44,7 +52,9 @@ param(
     [string]$LimPassword = $env:LIM_PASSWORD,
     [string]$SshKey,
     [int]$Port = 80,
-    [switch]$SkipVerify
+    [switch]$SkipVerify,
+    [switch]$SkipTests,
+    [switch]$WithDevice
 )
 
 # Native tools (ssh/scp/tar) write progress and warnings to stderr; Windows
@@ -58,6 +68,24 @@ $serverDir = Join-Path $repoRoot 'code\server'
 
 if (-not (Test-Path -LiteralPath (Join-Path $serverDir 'src\server.js'))) {
     throw "missing $serverDir\src\server.js"
+}
+
+# ---- 0. experience gate: no release without all automated tests ----
+if (-not $SkipTests) {
+    $node = Get-Command node -ErrorAction SilentlyContinue
+    if (-not $node) {
+        throw 'node was not found in PATH; the experience test gate needs Node 22.7+'
+    }
+    $gate = Join-Path $repoRoot 'test\run-all.mjs'
+    if (-not (Test-Path -LiteralPath $gate)) {
+        throw "missing test gate $gate"
+    }
+    Write-Host '=== 0/5 experience test gate ===' -ForegroundColor Cyan
+    if ($WithDevice) { $env:LE_TEST_DEVICE = '1' }
+    & $node.Source $gate --gate
+    if ($LASTEXITCODE -ne 0) {
+        throw 'experience test gate failed; deployment aborted'
+    }
 }
 
 # ---- SSH options: key first, otherwise a throwaway askpass helper ----
@@ -85,7 +113,7 @@ function Assert-LastExit([string]$What) {
 }
 
 # ---- 1. package ----
-Write-Host '=== 1/4 pack ===' -ForegroundColor Cyan
+Write-Host '=== 1/5 pack ===' -ForegroundColor Cyan
 $tarPath = Join-Path $env:TEMP 'land-enclosure.tar.gz'
 if (Test-Path -LiteralPath $tarPath) { Remove-Item -LiteralPath $tarPath -Force }
 $items = @('src', 'package.json', 'package-lock.json', 'README.md') |
@@ -96,7 +124,7 @@ $size = [math]::Round((Get-Item -LiteralPath $tarPath).Length / 1KB, 1)
 Write-Host "  $tarPath ($size KB) <- $($items -join ', ')"
 
 # ---- 2. upload ----
-Write-Host '=== 2/4 upload ===' -ForegroundColor Cyan
+Write-Host '=== 2/5 upload ===' -ForegroundColor Cyan
 $provScript = Join-Path $prodDir 'provision.sh'
 $envFile = Join-Path $env:TEMP 'land-enclosure.env'
 $envLines = @()
@@ -110,7 +138,7 @@ if ($LimPassword) {
 Assert-LastExit 'scp'
 
 # ---- 3. provision ----
-Write-Host '=== 3/4 provision ===' -ForegroundColor Cyan
+Write-Host '=== 3/5 provision ===' -ForegroundColor Cyan
 $remote = 'chmod 600 /tmp/land-enclosure.env /tmp/land-enclosure.tar.gz; ' +
           'set -a; . /tmp/land-enclosure.env; set +a; ' +
           'bash /tmp/provision.sh; rc=$?; ' +
@@ -120,7 +148,7 @@ Assert-LastExit 'provision'
 
 # ---- 4. verify over the public address ----
 if (-not $SkipVerify) {
-    Write-Host '=== 4/4 verify ===' -ForegroundColor Cyan
+    Write-Host '=== 4/5 verify ===' -ForegroundColor Cyan
     $base = "http://${HostName}:$Port"
     $deadline = (Get-Date).AddSeconds(120)
     $health = $null

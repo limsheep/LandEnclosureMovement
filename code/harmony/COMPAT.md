@@ -63,13 +63,13 @@ Map Kit / Account Kit / Location Kit / Notification Kit / Background Tasks Kit �
 `entry/src/main/ets/services/Config.ets`（当前指向已部署服务器）：
 
 ```ts
-static readonly API_BASE: string = 'http://120.25.102.120/v1';
+static readonly API_BASE: string = 'https://120-25-102-120.sslip.io/v1';
 static readonly ALLOW_DEV_LOGIN: boolean = false;
 ```
 
-`120.25.102.120` 的 80 端口由 nginx 反代到服务端 `/v1`；生产建议在 nginx 上
-启用 HTTPS 后把 `API_BASE` 换成 `https://` 地址。`ALLOW_DEV_LOGIN = false`
-时登录页只显示「使用华为账号登录」。
+`120-25-102-120.sslip.io` 由 sslip.io 解析到 `120.25.102.120`；nginx 443 使用
+Let's Encrypt 证书，80 端口保留 HTTP / ACME。`ALLOW_DEV_LOGIN = false` 时登录页
+只显示「使用华为账号登录」。
 
 本机联调可以临时改回：
 

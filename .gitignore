@@ -15,6 +15,10 @@ code/server/data/
 # 交叉检查的临时副本
 code/tools/typecheck/src/
 
+# 测试运行期临时文件与报告
+test/.tmp/
+code/server/.tmp/
+
 # 系统
 .DS_Store
 Thumbs.db

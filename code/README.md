@@ -87,12 +87,34 @@ node code\tools\verify-service.mjs --base http://127.0.0.1:8787/v1   # 部署后
 
 | 验证 | 结果 |
 | --- | --- |
-| 服务端规则测试（PRD 13 节 1–12） | `npm test` **37/37 通过** |
+| 服务端规则测试（PRD 13 节 1–12） | `npm test` **38/38 通过**（含华为 RS256/PS256 验签） |
+| 客户端体验逻辑（Format / Copy / Closure / Geo / Coord / Theme） | **57/57 通过** |
+| 体验链路（登录→地图→开始→运动→结算→记录→榜单→通知→账号→网络→启动） | **73/73 通过** |
+| 源码契约（权限 / 导航 / 文案集中 / 无障碍 / 关键接线） | **19/19 通过** |
+| 用例映射（CASES.md ↔ 测试 ↔ 发布清单） | **152 条自动化用例（含 3 条真机 UI 冒烟），完整** |
 | 华为登录验签（RS256 / PS256 + JWKS、iss/aud/exp） | 单元测试通过，线上已发布 |
 | 服务端接口端到端冒烟（登录→开始→上传点→结算→视野→榜单→三层隔离→幂等） | **通过** |
 | 服务端真实进程验收（`verify-service.mjs`：结算 / 覆盖 / 通知 / 账本 / 幂等 / 重启持久化） | **通过**，部署实例 `--base` 复验通过 |
 | 客户端 ArkTS 编译 / HAP 打包（本机 API 24 SDK） | **通过**，产出未签名 HAP |
 | 客户端 API 26 编译与真机 | 本机无 API 26 SDK，**未执行**；首次构建按 `harmony/COMPAT.md` 核对 |
+| 真机 UI 冒烟（hdc 启动 + 布局 dump） | **通过**（DEV-02 已登录冷启动） |
+
+## 体验测试与发布门禁
+
+`/test` 是 APP 体验功能的自动化测试与发布门禁，不依赖第三方包：
+
+```powershell
+node test\run-all.mjs              # 全部自动化用例（不含真机）
+node test\run-all.mjs --gate       # 发布门禁
+node test\run-all.mjs --device     # 额外跑真机 UI 冒烟
+node test\run-all.mjs --list       # 列出套件
+```
+
+- 用例目录：`test/cases/CASES.md`（152 条自动化 + 15 条真机人工）
+- 发布清单：`test/cases/RELEASE-CHECKLIST.md`
+- 维护规则：体验改动必须同步更新用例；纯问题修复必须补回归用例；
+  每次发布 / 部署前全量通过（`deploy/start.ps1` 与 `deploy/prod/deploy.ps1` 已默认接入）。
+- 详细说明：`test/README.md`。
 
 客户端自检可以复跑：
 

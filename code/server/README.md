@@ -56,6 +56,7 @@ curl -s -X POST http://127.0.0.1:8787/v1/auth/dev \
 | `ALLOW_DEV_AUTH` | 关闭 | 为 `1` 时开放 `POST /v1/auth/dev`；生产不要开启 |
 | `HUAWEI_CLIENT_ID` | `6917623325908891395` | AGC 应用的 Client ID，校验 ID Token 的 `aud` |
 | `HUAWEI_CLIENT_SECRET` | 空 | AGC OAuth 2.0 Client Secret；设置后用 authorization code 换 id_token，未设置则只校验客户端 id_token 的 JWKS 签名 |
+| `HUAWEI_CLIENT_SECRET_FILE` | 空 | 从文件读 Client Secret（权限 600），适合 systemd；`HUAWEI_CLIENT_SECRET` 优先 |
 | `HUAWEI_ISSUER` | `https://accounts.huawei.com` | ID Token 的 `iss` |
 | `HUAWEI_JWKS_URI` | `https://oauth-login.cloud.huawei.com/oauth2/v3/certs` | 华为 ID Token 公钥 |
 | `HUAWEI_TOKEN_ENDPOINT` | `https://oauth-login.cloud.huawei.com/oauth2/v3/token` | 用 code 换 token 的地址 |
@@ -66,7 +67,8 @@ curl -s -X POST http://127.0.0.1:8787/v1/auth/dev \
 
 `HUAWEI_CLIENT_SECRET` 建议配置：没有它时仍会验签 id_token 并校验
 `iss/aud/exp/sub`，但不会向华为核验 authorization code；配置后会先用 code 换
-id_token，再由服务端验签。
+id_token，再由服务端验签。生产可以用 `HUAWEI_CLIENT_SECRET_FILE` 指向一个
+`chmod 600` 的文件，避免 secret 出现在 systemd unit 里。
 
 ## 目录与职责
 

@@ -1,0 +1,15 @@
+{
+  "name": "land-enclosure-movement",
+  "private": true,
+  "type": "module",
+  "description": "圈地运动 · HarmonyOS 客户端 + 结算服务端 + 体验测试门禁",
+  "engines": {
+    "node": ">=22.7.0"
+  },
+  "scripts": {
+    "test": "node test/run-all.mjs",
+    "test:gate": "node test/run-all.mjs --gate",
+    "test:device": "node test/run-all.mjs --device",
+    "test:list": "node test/run-all.mjs --list"
+  }
+}

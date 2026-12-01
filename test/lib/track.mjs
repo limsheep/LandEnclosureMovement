@@ -40,6 +40,11 @@ export {
   toLngLat
 };
 
+/** 统计账本里某种事件的条数。 */
+export function countEvents(entries, event) {
+  return entries.filter((entry) => entry.event === event).length;
+}
+
 /** 开始一场运动。 */
 export async function startSession(api, token, sport) {
   const { session } = await api.ok('POST', '/sessions', { token, body: { sport } });

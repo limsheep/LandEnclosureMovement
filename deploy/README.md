@@ -19,7 +19,8 @@ deploy/
 ## 现网部署（Linux）
 
 现网跑在 `120.25.102.120`（Alibaba Cloud Linux 3 + systemd + nginx），API 入口是
-`http://120.25.102.120/v1`。发布与运维见 [`deploy/prod/README.md`](prod/README.md)：
+`https://120-25-102-120.sslip.io/v1`（80 端口保留 HTTP / ACME）。
+发布与运维见 [`deploy/prod/README.md`](prod/README.md)：
 
 ```powershell
 $env:LE_SSH_PASSWORD='***'; $env:LIM_PASSWORD='***'
@@ -33,6 +34,9 @@ powershell -ExecutionPolicy Bypass -File deploy\prod\deploy.ps1
 - 端口默认 `8787`，可用 `-Port` 改。
 
 ## 启动
+
+> `start.ps1` 默认先跑体验测试门禁（`node test\run-all.mjs --gate`），失败不会启动。
+> 只在本机调试且明确不需要门禁时才加 `-SkipTests`。
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File deploy\start.ps1
@@ -59,6 +63,7 @@ Land Enclosure server is running.
 | `-DataFile` | `code\server\data\db.json` | JSON 快照路径，父目录自动创建 |
 | `-NoDevAuth` | 关闭 | 关闭 `POST /v1/auth/dev`；v1 本地 / 局域网联调默认开启 |
 | `-HealthTimeoutSeconds` | `30` | 启动后等待 `/v1/health` 的超时 |
+| `-SkipTests` | 关闭 | 跳过体验测试门禁（仅本机调试；发布 / 部署不要用） |
 
 脚本通过 WMI 创建进程，服务不依附于启动它的终端或作业：关闭终端、结束当前
 shell 都不会停掉服务。脚本会拒绝重复启动：同一份 `run\server.json` 已指向存活的
@@ -82,6 +87,18 @@ node code\tools\verify-service.mjs --base http://127.0.0.1:8787/v1
 
 它会检查健康接口、鉴权、开发登录、三层摘要、一次 `too_short` 会话链路，
 最后注销临时账号，不会留下测试数据。要求服务端 `ALLOW_DEV_AUTH=1`。
+
+## 体验测试门禁
+
+`/test` 保存了 APP 体验功能的自动化用例与发布清单：
+
+```powershell
+node test\run-all.mjs --gate          # 服务端规则 + 客户端逻辑 + 体验链路 + 源码契约 + 用例映射
+node test\run-all.mjs --gate --device # 额外跑真机 UI 冒烟（DEV-01~03）
+```
+
+发布 / 部署前必须全绿。`deploy\start.ps1` 与 `deploy\prod\deploy.ps1` 已默认接入门禁，
+失败会中止启动 / 发布。真机人工项见 `test\cases\RELEASE-CHECKLIST.md`。
 
 规则与完整业务流的离线验收（自起真实进程、临时数据、覆盖结算、通知、账本、
 榜单、幂等、重启持久化）：

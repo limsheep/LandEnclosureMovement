@@ -94,8 +94,13 @@ mv src.bak-YYYYMMDD-HHMMSS src
 systemctl restart land-enclosure
 ```
 
-## 5. 可选：HTTPS
+## 5. HTTPS
 
-当前 443 端口未通过 TLS 握手，App 暂时使用 `http://120.25.102.120/v1`。
-正式环境建议在 nginx 配置证书，把 App 的 `API_BASE` 改成
-`https://<域名>/v1` 后重新构建。
+2026-12-02 已用 `deploy/prod/setup-https.sh` 配置：
+
+- 域名 `120-25-102-120.sslip.io` -> `120.25.102.120`
+- Let's Encrypt ECC 证书，acme.sh 自动续期
+- nginx 443 已监听，证书和配置已生效
+
+阿里云 ECS 安全组已放行入方向 TCP 443，`https://120-25-102-120.sslip.io/v1/health`
+公网返回 `{"ok":true}`；客户端 `API_BASE` 已切到该地址并重新构建。

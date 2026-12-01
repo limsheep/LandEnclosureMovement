@@ -16,6 +16,7 @@
  */
 
 import { constants as cryptoConstants, createPublicKey, verify as cryptoVerify } from 'node:crypto';
+import fs from 'node:fs';
 import { ApiError } from './errors.js';
 
 const DEFAULT_CLIENT_ID = '6917623325908891395';
@@ -25,11 +26,27 @@ const DEFAULT_TOKEN_ENDPOINT = 'https://oauth-login.cloud.huawei.com/oauth2/v3/t
 const JWKS_TTL_MS = 60 * 60 * 1000;
 const CLOCK_SKEW_S = 60;
 
+function readSecret(env) {
+  const direct = (env.HUAWEI_CLIENT_SECRET ?? '').trim();
+  if (direct.length > 0) {
+    return direct;
+  }
+  const file = (env.HUAWEI_CLIENT_SECRET_FILE ?? '').trim();
+  if (file.length === 0) {
+    return '';
+  }
+  try {
+    return fs.readFileSync(file, 'utf8').trim();
+  } catch {
+    return '';
+  }
+}
+
 export function huaweiConfigFromEnv(env = process.env) {
   const timeoutValue = Number(env.HUAWEI_TIMEOUT_MS ?? 8000);
   return {
     clientId: (env.HUAWEI_CLIENT_ID || DEFAULT_CLIENT_ID).trim(),
-    clientSecret: (env.HUAWEI_CLIENT_SECRET ?? '').trim(),
+    clientSecret: readSecret(env),
     issuer: (env.HUAWEI_ISSUER || DEFAULT_ISSUER).trim(),
     jwksUri: (env.HUAWEI_JWKS_URI || DEFAULT_JWKS_URI).trim(),
     tokenEndpoint: (env.HUAWEI_TOKEN_ENDPOINT || DEFAULT_TOKEN_ENDPOINT).trim(),

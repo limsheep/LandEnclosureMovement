@@ -167,7 +167,7 @@ export async function startServerProcess({
     logs,
 
     async stop() {
-      if (child.exitCode !== null) {
+      if (child.exitCode !== null || child.signalCode !== null) {
         return;
       }
       await new Promise((resolve) => {
