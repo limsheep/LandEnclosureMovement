@@ -157,6 +157,22 @@ export class AuthService {
     }
   }
 
+  async updateAvatar(data: string, mimeType: string): Promise<void> {
+    if (data.length === 0) {
+      throw new AppError('INVALID_AVATAR', '头像数据为空');
+    }
+    try {
+      const user: User = await ApiClient.get().uploadAvatar(data, mimeType);
+      AppStore.get().setUser(user);
+    } catch (error) {
+      if (error instanceof AppError) {
+        throw error;
+      }
+      Logger.warn(TAG, 'updateAvatar failed: ' + JSON.stringify(error));
+      throw new AppError('NETWORK', '网络不可用');
+    }
+  }
+
   /**
    * 退出登录：清 token 与内存快照，但不动本机数据库。
    * 未结束的运动仍属于这个账号（PRD FR-1），再次登录可以继续。

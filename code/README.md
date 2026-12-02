@@ -60,7 +60,7 @@ npm start         # http://localhost:8787/v1
 | 结算、覆盖、整块划转、合并（服务端裁决） | `server/src/settlement.js` |
 | 结算结果页（确认中/已发放/未发放/等待同步） | `SettlementPage`、`SettlementService` |
 | 记录列表、详情、删除 | `RecordsPage`、`RecordDetailPage`、`RecordsService` |
-| 我的、三层统计、编辑昵称 | `MinePage` |
+| 我的、三层统计、编辑昵称、上传头像 | `MinePage` |
 | 城市榜 / 全国榜 | `LeaderboardPage`、`server/src/leaderboard.js` |
 | 被覆盖通知（应用内 + 系统） | `NotificationsPage`、`NotificationService` |
 | 隐私说明、权限顺序 | `PrivacyPage`、`MapPage` |
@@ -87,7 +87,7 @@ node code\tools\verify-service.mjs --base http://127.0.0.1:8787/v1   # 部署后
 
 | 验证 | 结果 |
 | --- | --- |
-| 服务端规则测试（PRD 13 节 1–12） | `npm test` **38/38 通过**（含华为 RS256/PS256 验签） |
+| 服务端规则测试（PRD 13 节 1–12） | `npm test` **39/39 通过**（含华为验签、头像上传） |
 | 客户端体验逻辑（Format / Copy / Closure / Geo / Coord / Theme） | **57/57 通过** |
 | 体验链路（登录→地图→开始→运动→结算→记录→榜单→通知→账号→网络→启动） | **73/73 通过** |
 | 源码契约（权限 / 导航 / 文案集中 / 无障碍 / 关键接线） | **19/19 通过** |

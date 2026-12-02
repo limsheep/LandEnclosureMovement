@@ -65,6 +65,12 @@ class NicknameBody {
   nickname: string = '';
 }
 
+/** POST /me/avatar 的请求体：base64 图片 + MIME。 */
+class AvatarBody {
+  data: string = '';
+  mimeType: string = '';
+}
+
 /** POST /sessions 的请求体。 */
 class CreateSessionBody {
   sport: string = Sport.Run;
@@ -197,6 +203,22 @@ export class ApiClient {
       return parsed.user;
     } catch (error) {
       throw this.fail(error, 'updateNickname');
+    }
+  }
+
+  async uploadAvatar(data: string, mimeType: string): Promise<User> {
+    try {
+      const body = new AvatarBody();
+      body.data = data;
+      body.mimeType = mimeType;
+      const text = await this.request(http.RequestMethod.POST, '/me/avatar', JSON.stringify(body));
+      const parsed = JSON.parse(text) as UserResponse;
+      if (parsed === null || parsed.user === undefined) {
+        throw new AppError('PARSE', '服务返回的数据无法识别');
+      }
+      return parsed.user;
+    } catch (error) {
+      throw this.fail(error, 'uploadAvatar');
     }
   }
 

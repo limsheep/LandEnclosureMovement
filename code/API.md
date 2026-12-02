@@ -143,7 +143,9 @@ interface LeaderboardResponse {
 | GET | `/me` | — | `MeResponse` |
 | PATCH | `/me` | `{ nickname }` 2–16 字符 | `{ user }` |
 | POST | `/me/nickname` | `{ nickname }` 2–16 字符 | `{ user }`（HarmonyOS 兼容别名，见下） |
-| DELETE | `/me` | — | `204`（注销：删领地/轨迹/账本/榜单，范围变无主） |
+| POST | `/me/avatar` | `{ data: base64, mimeType: image/jpeg\|png\|webp }`，原图 ≤ 2 MB | `{ user }`，`user.avatarUrl` 为公开地址 |
+| GET | `/avatars/{name}` | — | 头像图片字节（公开，带 immutable 缓存） |
+| DELETE | `/me` | — | `204`（注销：删领地/轨迹/账本/榜单/头像，范围变无主） |
 | POST | `/sessions` | `{ sport }` | `{ session: SessionSummary }` |
 | GET | `/sessions?limit=50` | — | `{ sessions: SessionSummary[] }` |
 | GET | `/sessions/{id}` | — | `{ session, points: GeoPoint[] }`（仅本人） |
@@ -163,6 +165,11 @@ interface LeaderboardResponse {
 
 > **昵称修改**：HarmonyOS 的 `http` 模块没有 PATCH 方法（`RequestMethod` 枚举不含 PATCH），
 > 客户端改用 `POST /me/nickname`；两者行为一致，服务端保留 `PATCH /me` 供其它客户端使用。
+
+> **头像上传**：客户端用系统相册选 1 张图，读成 base64 后 `POST /me/avatar`。服务端校验
+> MIME + 文件头（JPEG FF D8 FF、PNG 89 50 4E 47、WebP RIFF/WEBP）、原图 ≤ 2 MB，
+> 存到 `<数据目录>/avatars/<userId>.<ext>`；`avatarUrl` 带 `?v=<时间戳>` 便于换图后刷新缓存。
+> 新图会删除旧格式文件；注销账号会删除头像文件。
 
 ### 2.1 视野查询规则
 

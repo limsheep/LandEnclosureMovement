@@ -98,9 +98,25 @@ export function round(value, digits = 2) {
   return Math.round(value * scale) / scale;
 }
 
-export function createStore({ filePath = null } = {}) {
+function removeAvatarFiles(dir, userId) {
+  if (!dir) {
+    return;
+  }
+  for (const ext of ['jpg', 'png', 'webp']) {
+    try {
+      fs.rmSync(path.join(dir, `${userId}.${ext}`), { force: true });
+    } catch {
+      // 头像清理是尽力而为，不阻断注销。
+    }
+  }
+}
+
+export function createStore({ filePath = null, avatarDir = null } = {}) {
   let db = DEFAULT_DB();
   let saveChain = Promise.resolve();
+  const resolvedAvatarDir = avatarDir !== null
+    ? avatarDir
+    : (filePath ? path.join(path.dirname(filePath), 'avatars') : null);
 
   if (filePath) {
     try {
@@ -167,6 +183,7 @@ export function createStore({ filePath = null } = {}) {
 
   const store = {
     filePath,
+    avatarDir: resolvedAvatarDir,
     get db() {
       return db;
     },
@@ -225,7 +242,56 @@ export function createStore({ filePath = null } = {}) {
           delete db.tokens[token];
         }
       }
+      removeAvatarFiles(resolvedAvatarDir, userId);
       delete db.users[userId];
+    },
+
+    /* ---------------------------------- 头像 ---------------------------------- */
+
+    saveAvatar(userId, buffer, ext) {
+      if (!resolvedAvatarDir) {
+        throw new Error('avatar dir is not configured');
+      }
+      fs.mkdirSync(resolvedAvatarDir, { recursive: true });
+      for (const other of ['jpg', 'png', 'webp']) {
+        if (other !== ext) {
+          try {
+            fs.rmSync(path.join(resolvedAvatarDir, `${userId}.${other}`), { force: true });
+          } catch {
+            // 旧格式清理失败不影响新头像写入。
+          }
+        }
+      }
+      const name = `${userId}.${ext}`;
+      const target = path.join(resolvedAvatarDir, name);
+      const tmp = path.join(resolvedAvatarDir,
+        `${name}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`);
+      fs.writeFileSync(tmp, buffer);
+      try {
+        fs.renameSync(tmp, target);
+      } catch (error) {
+        fs.rmSync(tmp, { force: true });
+        throw error;
+      }
+      return name;
+    },
+
+    deleteAvatar(userId) {
+      removeAvatarFiles(resolvedAvatarDir, userId);
+    },
+
+    avatarPath(name) {
+      if (!resolvedAvatarDir || typeof name !== 'string') {
+        return null;
+      }
+      if (!/^[0-9a-fA-F-]{36}\.(jpg|png|webp)$/.test(name)) {
+        return null;
+      }
+      const file = path.join(resolvedAvatarDir, name);
+      if (!fs.existsSync(file)) {
+        return null;
+      }
+      return file;
     },
 
     /* ---------------------------------- 令牌 ---------------------------------- */

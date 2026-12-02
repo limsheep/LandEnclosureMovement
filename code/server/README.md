@@ -106,6 +106,8 @@ test/*.test.js       规则与接口测试
 | POST | `/auth/logout` | 退出，删除当前 token |
 | GET / PATCH / DELETE | `/me` | 用户、三层摘要、改昵称、注销 |
 | POST | `/me/nickname` | 改昵称别名（HarmonyOS 没有 PATCH），与 `PATCH /me` 完全一致 |
+| POST | `/me/avatar` | 上传头像，`{ data: base64, mimeType }`，原图 ≤ 2 MB |
+| GET | `/avatars/{name}` | 公开读取头像文件（immutable 缓存） |
 | POST / GET | `/sessions` | 开始运动 / 本人运动列表 |
 | GET / DELETE | `/sessions/{id}` | 本人详情（含轨迹）/ 删除记录（不改领地） |
 | POST | `/sessions/{id}/points` | 批量追加点，`{startSeq, points}` |
@@ -121,6 +123,10 @@ test/*.test.js       规则与接口测试
 `POST /v1/me/nickname` 是 `PATCH /v1/me` 的别名：请求体同为 `{ nickname }`，
 2–16 字校验、返回 `{ user }`。原因是 HarmonyOS 的 http 模块 `RequestMethod`
 枚举没有 PATCH；服务端保留 PATCH 供其它客户端使用。
+
+头像存 `<数据目录>/avatars/<userId>.<jpg|png|webp>`，上传时校验 MIME 与文件头，
+换格式会删旧文件，注销账号会删头像。`avatarUrl` 是绝对地址并带 `?v=<时间戳>`；
+`PUBLIC_BASE_URL` 可覆盖生成地址的域名（未设置时用请求的 `X-Forwarded-Proto`/Host）。
 
 错误统一为：
 
@@ -278,7 +284,8 @@ JSON 快照重载、注销后历史通知昵称显示“已注销用户”、错
 
 `test/huawei.test.js` 覆盖华为 ID Token 验签：RS256、PS256、JWKS 缓存、
 错误签名 / `alg=none` / 错误 `aud` / `iss` / 过期全部拒绝、配置 client secret
-时用 code 换 token、华为接口不可用返回 503。当前共 **37 个测试**。
+时用 code 换 token、华为接口不可用返回 503。`test/avatar.test.js` 覆盖头像上传、
+公开读取、换格式清旧图、非法类型/超大文件拒绝、注销删头像。当前共 **39 个测试**。
 
 测试使用 `node --test --test-concurrency=1`，避免 300 块领地等用例相互抢 CPU。
 

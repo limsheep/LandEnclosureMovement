@@ -94,6 +94,36 @@ function defaultNickname(prefix) {
   return `${prefix}${String(randomInt(0, 10000)).padStart(4, '0')}`;
 }
 
+const AVATAR_EXT = Object.freeze({
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp'
+});
+
+function avatarMagicMatches(buffer, ext) {
+  if (ext === 'jpg') {
+    return buffer.length >= 3 && buffer[0] === 0xFF && buffer[1] === 0xD8 && buffer[2] === 0xFF;
+  }
+  if (ext === 'png') {
+    return buffer.length >= 8 &&
+      buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]));
+  }
+  if (ext === 'webp') {
+    return buffer.length >= 12 &&
+      buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
+      buffer.subarray(8, 12).toString('ascii') === 'WEBP';
+  }
+  return false;
+}
+
+function publicAvatarBase(req) {
+  const configured = (process.env.PUBLIC_BASE_URL ?? '').trim();
+  if (configured.length > 0) {
+    return configured.replace(/\/+$/, '');
+  }
+  return `${req.protocol}://${req.get('host')}`;
+}
+
 function authMiddleware(store) {
   return (req, res, next) => {
     const header = req.get('authorization');
@@ -121,6 +151,7 @@ function authMiddleware(store) {
 export function createApp({ store, allowDevAuth = false, now = () => new Date(), huaweiAuth = null }) {
   const app = express();
   const verifier = huaweiAuth ?? createHuaweiAuth(huaweiConfigFromEnv());
+  app.set('trust proxy', true);
   app.disable('x-powered-by');
   app.use(express.json({ limit: '16mb' }));
 
@@ -189,6 +220,21 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
     res.json({ token, user: publicUser(user) });
   }));
 
+  // 头像文件是公开资源（资料页），不走 Bearer token；文件名由服务端生成。
+  router.get('/avatars/:name', (req, res, next) => {
+    const file = store.avatarPath(req.params.name);
+    if (file === null) {
+      next(notFound('头像不存在'));
+      return;
+    }
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    res.sendFile(file, (error) => {
+      if (error) {
+        next(error);
+      }
+    });
+  });
+
   router.use(authMiddleware(store));
 
   router.post('/auth/logout', asyncHandler(async (req, res) => {
@@ -216,6 +262,40 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
   router.patch('/me', updateNickname);
   // HarmonyOS http 模块的 RequestMethod 没有 PATCH，提供语义完全相同的别名。
   router.post('/me/nickname', updateNickname);
+
+  router.post('/me/avatar', asyncHandler(async (req, res) => {
+    const body = req.body ?? {};
+    if (typeof body.data !== 'string' || body.data.trim().length === 0) {
+      throw badRequest('data 不能为空');
+    }
+    if (typeof body.mimeType !== 'string') {
+      throw badRequest('mimeType 不能为空');
+    }
+    const mimeType = body.mimeType.trim().toLowerCase();
+    const ext = AVATAR_EXT[mimeType];
+    if (ext === undefined) {
+      throw badRequest('头像只支持 JPEG / PNG / WebP');
+    }
+    const data = body.data.trim();
+    if (!/^[A-Za-z0-9+/=\r\n]+$/.test(data)) {
+      throw badRequest('data 必须是 base64');
+    }
+    const buffer = Buffer.from(data, 'base64');
+    if (buffer.length < 16) {
+      throw badRequest('头像数据无效');
+    }
+    if (buffer.length > 2 * 1024 * 1024) {
+      throw badRequest('头像不能超过 2 MB');
+    }
+    if (!avatarMagicMatches(buffer, ext)) {
+      throw badRequest('头像内容与 mimeType 不符');
+    }
+    const filename = store.saveAvatar(req.user.id, buffer, ext);
+    const avatarUrl = `${publicAvatarBase(req)}/v1/avatars/${filename}?v=${Date.now()}`;
+    const user = store.updateUser(req.user.id, { avatarUrl });
+    await store.save();
+    res.json({ user: publicUser(user) });
+  }));
 
   router.delete('/me', asyncHandler(async (req, res) => {
     store.deleteUserCascade(req.user.id);

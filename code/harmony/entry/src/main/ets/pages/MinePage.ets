@@ -1,4 +1,7 @@
 import { promptAction } from '@kit.ArkUI';
+import { util } from '@kit.ArkTS';
+import { fileIo as fs } from '@kit.CoreFileKit';
+import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { Format } from '../common/Format';
 import { Palette } from '../common/Theme';
 import { LayerSet, layerOf, emptyLayerSet, Sport, User } from '../common/Types';
@@ -10,6 +13,26 @@ import { Logger } from '../utils/Logger';
 
 const TAG: string = 'MinePage';
 const PANEL_RADIUS: number = 20;
+const MAX_AVATAR_BYTES: number = 2 * 1024 * 1024;
+
+/** 服务端会再校验 magic，这里从文件头判断 MIME，避免把 PNG 当 JPEG 上传。 */
+function avatarMimeOf(bytes: Uint8Array): string {
+  if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 &&
+    bytes[2] === 0x4E && bytes[3] === 0x47) {
+    return 'image/png';
+  }
+  if (bytes.length >= 12 && bytes[0] === 0x52 && bytes[1] === 0x49 &&
+    bytes[2] === 0x46 && bytes[3] === 0x46 &&
+    bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) {
+    return 'image/webp';
+  }
+  return 'image/jpeg';
+}
+
+function isPickCancel(error: Object): boolean {
+  const text = JSON.stringify(error).toLowerCase();
+  return text.includes('cancel') || text.includes('取消') || text.includes('13900012');
+}
 
 /**
  * 我的（UX 5.9 / FR-7）。HomePage 的第三段 Tab 内容，不使用 NavDestination。
@@ -24,6 +47,7 @@ export struct MinePage {
   @State editing: boolean = false;
   @State draft: string = '';
   @State saving: boolean = false;
+  @State uploadingAvatar: boolean = false;
 
   aboutToAppear(): void {
     EventBus.on(Events.ME, this.onDataChanged);
@@ -185,6 +209,59 @@ export struct MinePage {
     run();
   }
 
+  /** 点头像：系统相册选一张图，压缩前限制 2 MB，再 base64 上传。 */
+  private pickAvatar(): void {
+    if (this.uploadingAvatar || this.user === null) {
+      return;
+    }
+    const run = async (): Promise<void> => {
+      let file: fs.File | null = null;
+      this.uploadingAvatar = true;
+      try {
+        const options = new photoAccessHelper.PhotoSelectOptions();
+        options.MIMEType = photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE;
+        options.maxSelectNumber = 1;
+        const result = await new photoAccessHelper.PhotoViewPicker().select(options);
+        if (result.photoUris.length === 0) {
+          return;
+        }
+        file = fs.openSync(result.photoUris[0], fs.OpenMode.READ_ONLY);
+        const size = fs.statSync(file.fd).size;
+        if (size <= 0) {
+          this.toast('图片读取失败');
+          return;
+        }
+        if (size > MAX_AVATAR_BYTES) {
+          this.toast('头像不能超过 2 MB');
+          return;
+        }
+        const buffer = new ArrayBuffer(size);
+        fs.readSync(file.fd, buffer);
+        const bytes = new Uint8Array(buffer);
+        const mimeType = avatarMimeOf(bytes);
+        const base64 = new util.Base64Helper().encodeToStringSync(bytes);
+        await AuthService.get().updateAvatar(base64, mimeType);
+        this.snapshot();
+        this.toast('头像已更新');
+      } catch (error) {
+        Logger.warn(TAG, 'avatar upload failed ' + JSON.stringify(error));
+        if (!isPickCancel(error)) {
+          this.toast('头像没有更新，请稍后重试');
+        }
+      } finally {
+        if (file !== null) {
+          try {
+            fs.closeSync(file.fd);
+          } catch (error) {
+            Logger.warn(TAG, 'avatar file close failed');
+          }
+        }
+        this.uploadingAvatar = false;
+      }
+    };
+    run();
+  }
+
   private openEditor(): void {
     this.draft = this.userName() === '未登录' ? '' : this.userName();
     this.editing = true;
@@ -246,22 +323,52 @@ export struct MinePage {
 
   @Builder
   avatar() {
-    if (this.avatarUrl().length > 0) {
-      Image(this.avatarUrl())
+    Stack() {
+      if (this.avatarUrl().length > 0) {
+        Image(this.avatarUrl())
+          .width(48)
+          .height(48)
+          .borderRadius(24)
+          .objectFit(ImageFit.Cover)
+      } else {
+        Text(this.avatarText())
+          .fontSize(20)
+          .fontColor($r('app.color.ink'))
+          .width(48)
+          .height(48)
+          .textAlign(TextAlign.Center)
+          .borderRadius(24)
+          .backgroundColor($r('app.color.line'))
+      }
+      if (this.uploadingAvatar) {
+        Column() {
+          LoadingProgress()
+            .width(22)
+            .height(22)
+            .color(Color.White)
+        }
         .width(48)
         .height(48)
         .borderRadius(24)
-        .objectFit(ImageFit.Cover)
-    } else {
-      Text(this.avatarText())
-        .fontSize(20)
-        .fontColor($r('app.color.ink'))
-        .width(48)
-        .height(48)
-        .textAlign(TextAlign.Center)
-        .borderRadius(24)
-        .backgroundColor($r('app.color.line'))
+        .backgroundColor('#66000000')
+      } else {
+        Text('＋')
+          .fontSize(13)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(Color.White)
+          .width(18)
+          .height(18)
+          .textAlign(TextAlign.Center)
+          .borderRadius(9)
+          .backgroundColor($r('app.color.run'))
+          .position({ x: 38, y: 38 })
+      }
     }
+    .width(56)
+    .height(56)
+    .onClick(() => {
+      this.pickAvatar();
+    })
   }
 
   @Builder
@@ -289,12 +396,12 @@ export struct MinePage {
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
+      .onClick(() => {
+        this.openEditor();
+      })
     }
     .width('100%')
     .height(56)
-    .onClick(() => {
-      this.openEditor();
-    })
   }
 
   @Builder

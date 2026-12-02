@@ -46,6 +46,7 @@ class ApiClient {
   async devLogin(nickname: string): Promise<AuthResponse>
   async me(): Promise<MeResponse>
   async updateNickname(nickname: string): Promise<User>
+  async uploadAvatar(data: string, mimeType: string): Promise<User>
   async deleteAccount(): Promise<void>
   async createSession(sport: Sport): Promise<SessionSummary>
   async appendPoints(sessionId: string, startSeq: number, points: TrackPoint[]): Promise<number>
@@ -79,6 +80,7 @@ class AuthService {
   async devLogin(nickname: string): Promise<User>
   async refreshMe(): Promise<void>                  // 刷新 AppStore.user / layers
   async updateNickname(nickname: string): Promise<void>
+  async updateAvatar(data: string, mimeType: string): Promise<void>
   async logout(): Promise<void>                     // 清 token、AppStore.reset()
   getToken(): string
   isLoggedIn(): boolean
@@ -285,5 +287,8 @@ Nav.pop() / Nav.clearToRoot()
   `Property ... is not assignable to the same property in base type 'CustomComponent'`。
   本项目统一用 `isEnabled` / `fillColor` / `onTap` / `currentTab`。
 - 昵称修改走 `POST /me/nickname`：HarmonyOS 的 `http.RequestMethod` 没有 PATCH。
+- 头像上传：`MinePage` 点头像 → `photoAccessHelper.PhotoViewPicker` 选 1 张图 →
+  `fileIo` 读取（≤ 2 MB）→ `util.Base64Helper` 编码 → `POST /me/avatar`；文件头判断
+  JPEG/PNG/WebP，服务端会再次校验 magic。
 - 所有异步调用 try/catch，错误用 `Logger` 记录，页面展示用户能读懂的短句。
 - 不用 `router`（已废弃），导航只走 `Navigation` + `NavPathStack`。
