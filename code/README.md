@@ -61,6 +61,9 @@ npm start         # http://localhost:8787/v1
 | 结算结果页（确认中/已发放/未发放/等待同步） | `SettlementPage`、`SettlementService` |
 | 记录列表、详情、删除 | `RecordsPage`、`RecordDetailPage`、`RecordsService` |
 | 我的、三层统计、编辑昵称、上传头像 | `MinePage` |
+| 问题与建议、应用日志附件、版本/设备信息 | `FeedbackPage`、`FeedbackService`、`Logger` |
+| 版本管理、changelog、`GET /v1/version` | `version.json`、`scripts/version.mjs`、`Version.ets` |
+| 反馈管理后台、状态/备注/日志/删除 | `/v1/admin/ui`、`admin-ui.js` |
 | 城市榜 / 全国榜 | `LeaderboardPage`、`server/src/leaderboard.js` |
 | 被覆盖通知（应用内 + 系统） | `NotificationsPage`、`NotificationService` |
 | 隐私说明、权限顺序 | `PrivacyPage`、`MapPage` |
@@ -87,7 +90,7 @@ node code\tools\verify-service.mjs --base http://127.0.0.1:8787/v1   # 部署后
 
 | 验证 | 结果 |
 | --- | --- |
-| 服务端规则测试（PRD 13 节 1–12） | `npm test` **39/39 通过**（含华为验签、头像上传） |
+| 服务端规则测试（PRD 13 节 1–12） | `npm test` **42/42 通过**（含华为验签、头像、反馈/后台、版本） |
 | 客户端体验逻辑（Format / Copy / Closure / Geo / Coord / Theme） | **57/57 通过** |
 | 体验链路（登录→地图→开始→运动→结算→记录→榜单→通知→账号→网络→启动） | **73/73 通过** |
 | 源码契约（权限 / 导航 / 文案集中 / 无障碍 / 关键接线） | **19/19 通过** |

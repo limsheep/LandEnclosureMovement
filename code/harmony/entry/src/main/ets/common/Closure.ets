@@ -105,8 +105,11 @@ export class ClosureDetector {
     const lastIndex = count - 1;
     const threshold = this.config.closeThresholdM;
 
+    // 只把「路已经走够一圈长度」的更早轨迹点当成可收口目标。
+    // 之前的实现把紧挨着当前点的上一点也算进来，导致提示永远是“再靠近 1 米”。
     let earliestIndex = -1;
-    let nearestM = -1;
+    let nearestEarlierM = -1;
+    let nearestEligibleM = -1;
     for (const seq of this.nearbySeqs(last.lat, last.lng)) {
       const index = this.indexOfSeq(seq);
       if (index < 0 || index >= lastIndex || index < this.segmentStartIndex) {
@@ -116,14 +119,17 @@ export class ClosureDetector {
         continue;
       }
       const distance = Geo.distancePoints(this.points[index], last);
-      if (nearestM < 0 || distance < nearestM) {
-        nearestM = distance;
-      }
-      if (distance > threshold) {
-        continue;
+      if (nearestEarlierM < 0 || distance < nearestEarlierM) {
+        nearestEarlierM = distance;
       }
       const pathLength = this.prefix[lastIndex] - this.prefix[index];
       if (pathLength < this.config.minLoopPathM) {
+        continue;
+      }
+      if (nearestEligibleM < 0 || distance < nearestEligibleM) {
+        nearestEligibleM = distance;
+      }
+      if (distance > threshold) {
         continue;
       }
       if (earliestIndex === -1 || index < earliestIndex) {
@@ -131,10 +137,11 @@ export class ClosureDetector {
       }
     }
 
-    hint.nearestEarlierM = nearestM;
+    hint.nearestEarlierM = nearestEarlierM;
     if (earliestIndex < 0) {
-      if (nearestM >= 0 && nearestM <= threshold * 3) {
-        hint.needCloserM = Math.max(1, Math.ceil(nearestM - threshold));
+      // 还差多少米到阈值，用最近的可收口点算；没有这样的点就不提示。
+      if (nearestEligibleM > threshold) {
+        hint.needCloserM = Math.ceil(nearestEligibleM - threshold);
       }
       return hint;
     }

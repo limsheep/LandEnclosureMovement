@@ -8,8 +8,7 @@
  * 不导入 Tracker，也不导入 SyncService，避免 Tracker ↔ Settlement ↔ Sync 成环。
  */
 
-import { TerritoryResult, TrackPoint } from '../common/Types';
-import { TrackPolicy } from '../common/SportConfig';
+import { TerritoryResult } from '../common/Types';
 import { Events, EventBus } from '../utils/EventBus';
 import { AppError, Logger } from '../utils/Logger';
 import { ApiClient } from './ApiClient';
@@ -119,14 +118,9 @@ export class SettlementService {
 
     const points = SessionCodec.decodePoints(session.pointsJson);
 
-    // 2. 补传剩余点。网络失败直接进离线分支；其它错误继续走 finish（finish 会带全量点）。
-    const networkOk = await this.uploadRemaining(session, points);
-    if (!networkOk) {
-      await this.markOffline(session, 'upload points failed');
-      return;
-    }
-
-    // 3. finish 并写回结果。
+    // 2. 直接 finish，并把全量点放在 body 里。
+    // 不再先按 20 点一批补传——长距离运动那会串行发几十次请求，确认领地非常慢。
+    // finish 的 appendPointBatch 对已上传点幂等，只补缺口。
     const endedAtIso = SettlementService.isoOf(session.endedAtMs);
     try {
       const response = await ApiClient.get().finishSession(session.serverId, endedAtIso, points);
@@ -213,39 +207,6 @@ export class SettlementService {
       await this.markPending(session);
       return false;
     }
-  }
-
-  /** 按 uploadedSeq 断点补传。返回 false 仅表示网络不可用。 */
-  private async uploadRemaining(session: LocalSession, points: TrackPoint[]): Promise<boolean> {
-    if (session.serverId.length === 0) {
-      return false;
-    }
-    let start = Math.max(0, Math.min(session.uploadedSeq, points.length));
-    while (start < points.length) {
-      const end = Math.min(start + TrackPolicy.UPLOAD_BATCH_POINTS, points.length);
-      const batch = points.slice(start, end);
-      if (batch.length === 0) {
-        break;
-      }
-      try {
-        const nextSeq = await ApiClient.get().appendPoints(session.serverId, start, batch);
-        start = nextSeq > start ? Math.min(nextSeq, points.length) : end;
-        session.uploadedSeq = start;
-        session.updatedAtMs = Date.now();
-        await this.saveQuietly(session);
-      } catch (error) {
-        let code = '';
-        if (error instanceof AppError) {
-          code = error.code;
-        }
-        if (code === CODE_NETWORK) {
-          return false;
-        }
-        Logger.warn(TAG, 'appendPoints rejected ' + code + ', continue to finish');
-        return true;
-      }
-    }
-    return true;
   }
 
   /** 离线：结果是待确认，finishPending 保持 true，等网络恢复补提交。 */

@@ -116,7 +116,7 @@ function Assert-LastExit([string]$What) {
 Write-Host '=== 1/5 pack ===' -ForegroundColor Cyan
 $tarPath = Join-Path $env:TEMP 'land-enclosure.tar.gz'
 if (Test-Path -LiteralPath $tarPath) { Remove-Item -LiteralPath $tarPath -Force }
-$items = @('src', 'package.json', 'package-lock.json', 'README.md') |
+$items = @('src', 'version.json', 'package.json', 'package-lock.json', 'README.md') |
     Where-Object { Test-Path -LiteralPath (Join-Path $serverDir $_) }
 & tar.exe -czf $tarPath -C $serverDir @items
 Assert-LastExit 'tar'

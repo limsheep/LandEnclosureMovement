@@ -3,6 +3,7 @@ import { util } from '@kit.ArkTS';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { Format } from '../common/Format';
+import { AppVersion } from '../common/Version';
 import { Palette } from '../common/Theme';
 import { LayerSet, layerOf, emptyLayerSet, Sport, User } from '../common/Types';
 import { AppStore } from '../services/AppStore';
@@ -174,6 +175,10 @@ export struct MinePage {
 
   private openDeleteAccount(): void {
     Nav.push(Nav.DELETE_ACCOUNT);
+  }
+
+  private openFeedback(): void {
+    Nav.push(Nav.FEEDBACK);
   }
 
   private confirmLogout(): void {
@@ -444,6 +449,10 @@ export struct MinePage {
       this.openNotifications();
       return;
     }
+    if (key === 'feedback') {
+      this.openFeedback();
+      return;
+    }
     if (key === 'privacy') {
       this.openPrivacy();
       return;
@@ -575,6 +584,8 @@ export struct MinePage {
               Divider()
                 .color($r('app.color.line'))
                 .strokeWidth(1)
+              this.entryRow('feedback', '问题与建议', false, false)
+              Divider()
               this.entryRow('privacy', '隐私说明', false, false)
               Divider()
                 .color($r('app.color.line'))
@@ -589,6 +600,13 @@ export struct MinePage {
             .borderRadius(12)
             .backgroundColor($r('app.color.sheet'))
             .clip(true)
+
+            Text('圈地运动 ' + AppVersion.NAME + ' (' + AppVersion.CODE + ')')
+              .fontSize(11)
+              .fontColor($r('app.color.ink_secondary'))
+              .width('100%')
+              .textAlign(TextAlign.Center)
+              .margin({ top: 4 })
           }
           .width('100%')
           .padding({ left: 16, right: 16, top: 4, bottom: 24 })

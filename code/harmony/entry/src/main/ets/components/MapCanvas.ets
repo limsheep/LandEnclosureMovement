@@ -15,6 +15,14 @@ class TerritoryOverlay {
   territoryId: string = '';
 }
 
+/** 一条按 segment 分组的轨迹折线；追加点时用 setPoints 原地更新。 */
+class TrackOverlay {
+  segment: number = 0;
+  polyline: map.MapPolyline | null = null;
+  pointCount: number = 0;
+  pendingLatLngs: mapCommon.LatLng[] | null = null;
+}
+
 /**
  * 地图操作桥。页面在 onReady 里拿到实例，此后只调这里的方法。
  * 所有坐标进入地图前从 WGS84 转 GCJ-02，查询视野时再转回 WGS84。
@@ -24,7 +32,8 @@ export class MapBridge {
   private eventManager: map.MapEventManager | null = null;
   private territories: TerritoryOverlay[] = [];
   private ownMarkers: map.Marker[] = [];
-  private tracks: map.MapPolyline[] = [];
+  private trackOverlays: TrackOverlay[] = [];
+  private trackSeq: number = 0;
   private meMarker: map.Marker | null = null;
   /** 轨迹起点（绿）与终点（红）标记；终点随运动中最后一个点移动。 */
   private startMarker: map.Marker | null = null;
@@ -37,6 +46,8 @@ export class MapBridge {
   private heightPx: number = 780;
   private ready: boolean = false;
   private renderSeq: number = 0;
+  /** 程序化 moveTo/animateCamera 也会触发 cameraMoveStart，用它区分用户拖动。 */
+  private programmaticMoveUntilMs: number = 0;
   private lastZoom: number = AppConfig.DEFAULT_ZOOM;
   private onTerritoryClick: (id: string) => void = (id: string) => {
   };
@@ -101,6 +112,9 @@ export class MapBridge {
       }
     });
     this.eventManager.on('cameraMoveStart', () => {
+      if (Date.now() < this.programmaticMoveUntilMs) {
+        return;
+      }
       this.onUserDrag();
     });
   }
@@ -140,6 +154,7 @@ export class MapBridge {
       zoom: zoom
     };
     try {
+      this.programmaticMoveUntilMs = Date.now() + 700;
       const update: map.CameraUpdate = map.newCameraPosition(position);
       if (animate) {
         this.controller.animateCamera(update, 300);
@@ -186,6 +201,7 @@ export class MapBridge {
       northeast: { latitude: neGcj[0], longitude: neGcj[1] }
     };
     try {
+      this.programmaticMoveUntilMs = Date.now() + 800;
       const update: map.CameraUpdate = map.newLatLngBounds(bounds, vp2px(bottomPaddingVp));
       this.controller.animateCamera(update, 400);
     } catch (error) {
@@ -331,48 +347,143 @@ export class MapBridge {
     }
   }
 
-  /** 本次轨迹，按连续段分别画线，段与段不连；起点绿、终点红。 */
-  drawTrack(points: TrackPoint[], sport: Sport): void {
+  /**
+   * 本次轨迹，按连续段分别画线，段与段不连；起点绿、终点红。
+   * incremental=true 时只对变化的段调用 setPoints，避免每秒整条轨迹删除重建。
+   */
+  drawTrack(points: TrackPoint[], sport: Sport, incremental: boolean = false): void {
     if (this.controller === null) {
       return;
     }
-    this.clearTrackLines();
     this.updateTrackMarkers(points);
     if (points.length < 2) {
+      this.clearTrackLines();
       return;
     }
-    let segmentStart = 0;
-    for (let i = 1; i <= points.length; i++) {
-      const boundary = i === points.length || points[i].segment !== points[i - 1].segment;
-      if (!boundary) {
-        continue;
+
+    const grouped: Map<number, mapCommon.LatLng[]> = new Map<number, mapCommon.LatLng[]>();
+    for (const point of points) {
+      let latLngs = grouped.get(point.segment);
+      if (latLngs === undefined) {
+        latLngs = [];
+        grouped.set(point.segment, latLngs);
       }
-      const slice = points.slice(segmentStart, i);
-      segmentStart = i;
-      if (slice.length < 2) {
-        continue;
-      }
-      const latLngs: mapCommon.LatLng[] = [];
-      for (const point of slice) {
-        const gcj = Coord.wgs84ToGcj02(point.lat, point.lng);
-        latLngs.push({ latitude: gcj[0], longitude: gcj[1] });
-      }
-      const options: mapCommon.MapPolylineOptions = {
-        points: latLngs,
-        clickable: false,
-        color: Palette.argb(Palette.layer(sport), 1.0),
-        width: vp2px(4),
-        geodesic: false,
-        jointType: mapCommon.JointType.DEFAULT,
-        visible: true,
-        zIndex: 30
-      };
-      this.controller.addPolyline(options).then((polyline: map.MapPolyline) => {
-        this.tracks.push(polyline);
-      }).catch((error: BusinessError) => {
-        Logger.warn(TAG, 'addPolyline failed ' + JSON.stringify(error));
-      });
+      const gcj = Coord.wgs84ToGcj02(point.lat, point.lng);
+      latLngs.push({ latitude: gcj[0], longitude: gcj[1] });
     }
+    const segments: number[] = [];
+    grouped.forEach((latLngs: mapCommon.LatLng[], segment: number) => {
+      segments.push(segment);
+    });
+
+    if (!incremental || this.trackOverlays.length === 0) {
+      this.clearTrackLines();
+      for (const segment of segments) {
+        const latLngs = grouped.get(segment);
+        if (latLngs !== undefined && latLngs.length >= 2) {
+          this.addTrackPolyline(segment, latLngs, sport);
+        }
+      }
+      return;
+    }
+
+    for (const segment of segments) {
+      const latLngs = grouped.get(segment);
+      if (latLngs === undefined || latLngs.length < 2) {
+        continue;
+      }
+      let overlay: TrackOverlay | null = null;
+      for (const item of this.trackOverlays) {
+        if (item.segment === segment) {
+          overlay = item;
+          break;
+        }
+      }
+      if (overlay === null) {
+        this.addTrackPolyline(segment, latLngs, sport);
+        continue;
+      }
+      if (overlay.polyline === null) {
+        overlay.pendingLatLngs = latLngs;
+        overlay.pointCount = latLngs.length;
+        continue;
+      }
+      if (overlay.pointCount !== latLngs.length) {
+        try {
+          overlay.polyline.setPoints(latLngs);
+          overlay.pointCount = latLngs.length;
+        } catch (error) {
+          Logger.warn(TAG, 'polyline setPoints failed');
+        }
+      }
+    }
+
+    // 已经结束/被删除的分段不再保留线上。
+    const kept: TrackOverlay[] = [];
+    for (const overlay of this.trackOverlays) {
+      if (segments.indexOf(overlay.segment) >= 0) {
+        kept.push(overlay);
+      } else {
+        this.removeTrackOverlay(overlay);
+      }
+    }
+    this.trackOverlays = kept;
+  }
+
+  private addTrackPolyline(segment: number, latLngs: mapCommon.LatLng[], sport: Sport): void {
+    if (this.controller === null) {
+      return;
+    }
+    const overlay = new TrackOverlay();
+    overlay.segment = segment;
+    overlay.pointCount = latLngs.length;
+    overlay.pendingLatLngs = latLngs;
+    this.trackOverlays.push(overlay);
+    const epoch = this.trackSeq;
+    const options: mapCommon.MapPolylineOptions = {
+      points: latLngs,
+      clickable: false,
+      color: Palette.argb(Palette.layer(sport), 1.0),
+      width: vp2px(4),
+      geodesic: false,
+      jointType: mapCommon.JointType.DEFAULT,
+      visible: true,
+      zIndex: 30
+    };
+    this.controller.addPolyline(options).then((polyline: map.MapPolyline) => {
+      if (epoch !== this.trackSeq) {
+        try {
+          polyline.remove();
+        } catch (error) {
+          Logger.warn(TAG, 'remove stale polyline failed');
+        }
+        return;
+      }
+      overlay.polyline = polyline;
+      const pending = overlay.pendingLatLngs;
+      if (pending !== null) {
+        try {
+          polyline.setPoints(pending);
+        } catch (error) {
+          Logger.warn(TAG, 'apply pending polyline failed');
+        }
+        overlay.pendingLatLngs = null;
+      }
+    }).catch((error: BusinessError) => {
+      Logger.warn(TAG, 'addPolyline failed ' + JSON.stringify(error));
+    });
+  }
+
+  private removeTrackOverlay(overlay: TrackOverlay): void {
+    if (overlay.polyline !== null) {
+      try {
+        overlay.polyline.remove();
+      } catch (error) {
+        Logger.warn(TAG, 'remove track failed');
+      }
+    }
+    overlay.polyline = null;
+    overlay.pendingLatLngs = null;
   }
 
   clearTrack(): void {
@@ -381,14 +492,11 @@ export class MapBridge {
   }
 
   private clearTrackLines(): void {
-    for (const polyline of this.tracks) {
-      try {
-        polyline.remove();
-      } catch (error) {
-        Logger.warn(TAG, 'remove track failed');
-      }
+    this.trackSeq++;
+    for (const overlay of this.trackOverlays) {
+      this.removeTrackOverlay(overlay);
     }
-    this.tracks = [];
+    this.trackOverlays = [];
   }
 
   /** 让终点标记跟随最新定位（运动中每 0.5 s 调用一次；轨迹线仍按 3 s 重绘）。 */
@@ -646,8 +754,22 @@ export struct MapCanvas {
   private viewWidth: number = 360;
   private viewHeight: number = 780;
   private appliedMyLocation: boolean = false;
+  private readyTimer: number = -1;
+  @State mapReady: boolean = false;
+  @State mapFailed: boolean = false;
+  @State mapVisible: boolean = true;
 
   aboutToAppear(): void {
+    this.setupMap();
+    this.armReadyTimer();
+  }
+
+  aboutToDisappear(): void {
+    this.clearReadyTimer();
+    this.bridge.clearAll();
+  }
+
+  private setupMap(): void {
     this.mapOptions = {
       position: {
         target: { latitude: this.initialLat, longitude: this.initialLng },
@@ -657,6 +779,9 @@ export struct MapCanvas {
     this.mapCallback = (err: BusinessError, controller: map.MapComponentController) => {
       if (err) {
         Logger.error(TAG, 'map init failed ' + JSON.stringify(err));
+        this.mapReady = false;
+        this.mapFailed = true;
+        this.clearReadyTimer();
         return;
       }
       const eventManager = controller.getEventManager();
@@ -666,20 +791,76 @@ export struct MapCanvas {
         this.bridge.setMyLocationEnabled(true);
         this.appliedMyLocation = true;
       }
+      this.mapReady = true;
+      this.mapFailed = false;
+      this.clearReadyTimer();
       this.onReady(this.bridge);
     };
   }
 
-  aboutToDisappear(): void {
-    this.bridge.clearAll();
+  private armReadyTimer(): void {
+    this.clearReadyTimer();
+    this.readyTimer = setTimeout(() => {
+      this.readyTimer = -1;
+      if (!this.mapReady) {
+        Logger.warn(TAG, 'map init timeout');
+        this.mapFailed = true;
+      }
+    }, 8000);
+  }
+
+  private clearReadyTimer(): void {
+    if (this.readyTimer >= 0) {
+      clearTimeout(this.readyTimer);
+      this.readyTimer = -1;
+    }
+  }
+
+  private retryMap(): void {
+    this.mapFailed = false;
+    this.mapReady = false;
+    this.appliedMyLocation = false;
+    this.mapVisible = false;
+    setTimeout(() => {
+      this.setupMap();
+      this.mapVisible = true;
+      this.armReadyTimer();
+    }, 100);
   }
 
   build() {
     Stack() {
-      if (this.mapOptions !== null && this.mapCallback !== null) {
+      if (this.mapVisible && this.mapOptions !== null && this.mapCallback !== null) {
         MapComponent({ mapOptions: this.mapOptions, mapCallback: this.mapCallback })
           .width('100%')
           .height('100%')
+      }
+      if (this.mapFailed) {
+        Column({ space: 12 }) {
+          Text('地图没有加载出来')
+            .fontSize(15)
+            .fontColor($r('app.color.ink'))
+          Text('网络或定位服务暂时不可用，可以重试一次。')
+            .fontSize(13)
+            .fontColor($r('app.color.ink_secondary'))
+            .textAlign(TextAlign.Center)
+          Button('重新加载')
+            .type(ButtonType.Normal)
+            .fontSize(15)
+            .fontColor($r('app.color.ink'))
+            .height(40)
+            .borderRadius(20)
+            .borderWidth(1)
+            .borderColor($r('app.color.line'))
+            .backgroundColor($r('app.color.paper'))
+            .onClick(() => {
+              this.retryMap();
+            })
+        }
+        .width('100%')
+        .height('100%')
+        .justifyContent(FlexAlign.Center)
+        .backgroundColor($r('app.color.paper'))
       }
     }
     .width('100%')

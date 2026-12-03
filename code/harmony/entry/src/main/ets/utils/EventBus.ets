@@ -50,4 +50,5 @@ export class Events {
   static readonly AUTH: string = 'auth.changed';
   static readonly CITY: string = 'city.changed';
   static readonly ROUTE: string = 'ui.route';
+  static readonly APP_FOREGROUND: string = 'app.foreground';
 }

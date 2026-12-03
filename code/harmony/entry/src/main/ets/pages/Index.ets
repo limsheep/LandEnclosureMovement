@@ -10,6 +10,7 @@ import { LeaderboardPage } from './LeaderboardPage';
 import { NotificationsPage } from './NotificationsPage';
 import { PrivacyPage } from './PrivacyPage';
 import { DeleteAccountPage } from './DeleteAccountPage';
+import { FeedbackPage } from './FeedbackPage';
 
 /**
  * 唯一 @Entry 页面。登录页与三段主框架是导航根，其余页面压栈。
@@ -83,6 +84,8 @@ struct Index {
       PrivacyPage()
     } else if (name === Nav.DELETE_ACCOUNT) {
       DeleteAccountPage()
+    } else if (name === Nav.FEEDBACK) {
+      FeedbackPage()
     }
   }
 

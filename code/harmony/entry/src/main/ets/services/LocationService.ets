@@ -153,6 +153,38 @@ export class LocationService {
   }
 
   /** 取一次当前定位（默认 6 s 超时），用于地图首次进入 / 点“定位”时把相机移过去。 */
+  /** 内存里最近一次定位，不发起新请求。 */
+  lastKnownFix(): GeoFix | null {
+    return this.lastFix;
+  }
+
+  /** 过滤 0,0 和越界坐标，避免地图被移到海上或空白区域。 */
+  static isUsableFix(fix: GeoFix | null): boolean {
+    if (fix === null) {
+      return false;
+    }
+    if (!Number.isFinite(fix.lat) || !Number.isFinite(fix.lng)) {
+      return false;
+    }
+    if (Math.abs(fix.lat) > 90 || Math.abs(fix.lng) > 180) {
+      return false;
+    }
+    return !(fix.lat === 0 && fix.lng === 0);
+  }
+
+  /**
+   * 优先用新鲜定位：最近一次有效点在允许窗口内就用它，否则拿一次当前定位；
+   * 都失败时回退到最近一次。避免地图/运动启动拿到半小时前的旧坐标。
+   */
+  async getFreshFix(maxAgeMs: number = 10000, timeoutMs: number = 6000): Promise<GeoFix | null> {
+    const last = this.lastFix;
+    if (last !== null && last.timeMs > 0 && Date.now() - last.timeMs <= maxAgeMs) {
+      return last;
+    }
+    const current = await this.getCurrentFix(timeoutMs);
+    return current !== null ? current : last;
+  }
+
   async getCurrentFix(timeoutMs: number = 6000): Promise<GeoFix | null> {
     try {
       const request: geoLocationManager.CurrentLocationRequest = {
@@ -181,6 +213,12 @@ export class LocationService {
     }
     this.listener = onFix;
     try {
+      // 前台/后台切换后系统可能保留一个已失效的订阅；先清掉再重新注册。
+      try {
+        geoLocationManager.off('locationChange');
+      } catch (error) {
+        // 没有旧订阅时 off 会报错，忽略。
+      }
       const request: geoLocationManager.ContinuousLocationRequest = {
         interval: 1,
         locationScenario: geoLocationManager.UserActivityScenario.NAVIGATION
@@ -264,6 +302,10 @@ export class LocationService {
       return;
     }
     const fix = LocationService.toFix(location);
+    // 忽略乱序到达的旧缓存点，避免定位/轨迹被拉回旧位置。
+    if (this.lastFix !== null && fix.timeMs > 0 && this.lastFix.timeMs > fix.timeMs) {
+      return;
+    }
     this.lastFix = fix;
     const callback = this.listener;
     if (callback !== null) {

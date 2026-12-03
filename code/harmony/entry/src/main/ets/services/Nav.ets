@@ -21,6 +21,7 @@ export class Nav {
   static readonly NOTIFICATIONS: string = 'NotificationsPage';
   static readonly PRIVACY: string = 'PrivacyPage';
   static readonly DELETE_ACCOUNT: string = 'DeleteAccountPage';
+  static readonly FEEDBACK: string = 'FeedbackPage';
 
   static params: NavParams = new NavParams();
   private static stack: NavPathStack | null = null;

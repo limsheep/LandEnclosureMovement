@@ -20,9 +20,10 @@ export function toLngLat(xM, yM) {
   ];
 }
 
-export async function startTestServer({ filePath = null, avatarDir = null, huaweiAuth = null } = {}) {
+export async function startTestServer({ filePath = null, avatarDir = null, huaweiAuth = null,
+  adminToken = '' } = {}) {
   const store = createStore({ filePath, avatarDir });
-  const options = { store, allowDevAuth: true };
+  const options = { store, allowDevAuth: true, adminToken };
   if (huaweiAuth !== null) {
     options.huaweiAuth = huaweiAuth;
   }

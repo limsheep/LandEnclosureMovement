@@ -20,7 +20,8 @@ const DEFAULT_DB = () => ({
   sessions: {},
   territories: {},
   ledger: [],
-  notifications: []
+  notifications: [],
+  feedback: []
 });
 
 const SHORT_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -130,7 +131,8 @@ export function createStore({ filePath = null, avatarDir = null } = {}) {
         sessions: parsed.sessions ?? {},
         territories: parsed.territories ?? {},
         ledger: Array.isArray(parsed.ledger) ? parsed.ledger : [],
-        notifications: Array.isArray(parsed.notifications) ? parsed.notifications : []
+        notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
+        feedback: Array.isArray(parsed.feedback) ? parsed.feedback : []
       };
       // 旧快照可能没有 finish 字段，补默认值。
       for (const session of Object.values(db.sessions)) {
@@ -491,6 +493,101 @@ export function createStore({ filePath = null, avatarDir = null } = {}) {
       }
       item.read = true;
       return item;
+    },
+
+    /* ---------------------------------- 反馈 ---------------------------------- */
+
+    createFeedback({ userId, nickname, type, category, content, contact, appVersion,
+      versionCode, platform, deviceModel, osVersion, logText }) {
+      const now = nowIso();
+      const item = {
+        id: randomUUID(),
+        userId,
+        nicknameSnapshot: nickname,
+        type,
+        category,
+        content,
+        contact,
+        appVersion,
+        versionCode,
+        platform,
+        deviceModel,
+        osVersion,
+        logText,
+        status: 'new',
+        adminNote: '',
+        createdAt: now,
+        updatedAt: now
+      };
+      db.feedback.push(item);
+      return item;
+    },
+
+    listFeedback({ status = null, type = null, q = '', limit = 50, offset = 0 } = {}) {
+      let list = db.feedback.slice();
+      if (status) {
+        list = list.filter((item) => item.status === status);
+      }
+      if (type) {
+        list = list.filter((item) => item.type === type);
+      }
+      if (q) {
+        const needle = q.toLowerCase();
+        list = list.filter((item) =>
+          String(item.content).toLowerCase().includes(needle) ||
+          String(item.nicknameSnapshot ?? '').toLowerCase().includes(needle) ||
+          String(item.contact ?? '').toLowerCase().includes(needle) ||
+          String(item.id).toLowerCase().includes(needle));
+      }
+      list.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+      const total = list.length;
+      return { items: list.slice(offset, offset + limit), total };
+    },
+
+    getFeedback(id) {
+      return db.feedback.find((item) => item.id === id) ?? null;
+    },
+
+    updateFeedback(id, patch) {
+      const item = db.feedback.find((feedback) => feedback.id === id);
+      if (!item) {
+        return null;
+      }
+      if (patch.status !== undefined) {
+        item.status = patch.status;
+      }
+      if (patch.adminNote !== undefined) {
+        item.adminNote = patch.adminNote;
+      }
+      item.updatedAt = nowIso();
+      return item;
+    },
+
+    deleteFeedback(id) {
+      const index = db.feedback.findIndex((item) => item.id === id);
+      if (index < 0) {
+        return null;
+      }
+      return db.feedback.splice(index, 1)[0];
+    },
+
+    feedbackStats() {
+      const byStatus = { new: 0, in_progress: 0, resolved: 0, closed: 0 };
+      const byType = { issue: 0, suggestion: 0 };
+      for (const item of db.feedback) {
+        if (byStatus[item.status] !== undefined) {
+          byStatus[item.status] += 1;
+        }
+        if (byType[item.type] !== undefined) {
+          byType[item.type] += 1;
+        }
+      }
+      return { total: db.feedback.length, byStatus, byType };
+    },
+
+    feedbackCountSince(userId, sinceMs) {
+      return db.feedback.filter((item) =>
+        item.userId === userId && Date.parse(item.createdAt) >= sinceMs).length;
     },
 
     /* ---------------------------------- 序列化 ---------------------------------- */

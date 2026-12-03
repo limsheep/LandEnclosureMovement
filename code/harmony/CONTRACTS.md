@@ -137,8 +137,11 @@ class LocationService {
   async requestBackgroundPermission(context: common.UIAbilityContext): Promise<boolean>
   async isLocationEnabled(): Promise<boolean>
   async getLastFix(): Promise<GeoFix | null>
+  lastKnownFix(): GeoFix | null                                // 内存最近点，不发起请求
+  static isUsableFix(fix: GeoFix | null): boolean              // 过滤 0,0 / 越界
+  async getFreshFix(maxAgeMs?: number, timeoutMs?: number): Promise<GeoFix | null>
   async getCurrentFix(timeoutMs?: number): Promise<GeoFix | null>  // 单次定位，默认 6s 超时
-  async start(onFix: (fix: GeoFix) => void): Promise<void>      // 'locationChange' 订阅，interval 1s
+  async start(onFix: (fix: GeoFix) => void): Promise<void>      // 先 off 旧订阅，再注册 interval 1s
   async stop(): Promise<void>
   async startContinuousTask(context: common.UIAbilityContext): Promise<boolean>  // location 长时任务
   async stopContinuousTask(): Promise<void>
@@ -155,7 +158,9 @@ class Tracker {
   static get(): Tracker
   isActive(): boolean
   async restoreIfNeeded(): Promise<void>       // 进程被杀后恢复进行中的运动
-  onAppForeground(): void
+  onAppForeground(): void                      // 重新订阅 + 抓当前定位补点
+  onAppBackground(): void                      // 落盘 + 尝试上传
+  currentPoints(): TrackPoint[]                // 运动页增量画线用
   async start(sport: Sport, allowBackground: boolean): Promise<void>
   async pause(auto: boolean): Promise<void>
   async resume(): Promise<void>
@@ -174,6 +179,9 @@ class Tracker {
   上传按 `uploadedSeq` 断点续传。上传失败不打断记录。
 - 用 `ClosureDetector` 计算 `canClose / previewAreaM2 / needCloserM / closeButSmall`，写入 `ActiveWorkout`，
   发 `Events.WORKOUT`。候选环面积 ≥ 最小面积才算 `canClose`；阈值内但面积不足置 `closeButSmall`。
+  `needCloserM` 只对路径长度 ≥ `minLoopPathM` 的更早轨迹点计算，不再把紧邻上一点算成 1 m。
+- 回前台：重新注册定位订阅，并主动 `getCurrentFix` 补一个点；回后台：立即持久化并尝试上传。
+  这样后台被系统挂起/回收后，轨迹能接上，至少不会把内存里的新点丢掉。
 - 结束：`finish()` 落盘（`status=finished`、`pendingSync=true`、`finishPending=true`），
   停定位与长时任务，清 `AppStore.active`，然后调用 `SettlementService.submit(localId)`。
 - 进程恢复：`restoreIfNeeded()` 读 `getActiveSession(userId)`，载入点列，重算距离与时长，恢复定位订阅。
@@ -255,11 +263,30 @@ class RecordsService {
 | `pages/SettlementPage.ets` | `SettlementPage` | 全屏结算：确认中 / 已发放 / 未发放 / 等待同步；轨迹带绿起/红终标记 |
 | `pages/RecordsPage.ets` | `RecordsPage` | 记录列表、空状态、左滑删除 |
 | `pages/RecordDetailPage.ets` | `RecordDetailPage` | 记录详情、轨迹（绿起/红终标记）、四格摘要、删除 |
-| `pages/MinePage.ets` | `MinePage` | 三层卡片、入口列表、编辑昵称 |
+| `pages/MinePage.ets` | `MinePage` | 三层卡片、入口列表（含问题与建议）、编辑昵称、底部版本号 |
+| `pages/FeedbackPage.ets` | `FeedbackPage` | 问题/建议、分类、描述、联系方式、附带日志、版本/设备信息、提交成功 |
 | `pages/LeaderboardPage.ets` | `LeaderboardPage` | 运动分段 + 城市/全国 + 榜单 + 本人行 |
 | `pages/NotificationsPage.ets` | `NotificationsPage` | 通知列表、已读、点按回地图 |
 | `pages/PrivacyPage.ets` | `PrivacyPage` | 隐私说明静态页 |
 | `pages/DeleteAccountPage.ets` | `DeleteAccountPage` | 注销后果与按住 2 秒确认 |
+
+## 11.1 FeedbackService / 版本
+
+```ts
+class FeedbackService {
+  static get(): FeedbackService
+  versionLabel(): string
+  deviceLabel(): string
+  logLineCount(): number
+  logPreview(): string
+  async submit(type: string, category: string, content: string, contact: string,
+    includeLogs: boolean): Promise<FeedbackCreated>
+}
+```
+
+- `Logger` 维护最近 400 行进程内日志；`snapshot()` 脱敏 `Bearer` / token / secret / authorizationCode；
+- 反馈日志是**快照**，不读取系统 hilog，因此不需要 `READ_LOGS` 权限；
+- `common/Version.ets` 由 `scripts/version.mjs` 生成，展示 `AppVersion.NAME/CODE`。
 
 所有页面组件都不是 `@Entry`，只通过 `Index.ets` 的 `navDestination` 压栈；
 根页面（登录、三 Tab）直接放在 `Navigation` 内容里。

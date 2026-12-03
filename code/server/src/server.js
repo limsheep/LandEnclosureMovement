@@ -8,6 +8,7 @@
  * - ALLOW_DEV_AUTH 为 1 时开放 POST /v1/auth/dev
  */
 
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './api.js';
@@ -27,10 +28,27 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   process.exit(1);
 }
 
+function readAdminToken() {
+  const direct = (process.env.ADMIN_TOKEN ?? '').trim();
+  if (direct.length > 0) {
+    return direct;
+  }
+  const file = (process.env.ADMIN_TOKEN_FILE ?? '').trim();
+  if (file.length === 0) {
+    return '';
+  }
+  try {
+    return fs.readFileSync(file, 'utf8').trim();
+  } catch {
+    return '';
+  }
+}
+
 const store = createStore({ filePath: dataFile });
 const huaweiConfig = huaweiConfigFromEnv();
 const huaweiAuth = createHuaweiAuth(huaweiConfig);
-const app = createApp({ store, allowDevAuth, huaweiAuth });
+const adminToken = readAdminToken();
+const app = createApp({ store, allowDevAuth, huaweiAuth, adminToken });
 
 const server = app.listen(port, host, () => {
   console.log(`圈地运动服务端已启动: http://${host}:${port}/v1`);
@@ -40,6 +58,7 @@ const server = app.listen(port, host, () => {
     (huaweiConfig.clientSecret.length > 0
       ? '，授权码 + ID Token 校验'
       : '，仅 ID Token JWKS 校验（未配置 HUAWEI_CLIENT_SECRET）'));
+  console.log(`反馈后台: ${adminToken.length > 0 ? '开启 /v1/admin/ui' : '关闭（未配置 ADMIN_TOKEN）'}`);
 });
 
 function shutdown(signal) {

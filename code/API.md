@@ -161,7 +161,20 @@ interface LeaderboardResponse {
 | GET | `/leaderboard?sport&scope&city` | `scope=city\|national` | `LeaderboardResponse` |
 | GET | `/notifications?limit` | — | `{ notifications, unread }` |
 | POST | `/notifications/{id}/read` | — | `204` |
+| GET | `/version` | — | `{ versionName, versionCode, buildNumber, updatedAt, changelog }` |
+| POST | `/feedback` | `{ type, category, content, contact?, appVersion?, versionCode?, platform?, deviceModel?, osVersion?, logText? }` | `{ feedback: { id, status, createdAt } }` |
 | GET | `/health` | — | `{ ok: true }` |
+
+管理后台（`ADMIN_TOKEN` 开启；请求头 `x-admin-token`）：
+
+| 方法 | 路径 | 作用 |
+| --- | --- | --- |
+| GET | `/admin/ui` | 单文件管理后台页面（公开 HTML，数据接口要 token） |
+| GET | `/admin/stats` | 反馈数量统计 |
+| GET | `/admin/feedback?status&type&q&limit&offset` | 反馈列表（不返回日志正文） |
+| GET | `/admin/feedback/{id}` | 反馈详情（含日志、备注） |
+| PATCH | `/admin/feedback/{id}` | `{ status?, adminNote? }` 更新处理状态/内部备注 |
+| DELETE | `/admin/feedback/{id}` | 删除一条反馈（仅管理后台） |
 
 > **昵称修改**：HarmonyOS 的 `http` 模块没有 PATCH 方法（`RequestMethod` 枚举不含 PATCH），
 > 客户端改用 `POST /me/nickname`；两者行为一致，服务端保留 `PATCH /me` 供其它客户端使用。
@@ -170,6 +183,11 @@ interface LeaderboardResponse {
 > MIME + 文件头（JPEG FF D8 FF、PNG 89 50 4E 47、WebP RIFF/WEBP）、原图 ≤ 2 MB，
 > 存到 `<数据目录>/avatars/<userId>.<ext>`；`avatarUrl` 带 `?v=<时间戳>` 便于换图后刷新缓存。
 > 新图会删除旧格式文件；注销账号会删除头像文件。
+
+> **版号与反馈**：`version.json` 是唯一版本源，`scripts/version.mjs bump` 同步到
+> HarmonyOS `app.json5`、客户端 `Version.ets`、服务端 `version.json` 和 CHANGELOG。
+> 反馈内容 5–2000 字，日志最多 64 KB；同一用户每小时最多 5 条。反馈日志来自
+> 客户端进程内环形缓冲（最近 400 行），提交时脱敏 token/secret/授权码。
 
 ### 2.1 视野查询规则
 

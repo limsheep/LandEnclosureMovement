@@ -1,15 +1,13 @@
 import { AppConfig } from '../services/Config';
 import { ActiveWorkout, AppStore } from '../services/AppStore';
-import { LocalDb } from '../services/LocalDb';
-import { SessionCodec } from '../services/LocalSession';
+import { LocationService } from '../services/LocationService';
 import { Nav, NavParams } from '../services/Nav';
 import { Tracker } from '../services/Tracker';
-import { ClosureDetector } from '../common/Closure';
 import { Copy } from '../common/Copy';
 import { Format } from '../common/Format';
 import { Geo } from '../common/Geo';
 import { Palette, Metrics as Metric, Space } from '../common/Theme';
-import { Geometry, Sport, TrackPoint } from '../common/Types';
+import { Sport } from '../common/Types';
 import { Events, EventBus } from '../utils/EventBus';
 import { Logger } from '../utils/Logger';
 import { MapBridge, MapCanvas } from '../components/MapCanvas';
@@ -56,6 +54,7 @@ export struct WorkoutPage {
   private alive: boolean = true;
   private lastDrawMs: number = 0;
   private lastDrawPointCount: number = -1;
+  private lastPreviewKey: string = '';
   private lastFollowLat: number = 0;
   private lastFollowLng: number = 0;
 
@@ -67,6 +66,14 @@ export struct WorkoutPage {
       if (active.hasFix) {
         this.mapLat = active.lastLat;
         this.mapLng = active.lastLng;
+      }
+    }
+    if (this.mapLat === AppConfig.DEFAULT_LAT && this.mapLng === AppConfig.DEFAULT_LNG) {
+      // 刚开始运动时还没有第一个点，用最近一次定位做地图初始中心，避免先落在杭州。
+      const known = LocationService.get().lastKnownFix();
+      if (known !== null && LocationService.isUsableFix(known)) {
+        this.mapLat = known.lat;
+        this.mapLng = known.lng;
       }
     }
     this.readSnapshot();
@@ -133,7 +140,23 @@ export struct WorkoutPage {
       bridge.moveTo(this.snap.lastLat, this.snap.lastLng, 17, false);
       this.lastFollowLat = this.snap.lastLat;
       this.lastFollowLng = this.snap.lastLng;
+    } else {
+      this.centerOnCurrentFix();
     }
+  }
+
+  /** 地图刚创建、Tracker 还没吐点时，主动抓一次当前定位，不把用户留在默认城市。 */
+  private centerOnCurrentFix(): void {
+    const run = async (): Promise<void> => {
+      const fix = await LocationService.get().getFreshFix(15000, 5000);
+      if (fix === null || !LocationService.isUsableFix(fix) || this.bridge === null || !this.alive) {
+        return;
+      }
+      this.bridge.moveTo(fix.lat, fix.lng, 17, false);
+      this.lastFollowLat = fix.lat;
+      this.lastFollowLng = fix.lng;
+    };
+    run();
   }
 
   private handleCameraIdle(bbox: number[]): void {
@@ -183,78 +206,46 @@ export struct WorkoutPage {
     this.bridge.moveTrackEnd(this.snap.lastLat, this.snap.lastLng);
   }
 
-  /** 每 3 秒最多重绘一次轨迹；候选环用低透明度实心 + 描边（MapPolygon 不支持虚线）。 */
-  private async refreshTrack(): Promise<void> {
-    const active = AppStore.get().active;
-    if (active === null || this.bridge === null) {
+  /** 每秒最多刷新一次，直接增量更新折线；不再每 3 s 读一次本地数据库。 */
+  private refreshTrack(): void {
+    if (this.bridge === null) {
       return;
     }
     const now = Date.now();
-    if (now - this.lastDrawMs < 3000) {
+    if (now - this.lastDrawMs < 1000) {
       return;
     }
     this.lastDrawMs = now;
-    let json = '';
-    try {
-      const session = await LocalDb.get().getSession(active.sessionId);
-      if (session === null) {
-        return;
-      }
-      json = session.pointsJson;
-    } catch (error) {
-      Logger.warn(TAG, 'read local session failed');
-      return;
-    }
-    if (!this.alive || this.bridge === null) {
-      return;
-    }
-    const points = SessionCodec.decodePoints(json);
+    const points = Tracker.get().currentPoints();
     if (points.length === this.lastDrawPointCount) {
       return;
     }
     this.lastDrawPointCount = points.length;
-    this.bridge.drawTrack(points, this.sport);
-    this.drawCandidate(points);
+    this.bridge.drawTrack(points, this.sport, true);
+    this.drawCandidate();
   }
 
-  private drawCandidate(points: TrackPoint[]): void {
+  /** 候选环由 Tracker 算好放在 AppStore，不在 UI 线程重跑 ClosureDetector。 */
+  private drawCandidate(): void {
     if (this.bridge === null) {
       return;
     }
-    if (points.length < 4) {
-      this.bridge.clearPreview();
+    const preview = AppStore.get().pendingPreview;
+    if (preview === null) {
+      if (this.lastPreviewKey.length > 0) {
+        this.bridge.clearPreview();
+        this.lastPreviewKey = '';
+      }
       return;
     }
-    // ClosureDetector 假设 seq 与数组下标一致，恢复/续跑的点列先重排。
-    const copy: TrackPoint[] = [];
-    for (let i = 0; i < points.length; i++) {
-      const point = new TrackPoint();
-      point.seq = i;
-      point.lat = points[i].lat;
-      point.lng = points[i].lng;
-      point.altitude = points[i].altitude;
-      point.accuracy = points[i].accuracy;
-      point.speed = points[i].speed;
-      point.ts = points[i].ts;
-      point.segment = points[i].segment;
-      copy.push(point);
-    }
-    const detector = new ClosureDetector(this.sport);
-    detector.load(copy);
-    const hint = detector.evaluate();
-    if (hint.candidate === null || hint.candidate.areaM2 <= 0 || hint.candidate.ring.length < 3) {
-      this.bridge.clearPreview();
+    const firstPolygon = preview.coordinates.length > 0 ? preview.coordinates[0] : null;
+    const ring = firstPolygon !== null && firstPolygon.length > 0 ? firstPolygon[0] : null;
+    const key = preview.coordinates.length + ':' + (ring === null ? 0 : ring.length);
+    if (key === this.lastPreviewKey) {
       return;
     }
-    const simplified = Geo.simplifyRing(hint.candidate.ring, 3, 200);
-    if (simplified.length < 3) {
-      this.bridge.clearPreview();
-      return;
-    }
-    const geometry = new Geometry();
-    geometry.type = 'MultiPolygon';
-    geometry.coordinates = [[simplified]];
-    this.bridge.drawPreview(geometry, this.sport, false);
+    this.lastPreviewKey = key;
+    this.bridge.drawPreview(preview, this.sport, false);
   }
 
   private statusText(): string {

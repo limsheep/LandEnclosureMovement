@@ -34,3 +34,15 @@ export class PointsUploadResponse {
 export class SessionCreateResponse {
   session: SessionSummary = new SessionSummary();
 }
+
+/** POST /feedback 返回的反馈摘要。 */
+export class FeedbackCreated {
+  id: string = '';
+  status: string = 'new';
+  createdAt: string = '';
+}
+
+/** POST /feedback 的响应。 */
+export class FeedbackResponse {
+  feedback: FeedbackCreated = new FeedbackCreated();
+}

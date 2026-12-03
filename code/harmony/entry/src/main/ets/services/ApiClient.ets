@@ -2,6 +2,8 @@ import { http } from '@kit.NetworkKit';
 import { AppConfig } from './Config';
 import {
   AuthResponse,
+  FeedbackCreated,
+  FeedbackResponse,
   NotificationListResponse,
   PointsUploadResponse,
   SessionCreateResponse
@@ -69,6 +71,20 @@ class NicknameBody {
 class AvatarBody {
   data: string = '';
   mimeType: string = '';
+}
+
+/** POST /feedback 的请求体。 */
+class FeedbackBody {
+  type: string = 'issue';
+  category: string = 'other';
+  content: string = '';
+  contact: string = '';
+  appVersion: string = '';
+  versionCode: number = 0;
+  platform: string = '';
+  deviceModel: string = '';
+  osVersion: string = '';
+  logText: string = '';
 }
 
 /** POST /sessions 的请求体。 */
@@ -219,6 +235,32 @@ export class ApiClient {
       return parsed.user;
     } catch (error) {
       throw this.fail(error, 'uploadAvatar');
+    }
+  }
+
+  async submitFeedback(type: string, category: string, content: string, contact: string,
+    appVersion: string, versionCode: number, platform: string, deviceModel: string,
+    osVersion: string, logText: string): Promise<FeedbackCreated> {
+    try {
+      const body = new FeedbackBody();
+      body.type = type;
+      body.category = category;
+      body.content = content;
+      body.contact = contact;
+      body.appVersion = appVersion;
+      body.versionCode = versionCode;
+      body.platform = platform;
+      body.deviceModel = deviceModel;
+      body.osVersion = osVersion;
+      body.logText = logText;
+      const text = await this.request(http.RequestMethod.POST, '/feedback', JSON.stringify(body));
+      const parsed = JSON.parse(text) as FeedbackResponse;
+      if (parsed === null || parsed.feedback === undefined) {
+        throw new AppError('PARSE', '服务返回的数据无法识别');
+      }
+      return parsed.feedback;
+    } catch (error) {
+      throw this.fail(error, 'submitFeedback');
     }
   }
 

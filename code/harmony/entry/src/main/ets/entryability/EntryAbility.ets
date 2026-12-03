@@ -34,12 +34,14 @@ export default class EntryAbility extends UIAbility {
 
   onForeground(): void {
     Logger.info(TAG, 'onForeground');
+    EventBus.emit(Events.APP_FOREGROUND, 'foreground');
     Tracker.get().onAppForeground();
     SyncService.get().start();
   }
 
   onBackground(): void {
     Logger.info(TAG, 'onBackground');
+    Tracker.get().onAppBackground();
   }
 
   onWindowStageDestroy(): void {

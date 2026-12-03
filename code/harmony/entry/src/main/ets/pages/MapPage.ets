@@ -68,6 +68,10 @@ export struct MapPage {
   private initialLocateAttempted: boolean = false;
   /** 权限说明弹层的来源：start（开始运动）或 locate（定位）。 */
   private permissionIntent: string = 'start';
+  /** 地图页在前台时每 8 s 拉一次当前定位；用户拖动地图后暂停自动跟随。 */
+  private followCurrent: boolean = true;
+  private locationTimer: number = -1;
+  private locationRefreshing: boolean = false;
 
   aboutToAppear(): void {
     const store = AppStore.get();
@@ -80,9 +84,14 @@ export struct MapPage {
     EventBus.on(Events.WORKOUT, this.onWorkoutChanged);
     EventBus.on(Events.TERRITORIES, this.onTerritoriesChanged);
     EventBus.on(Events.NOTIFICATIONS, this.onUnreadChanged);
+    EventBus.on(Events.APP_FOREGROUND, this.onAppForeground);
+    if (this.visible) {
+      this.startLocationWatch();
+    }
   }
 
   aboutToDisappear(): void {
+    this.stopLocationWatch();
     if (this.loadTimer >= 0) {
       clearTimeout(this.loadTimer);
       this.loadTimer = -1;
@@ -92,7 +101,66 @@ export struct MapPage {
     EventBus.off(Events.WORKOUT, this.onWorkoutChanged);
     EventBus.off(Events.TERRITORIES, this.onTerritoriesChanged);
     EventBus.off(Events.NOTIFICATIONS, this.onUnreadChanged);
+    EventBus.off(Events.APP_FOREGROUND, this.onAppForeground);
     this.bridge = null;
+  }
+
+  /** 从后台回来：地图蓝点/中心可能停在旧位置，重新拉一次当前定位。 */
+  private onAppForeground = (payload: string): void => {
+    if (!this.visible) {
+      return;
+    }
+    this.startLocationWatch();
+    if (this.bridge !== null) {
+      this.bridge.setMyLocationEnabled(true);
+    }
+    this.locate();
+  };
+
+  private startLocationWatch(): void {
+    if (this.locationTimer >= 0) {
+      return;
+    }
+    this.refreshCurrentLocation();
+    this.locationTimer = setInterval(() => {
+      this.refreshCurrentLocation();
+    }, 8000);
+  }
+
+  private stopLocationWatch(): void {
+    if (this.locationTimer >= 0) {
+      clearInterval(this.locationTimer);
+      this.locationTimer = -1;
+    }
+  }
+
+  /** 运动进行中交给 Tracker 订阅；地图空闲时才做低频定位刷新。 */
+  private refreshCurrentLocation(): void {
+    if (!this.visible || this.locating || this.locationRefreshing ||
+      AppStore.get().active !== null) {
+      return;
+    }
+    this.locationRefreshing = true;
+    const run = async (): Promise<void> => {
+      try {
+        const fix = await LocationService.get().getCurrentFix(5000);
+        if (fix === null || !LocationService.isUsableFix(fix)) {
+          return;
+        }
+        if (this.bridge !== null && this.visible && this.followCurrent) {
+          this.bridge.moveTo(fix.lat, fix.lng, 17, true);
+        }
+      } catch (error) {
+        Logger.warn(TAG, 'current location refresh failed');
+      } finally {
+        this.locationRefreshing = false;
+      }
+    };
+    run();
+  }
+
+  private onUserDrag(): void {
+    this.followCurrent = false;
   }
 
   /** 城市榜名次。摘要卡右侧展示“全市 第 N”，失败时退回块数。 */
@@ -115,8 +183,10 @@ export struct MapPage {
 
   private onVisibleChanged(): void {
     if (!this.visible) {
+      this.stopLocationWatch();
       return;
     }
+    this.startLocationWatch();
     this.syncFromStore();
     this.refreshRank();
     this.redrawTerritories();
@@ -326,20 +396,15 @@ export struct MapPage {
     }
     let fix: GeoFix | null = null;
     try {
-      fix = await LocationService.get().getLastFix();
+      // 旧实现先 getLastFix，缓存可能是半小时前的位置；改为优先新鲜点。
+      fix = await LocationService.get().getFreshFix(10000, 6000);
     } catch (error) {
       fix = null;
     }
-    if (fix === null) {
-      try {
-        fix = await LocationService.get().getCurrentFix(5000);
-      } catch (error) {
-        fix = null;
-      }
-    }
-    if (fix === null || this.bridge === null) {
+    if (fix === null || !LocationService.isUsableFix(fix) || this.bridge === null) {
       return;
     }
+    this.followCurrent = true;
     this.bridge.moveTo(fix.lat, fix.lng, 17, false);
   }
 
@@ -497,22 +562,16 @@ export struct MapPage {
       this.permissionDenied = false;
       let fix: GeoFix | null = null;
       try {
-        fix = await LocationService.get().getLastFix();
+        fix = await LocationService.get().getFreshFix(10000, 6000);
       } catch (error) {
         fix = null;
       }
-      if (fix === null) {
-        try {
-          fix = await LocationService.get().getCurrentFix(6000);
-        } catch (error) {
-          fix = null;
-        }
-      }
-      if (fix === null) {
-        this.toast('还没拿到定位');
+      if (fix === null || !LocationService.isUsableFix(fix)) {
+        this.toast('还没有拿到有效定位');
         return;
       }
       if (this.bridge !== null) {
+        this.followCurrent = true;
         this.bridge.moveTo(fix.lat, fix.lng, 17, true);
       }
     } finally {
@@ -1031,6 +1090,7 @@ export struct MapPage {
             this.openTerritory(id);
           },
           onUserDrag: () => {
+            this.onUserDrag();
           }
         })
         Column({ space: Space.S }) {

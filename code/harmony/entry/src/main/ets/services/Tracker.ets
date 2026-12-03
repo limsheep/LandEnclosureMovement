@@ -169,6 +169,8 @@ export class Tracker {
     }
 
     await this.subscribeLocation();
+    // 首点不用等下一次 locationChange：先抓一次当前定位，地图/轨迹立刻有位置。
+    this.runQuiet(this.catchUpFix(4000), 'initial fix');
     if (allowBackground) {
       this.runQuiet(this.startBackgroundTask(), 'startContinuousTask');
     }
@@ -327,6 +329,7 @@ export class Tracker {
     this.publish();
 
     await this.subscribeLocation();
+    this.runQuiet(this.catchUpFix(4000), 'restore fix');
     this.runQuiet(this.startBackgroundTask(), 'restoreContinuousTask');
     this.startTimer();
     this.notifyIfDue(true);
@@ -341,16 +344,48 @@ export class Tracker {
     if (session === null) {
       return;
     }
-    if (this.status === STATUS_RECORDING && !this.subscribed) {
-      this.runQuiet(this.subscribeLocation(), 'resubscribe location');
+    if (this.status === STATUS_RECORDING) {
+      // 不论 subscribed 标记如何，都重新注册一次，避免系统回收后回调已失效。
+      this.runQuiet(this.resyncAfterForeground(), 'foreground resync');
     }
     this.publish();
     this.notifyIfDue(true);
   }
 
+  /** 后台：把内存里的点和已上传进度落一次盘，降低被系统回收时的丢失量。 */
+  onAppBackground(): void {
+    if (this.session === null) {
+      return;
+    }
+    this.runQuiet(this.persist(), 'persist background');
+    this.maybeUpload();
+  }
+
+  private async resyncAfterForeground(): Promise<void> {
+    await this.subscribeLocation();
+    await this.catchUpFix(4000);
+    this.publish();
+  }
+
+  /** 主动抓一次当前定位并喂给 handleFix；用于启动/恢复/回前台补点。 */
+  private async catchUpFix(timeoutMs: number): Promise<void> {
+    if (this.session === null || this.status !== STATUS_RECORDING) {
+      return;
+    }
+    const fix = await LocationService.get().getCurrentFix(timeoutMs);
+    if (fix !== null) {
+      this.handleFix(fix);
+    }
+  }
+
   /** 当前界面快照。没有进行中的运动时返回空快照。 */
   snapshot(): ActiveWorkout {
     return this.buildActive();
+  }
+
+  /** 当前点列的只读副本，供运动页增量画线，避免每 3 s 读一次本地数据库。 */
+  currentPoints(): TrackPoint[] {
+    return this.points.slice();
   }
 
   /** 仅调试用：丢掉当前这场，不结算。 */
@@ -389,7 +424,7 @@ export class Tracker {
     if (session === null || this.status !== STATUS_RECORDING) {
       return;
     }
-    if (fix.lat === 0 && fix.lng === 0) {
+    if (!LocationService.isUsableFix(fix)) {
       return;
     }
     // 精度差于 40 m：丢弃，但把“信号弱”如实报到界面上。

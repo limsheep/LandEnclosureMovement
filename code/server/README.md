@@ -62,6 +62,8 @@ curl -s -X POST http://127.0.0.1:8787/v1/auth/dev \
 | `HUAWEI_TOKEN_ENDPOINT` | `https://oauth-login.cloud.huawei.com/oauth2/v3/token` | 用 code 换 token 的地址 |
 | `HUAWEI_REDIRECT_URI` | 空 | 仅当华为 token 接口要求 redirect_uri 时设置 |
 | `HUAWEI_TIMEOUT_MS` | `8000` | 访问华为接口的超时 |
+| `ADMIN_TOKEN` | 空 | 反馈管理后台令牌；空则后台 API 关闭 |
+| `ADMIN_TOKEN_FILE` | 空 | 从 600 权限文件读取后台令牌，适合 systemd；`ADMIN_TOKEN` 优先 |
 
 `ALLOW_DEV_AUTH` 不是 `1` 时，`POST /v1/auth/dev` 返回 404 `NOT_FOUND`。
 
@@ -106,6 +108,10 @@ test/*.test.js       规则与接口测试
 | POST | `/auth/logout` | 退出，删除当前 token |
 | GET / PATCH / DELETE | `/me` | 用户、三层摘要、改昵称、注销 |
 | POST | `/me/nickname` | 改昵称别名（HarmonyOS 没有 PATCH），与 `PATCH /me` 完全一致 |
+| GET | `/version` | 版本号与 changelog（来自 version.json） |
+| POST | `/feedback` | 提交问题/建议，可带应用日志；同一用户每小时最多 5 条 |
+| GET | `/admin/ui` | 单文件反馈管理后台；数据接口需 `x-admin-token` |
+| GET/PATCH/DELETE | `/admin/feedback` | 反馈列表 / 状态与内部备注 / 删除 |
 | POST | `/me/avatar` | 上传头像，`{ data: base64, mimeType }`，原图 ≤ 2 MB |
 | GET | `/avatars/{name}` | 公开读取头像文件（immutable 缓存） |
 | POST / GET | `/sessions` | 开始运动 / 本人运动列表 |
@@ -174,6 +180,11 @@ test/*.test.js       规则与接口测试
 8. 写账本：`gain` / `partial_lost` / `whole_lost` / `merge` / `abandon`；
    领地减少时写通知（含 `bbox`、`territoryId`、对方昵称）。
 9. 净增面积 = 结算后本层总面积 − 结算前；从他人获得面积单独累计。
+
+覆盖结算前先用新几何的包围盒排除远处领地，只有 bbox 相交的才做多边形求交；
+每次 finish 输出一行 `[settle] <sessionId> points=<n> ms=<duration>`，超过 1 s 标记
+`SLOW`，便于判断是否需要扩容。客户端 finish 直接携带全量点（服务端按 seq 幂等补缺），
+不再先按 20 点一批串行补传。
 
 同一运动层的 `finish` 由进程内 async mutex 串行化，后提交基于已更新的几何计算。
 注意：这只在单进程内有效，多实例部署必须换数据库锁。
@@ -285,7 +296,9 @@ JSON 快照重载、注销后历史通知昵称显示“已注销用户”、错
 `test/huawei.test.js` 覆盖华为 ID Token 验签：RS256、PS256、JWKS 缓存、
 错误签名 / `alg=none` / 错误 `aud` / `iss` / 过期全部拒绝、配置 client secret
 时用 code 换 token、华为接口不可用返回 503。`test/avatar.test.js` 覆盖头像上传、
-公开读取、换格式清旧图、非法类型/超大文件拒绝、注销删头像。当前共 **39 个测试**。
+公开读取、换格式清旧图、非法类型/超大文件拒绝、注销删头像。
+`test/feedback.test.js` 覆盖版本接口、反馈提交/列表/详情/状态/备注/鉴权/参数校验。
+当前共 **42 个测试**。
 
 测试使用 `node --test --test-concurrency=1`，避免 300 块领地等用例相互抢 CPU。
 

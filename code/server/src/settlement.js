@@ -7,6 +7,7 @@
  */
 
 import {
+  bboxIntersects,
   bboxOfGeometry,
   bridgePolygon,
   cleanMultiPolygon,
@@ -57,11 +58,16 @@ export function planSettlement({ store, user, session, geometry, areaM2, nowIso 
   let gainedFromOthersM2 = 0;
   let transferredWholeCount = 0;
 
+  const newBox = bboxOfGeometry(geometry);
   const otherTerritories = store.territoriesForSport(sport)
     .filter((territory) => territory.userId !== user.id);
 
   for (const territory of otherTerritories) {
     const oldBox = bboxOfGeometry(territory.geometry);
+    // 先用包围盒排除远离的领地，避免对每块都做昂贵的多边形求交。
+    if (!bboxIntersects(oldBox, newBox)) {
+      continue;
+    }
     const oldArea = territoryArea(territory);
     const overlapArea = intersectionAreaM2(territory.geometry, geometry);
     if (overlapArea <= EPS) {

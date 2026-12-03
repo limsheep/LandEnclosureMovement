@@ -6,7 +6,7 @@
 
 | 验证 | 结果 |
 | --- | --- |
-| 服务端规则测试（PRD 13 节 1–12） | `npm test` 39/39 通过（含华为 RS256/PS256 验签、头像上传） |
+| 服务端规则测试（PRD 13 节 1–12） | `npm test` 42/42 通过（含华为验签、头像、反馈后台、版本） |
 | 服务端接口冒烟（登录→开始→上传点→结算→视野→榜单→三层隔离→幂等） | 通过，见 `server/README.md` |
 | 客户端 ArkTS 编译（本机 DevEco 6.1.1 自带 API 24 SDK） | **通过**：`CompileArkTS` 成功，`assembleHap` 产出未签名 HAP（约 1.2 MB） |
 | 客户端针对 API 26 的编译 | **未执行**：本机没有 API 26 SDK，见第 3 节 |
@@ -129,8 +129,9 @@ hdc shell aa start -b com.landenclosure.app -a EntryAbility
    屏幕上的覆盖会比真实领地略大。面积统计与归属正确。
 2. **GCJ-02 转换按 PRD 执行**：业务几何 WGS84，绘制前转 GCJ-02（`common/Coord.ets`）。
    如果实测发现 Map Kit 对覆盖物自动做了坐标偏移，只需改 `MapCanvas` 的转换调用。
-3. **轨迹重绘**：按段重画（先 `remove()` 再 `addPolyline`），运动中页面每 3 秒最多一次；
-   没有做顶点增量更新。
+3. **轨迹重绘**：按 segment 缓存 `MapPolyline`，追加点时用 `setPoints` 原地更新，
+   运动页每秒最多刷新一次；只有分段变化时才增删折线。候选环直接用 Tracker 算好的
+   `pendingPreview`，不再在 UI 线程重跑 ClosureDetector。
 4. **视野查询**：用 `getProjection().fromScreenLocation` 求屏幕四角；拿不到时不发请求。
 5. **城市归属**：服务端用内置城市中心表取最近城市（44 个主要城市，>300 km 返回 null），
    不是逆地理编码。生产应换行政区面查询。
@@ -142,6 +143,11 @@ hdc shell aa start -b com.landenclosure.app -a EntryAbility
    按墙钟计算，最多把暂停时间算进去。
 9. **会话创建阻塞开始**：`Tracker.start()` 会在有网时等待 `POST /sessions`（最长 15 s 超时），
    期间按钮显示「正在开始…」；离线开始要等超时。
+10. **定位新鲜度**：地图页在前台每 8 s 拉一次 `getCurrentFix`（用户拖动后暂停自动跟随）；
+   运动启动/恢复/回前台用 `getCurrentFix` 补一个点并重新订阅定位，
+   `getLastFix` 只在需要即时兜底时使用，避免拿半小时前的缓存坐标。
+11. **收口提示**：只对“路径长度已达到 `minLoopPathM`”的更早轨迹点计算距离；
+   距离远时给出实际米数，不再把紧邻的上一点误算成“再靠近 1 米”。
 10. **默认运动层不跨进程保留**：FR-2 要求“默认运动层是上次离开时的选择”，当前选择只保存在
     `AppStore` 内存中，冷启动回到跑步。补法是在 `AppStore.selectSport()` 里写 preferences、
     启动时读回；不影响领地与统计，v1 先按此交付。

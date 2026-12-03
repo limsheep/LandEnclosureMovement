@@ -112,6 +112,33 @@ powershell -ExecutionPolicy Bypass -File deploy\prod\set-huawei-secret.ps1
 2026-12-02 已配置并真机验证：`POST /v1/auth/huawei` 返回 200，日志为
 `授权码 + ID Token 校验`；secret 文件为 `lim:lim 600`。
 
+## 问题与建议后台
+
+服务端读取 `ADMIN_TOKEN` 或 `ADMIN_TOKEN_FILE`；未配置时后台 API 关闭。
+生产已用 [set-admin-token.ps1](set-admin-token.ps1) 安装到
+`/etc/land-enclosure/admin-token`（600、`lim:lim`）并通过 systemd drop-in 注入。
+
+- 后台页面：`https://120-25-102-120.sslip.io/v1/admin/ui`
+- 令牌文件：`deploy/artifacts/admin-token.txt`（已 gitignore；不要提交/发群）
+- 轮换令牌：
+
+```powershell
+$env:LE_SSH_PASSWORD='***'
+powershell -ExecutionPolicy Bypass -File deploy\prod\set-admin-token.ps1
+```
+
+后台支持按状态/类型/关键词筛选，查看内容、版本、设备、应用日志，修改状态/内部备注，删除测试反馈。
+
+## 版本
+
+- 版本源：仓库根 `version.json`；
+- 每次构建执行 `node scripts\version.mjs bump --note "..."`，或直接用
+  `scripts\build-device.ps1 -Note "..."`；
+- `GET /v1/version` 返回版本与 changelog；
+- 客户端「我的」页与反馈页显示版本号。
+
+详见 [VERSIONING.md](../../VERSIONING.md)。
+
 ## 验收
 
 ```powershell

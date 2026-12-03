@@ -5,8 +5,10 @@
  * { error: { code, message } }。
  */
 
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import express from 'express';
+import { adminHtml } from './admin-ui.js';
+import { versionInfo } from './version.js';
 import { TRACK_POLICY, isSport } from './config.js';
 import { ApiError, badRequest, conflict, forbidden, notFound, unauthorized } from './errors.js';
 import { createHuaweiAuth, huaweiConfigFromEnv } from './huawei.js';
@@ -100,6 +102,11 @@ const AVATAR_EXT = Object.freeze({
   'image/webp': 'webp'
 });
 
+const FEEDBACK_TYPES = ['issue', 'suggestion'];
+const FEEDBACK_CATEGORIES = ['login', 'location', 'map', 'settlement', 'record',
+  'performance', 'account', 'other'];
+const FEEDBACK_RATE_LIMIT_PER_HOUR = 5;
+
 function avatarMagicMatches(buffer, ext) {
   if (ext === 'jpg') {
     return buffer.length >= 3 && buffer[0] === 0xFF && buffer[1] === 0xD8 && buffer[2] === 0xFF;
@@ -148,8 +155,10 @@ function authMiddleware(store) {
   };
 }
 
-export function createApp({ store, allowDevAuth = false, now = () => new Date(), huaweiAuth = null }) {
+export function createApp({ store, allowDevAuth = false, now = () => new Date(),
+  huaweiAuth = null, adminToken = '' }) {
   const app = express();
+  const effectiveAdminToken = String(adminToken ?? '').trim();
   const verifier = huaweiAuth ?? createHuaweiAuth(huaweiConfigFromEnv());
   app.set('trust proxy', true);
   app.disable('x-powered-by');
@@ -160,6 +169,97 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
   router.get('/health', (req, res) => {
     res.json({ ok: true });
   });
+
+  router.get('/version', (req, res) => {
+    res.json(versionInfo());
+  });
+
+  router.get('/admin/ui', (req, res) => {
+    res.type('html').send(adminHtml());
+  });
+
+  const adminOnly = (req, res, next) => {
+    if (effectiveAdminToken.length === 0) {
+      next(notFound('反馈后台未开启'));
+      return;
+    }
+    const supplied = req.get('x-admin-token') ?? '';
+    const expected = Buffer.from(effectiveAdminToken);
+    const actual = Buffer.from(supplied);
+    if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
+      next(unauthorized('管理员令牌无效'));
+      return;
+    }
+    next();
+  };
+
+  router.use('/admin', adminOnly);
+
+  router.get('/admin/stats', (req, res) => {
+    res.json(store.feedbackStats());
+  });
+
+  router.get('/admin/feedback', (req, res) => {
+    const status = typeof req.query.status === 'string' && req.query.status.length > 0
+      ? req.query.status : null;
+    const type = typeof req.query.type === 'string' && req.query.type.length > 0
+      ? req.query.type : null;
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
+    const offset = Math.max(0, Number(req.query.offset) || 0);
+    const result = store.listFeedback({ status, type, q, limit, offset });
+    res.json({
+      total: result.total,
+      items: result.items.map((item) => {
+        const copy = { ...item };
+        delete copy.logText;
+        return copy;
+      })
+    });
+  });
+
+  router.get('/admin/feedback/:id', (req, res) => {
+    const item = store.getFeedback(req.params.id);
+    if (item === null) {
+      throw notFound('反馈不存在');
+    }
+    res.json({ feedback: item });
+  });
+
+  router.delete('/admin/feedback/:id', asyncHandler(async (req, res) => {
+    const removed = store.deleteFeedback(req.params.id);
+    if (removed === null) {
+      throw notFound('反馈不存在');
+    }
+    await store.save();
+    res.status(204).end();
+  }));
+
+  router.patch('/admin/feedback/:id', asyncHandler(async (req, res) => {
+    const body = req.body ?? {};
+    const patch = {};
+    if (body.status !== undefined) {
+      if (!['new', 'in_progress', 'resolved', 'closed'].includes(body.status)) {
+        throw badRequest('status 必须是 new / in_progress / resolved / closed');
+      }
+      patch.status = body.status;
+    }
+    if (body.adminNote !== undefined) {
+      if (typeof body.adminNote !== 'string' || body.adminNote.length > 4000) {
+        throw badRequest('adminNote 必须是不超过 4000 字的字符串');
+      }
+      patch.adminNote = body.adminNote.trim();
+    }
+    if (Object.keys(patch).length === 0) {
+      throw badRequest('没有可更新的字段');
+    }
+    const item = store.updateFeedback(req.params.id, patch);
+    if (item === null) {
+      throw notFound('反馈不存在');
+    }
+    await store.save();
+    res.json({ feedback: item });
+  }));
 
   router.post('/auth/dev', asyncHandler(async (req, res) => {
     if (!allowDevAuth) {
@@ -262,6 +362,71 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
   router.patch('/me', updateNickname);
   // HarmonyOS http 模块的 RequestMethod 没有 PATCH，提供语义完全相同的别名。
   router.post('/me/nickname', updateNickname);
+
+  router.post('/feedback', asyncHandler(async (req, res) => {
+    const body = req.body ?? {};
+    if (!FEEDBACK_TYPES.includes(body.type)) {
+      throw badRequest('type 必须是 issue / suggestion');
+    }
+    const category = body.category === undefined ? 'other' : body.category;
+    if (!FEEDBACK_CATEGORIES.includes(category)) {
+      throw badRequest('category 不在允许范围内');
+    }
+    if (typeof body.content !== 'string') {
+      throw badRequest('content 不能为空');
+    }
+    const content = body.content.trim();
+    if (content.length < 5 || content.length > 2000) {
+      throw badRequest('反馈内容需要 5–2000 个字符');
+    }
+    const contact = body.contact === undefined || body.contact === null
+      ? '' : String(body.contact).trim();
+    if (contact.length > 200) {
+      throw badRequest('联系方式不能超过 200 个字符');
+    }
+    const logText = body.logText === undefined || body.logText === null
+      ? '' : String(body.logText);
+    if (logText.length > 65536) {
+      throw badRequest('日志不能超过 64 KB');
+    }
+    const appVersion = body.appVersion === undefined || body.appVersion === null
+      ? '' : String(body.appVersion).slice(0, 40);
+    const platform = body.platform === undefined || body.platform === null
+      ? '' : String(body.platform).slice(0, 40);
+    const deviceModel = body.deviceModel === undefined || body.deviceModel === null
+      ? '' : String(body.deviceModel).slice(0, 120);
+    const osVersion = body.osVersion === undefined || body.osVersion === null
+      ? '' : String(body.osVersion).slice(0, 120);
+    const versionCode = Number.isInteger(body.versionCode) ? body.versionCode : 0;
+
+    const since = Date.now() - 60 * 60 * 1000;
+    if (store.feedbackCountSince(req.user.id, since) >= FEEDBACK_RATE_LIMIT_PER_HOUR) {
+      throw new ApiError(429, 'FEEDBACK_RATE_LIMIT', '反馈太频繁，请稍后再试');
+    }
+
+    const feedback = store.createFeedback({
+      userId: req.user.id,
+      nickname: req.user.nickname,
+      type: body.type,
+      category,
+      content,
+      contact,
+      appVersion,
+      versionCode,
+      platform,
+      deviceModel,
+      osVersion,
+      logText
+    });
+    await store.save();
+    res.json({
+      feedback: {
+        id: feedback.id,
+        status: feedback.status,
+        createdAt: feedback.createdAt
+      }
+    });
+  }));
 
   router.post('/me/avatar', asyncHandler(async (req, res) => {
     const body = req.body ?? {};
@@ -426,9 +591,13 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
       throw forbidden('只能结束自己的运动');
     }
     const body = req.body ?? {};
+    const startedAt = Date.now();
     const response = await withLock(`sport:${session.sport}`, () =>
       finishSession({ store, user: req.user, sessionId: session.id, body, now: now() })
     );
+    const elapsed = Date.now() - startedAt;
+    console.log(`[settle] ${session.id} points=${session.points.length} ms=${elapsed}` +
+      (elapsed > 1000 ? ' SLOW' : ''));
     res.json(response);
   }));
 
