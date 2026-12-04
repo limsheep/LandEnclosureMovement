@@ -342,6 +342,25 @@ test('EXP-REC-09 删除记录后不会被云端合并补回来：本机墓碑 + 
   assert.ok(db.includes("new relationalStore.RdbPredicates(TABLE_DELETED)"));
 });
 
+test('EXP-REC-11 记录回看把分段连成一条线：暂停/丢星不再留断点', () => {
+  const canvas = readEts('components/MapCanvas.ets');
+  // drawTrack 增加 bridgeGaps 参数，并按它决定是否忽略 segment。
+  const signature = /drawTrack\(points: TrackPoint\[\], sport: Sport,[\s\S]{0,120}?\): void \{/.exec(canvas);
+  assert.ok(signature !== null, '找不到 drawTrack');
+  assert.ok(signature[0].includes('bridgeGaps: boolean = false'), 'drawTrack 要支持 bridgeGaps');
+  assert.ok(canvas.includes('const key: number = bridgeGaps ? 0 : point.segment;'),
+    'bridgeGaps 时忽略 segment 分组');
+
+  const detail = readEts('pages/RecordDetailPage.ets');
+  assert.ok(detail.includes('bridge.drawTrack(this.points, session.sport, false, true)'),
+    '记录详情要按一条线画');
+
+  // 运动中仍然分段：缺口代表真的没记录到，不能连起来。
+  const workout = readEts('pages/WorkoutPage.ets');
+  assert.ok(workout.includes('this.bridge.drawTrack(points, this.sport, true)'),
+    '运动中保持分段绘制');
+});
+
 test('EXP-AUTH-09 华为登录失败给原因不给码：码进日志，界面只讲原因', () => {
   const auth = readEts('services/AuthService.ets');
   assert.ok(auth.includes("'login failed: code='"), '登录失败必须把 Account Kit 错误码写进日志');

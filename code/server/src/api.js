@@ -116,6 +116,9 @@ const AVATAR_EXT = Object.freeze({
 const FEEDBACK_TYPES = ['issue', 'suggestion'];
 const FEEDBACK_CATEGORIES = ['login', 'location', 'map', 'settlement', 'record',
   'performance', 'account', 'other'];
+/** 反馈截图：最多 3 张，单张解码后不超过 2 MB。 */
+const FEEDBACK_MAX_IMAGES = 3;
+const FEEDBACK_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
 /**
  * 反馈限流：同一用户每小时最多 30 条。
  * 早期是 5 条，测试阶段反馈一多就撞墙；留个足够宽松的上限只为挡脚本刷屏。
@@ -245,6 +248,30 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
       throw notFound('反馈不存在');
     }
     res.json({ feedback: item });
+  });
+
+  /**
+   * 反馈截图：只有持有管理员令牌才能看（截图里可能有个人信息）。
+   * 路径里带反馈 id 与序号，文件名由服务端生成，不接受客户端传文件名。
+   */
+  router.get('/admin/feedback/:id/image/:index', (req, res) => {
+    const item = store.getFeedback(req.params.id);
+    if (item === null) {
+      throw notFound('反馈不存在');
+    }
+    const images = Array.isArray(item.images) ? item.images : [];
+    const index = Number(req.params.index);
+    if (!Number.isInteger(index) || index < 0 || index >= images.length) {
+      throw notFound('截图不存在');
+    }
+    const image = images[index];
+    const file = store.feedbackImagePath(String(image.name));
+    if (file === null) {
+      throw notFound('截图文件已丢失');
+    }
+    const ext = image.ext === 'png' ? 'png' : (image.ext === 'webp' ? 'webp' : 'jpg');
+    res.type(ext === 'jpg' ? 'image/jpeg' : `image/${ext}`);
+    res.sendFile(file);
   });
 
   router.delete('/admin/feedback/:id', asyncHandler(async (req, res) => {
@@ -440,7 +467,8 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
       reply: item.reply ?? '',
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
-      hasLogs: typeof item.logText === 'string' && item.logText.length > 0
+      hasLogs: typeof item.logText === 'string' && item.logText.length > 0,
+      imageCount: Array.isArray(item.images) ? item.images.length : 0
     }));
     res.json({ items });
   });
@@ -463,7 +491,8 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
         updatedAt: item.updatedAt,
         appVersion: item.appVersion,
         versionCode: item.versionCode,
-        hasLogs: typeof item.logText === 'string' && item.logText.length > 0
+        hasLogs: typeof item.logText === 'string' && item.logText.length > 0,
+        imageCount: Array.isArray(item.images) ? item.images.length : 0
       }
     });
   });
@@ -510,6 +539,43 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
         '这一小时已经发了 ' + FEEDBACK_RATE_LIMIT_PER_HOUR + ' 条反馈，歇一会儿再发');
     }
 
+    // 截图先解码校验，全部合法再落盘；任何一张不合法就整条拒掉，避免半条脏数据。
+    const rawImages = body.images === undefined || body.images === null ? [] : body.images;
+    if (!Array.isArray(rawImages)) {
+      throw badRequest('images 必须是数组');
+    }
+    if (rawImages.length > FEEDBACK_MAX_IMAGES) {
+      throw badRequest('截图最多 ' + FEEDBACK_MAX_IMAGES + ' 张');
+    }
+    const decodedImages = [];
+    for (const rawImage of rawImages) {
+      const mimeType = typeof rawImage?.mimeType === 'string' ? rawImage.mimeType : '';
+      const ext = AVATAR_EXT[mimeType];
+      if (!ext) {
+        throw badRequest('截图只支持 jpg / png / webp');
+      }
+      const data = typeof rawImage?.data === 'string' ? rawImage.data : '';
+      if (data.length === 0) {
+        throw badRequest('截图内容为空');
+      }
+      let buffer;
+      try {
+        buffer = Buffer.from(data, 'base64');
+      } catch (error) {
+        throw badRequest('截图内容无法识别');
+      }
+      if (buffer.length === 0) {
+        throw badRequest('截图内容为空');
+      }
+      if (buffer.length > FEEDBACK_IMAGE_MAX_BYTES) {
+        throw badRequest('单张截图不能超过 2 MB');
+      }
+      if (!avatarMagicMatches(buffer, ext)) {
+        throw badRequest('截图格式与内容不一致');
+      }
+      decodedImages.push({ buffer, ext });
+    }
+
     const feedback = store.createFeedback({
       userId: req.user.id,
       nickname: req.user.nickname,
@@ -524,12 +590,23 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
       osVersion,
       logText
     });
+    const images = [];
+    for (let index = 0; index < decodedImages.length; index++) {
+      const item = decodedImages[index];
+      const name = store.saveFeedbackImage(feedback.id, index, item.buffer, item.ext);
+      images.push({ name, ext: item.ext, size: item.buffer.length });
+    }
+    if (images.length > 0) {
+      store.updateFeedback(feedback.id, { images });
+      feedback.updatedAt = feedback.createdAt;
+    }
     await store.save();
     res.json({
       feedback: {
         id: feedback.id,
         status: feedback.status,
-        createdAt: feedback.createdAt
+        createdAt: feedback.createdAt,
+        imageCount: images.length
       }
     });
   }));

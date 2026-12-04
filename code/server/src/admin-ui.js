@@ -41,6 +41,11 @@ export function adminHtml() {
   pre.logs{white-space:pre-wrap;word-break:break-word;background:#1f1d1a;color:#e9e3d8;border-radius:10px;padding:12px;max-height:300px;overflow:auto;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
   .detail-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
   .detail-actions select{width:auto;min-width:130px}
+  .shots{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+  .shots .shot{display:flex;align-items:center;justify-content:center;width:132px;height:132px;
+    border:1px solid var(--line);border-radius:10px;background:var(--paper);
+    color:var(--muted);font-size:12px;text-decoration:none;overflow:hidden}
+  .shots .shot img{width:100%;height:100%;object-fit:cover}
   .empty{color:var(--muted);padding:30px 10px;text-align:center}
   footer{color:var(--muted);font-size:12px;padding:0 20px 20px}
   @media(max-width:900px){main{grid-template-columns:1fr;height:auto}#detail{max-height:none}}
@@ -194,6 +199,12 @@ export function adminHtml() {
           '<div style="font-size:12px;color:var(--muted)">' + esc(event.at) + ' · ' + esc(title) + '</div>' +
           body + '</div>';
       }).join('');
+      var images = Array.isArray(item.images) ? item.images : [];
+      var shots = images.length === 0 ? '' :
+        '<h3 style="font-size:14px;margin:16px 0 6px">截图（' + images.length + ' 张）</h3>' +
+        '<div class="shots" id="shots">' + images.map(function (image, index) {
+          return '<a class="shot" data-index="' + index + '"><span>加载中…</span></a>';
+        }).join('') + '</div>';
       document.getElementById('detail').innerHTML =
         '<h2>' + esc(typeLabel[item.type] || item.type) + ' · ' + esc(categoryLabel[item.category] || item.category) + '</h2>' +
         '<div class="kv"><span>用户</span><b>' + esc(item.nicknameSnapshot || '-') + '</b>' +
@@ -204,6 +215,7 @@ export function adminHtml() {
         '<span>提交时间</span><b>' + esc(item.createdAt) + '</b>' +
         '<span>更新时间</span><b>' + esc(item.updatedAt) + '</b></div>' +
         '<div class="content">' + esc(item.content) + '</div>' +
+        shots +
         '<div class="detail-actions"><select id="dstatus">' + statusOptions(item.status) + '</select>' +
         '<button class="primary" id="saveStatus">保存状态</button>' +
         '<button id="copyLogs">复制日志</button>' +
@@ -220,6 +232,26 @@ export function adminHtml() {
       document.getElementById('saveStatus').onclick = function () { savePatch({status: document.getElementById('dstatus').value}); };
       document.getElementById('saveReply').onclick = function () { savePatch({reply: document.getElementById('reply').value}); };
       document.getElementById('saveNote').onclick = function () { savePatch({adminNote: document.getElementById('note').value}); };
+      // 截图要带管理员令牌取：<img> 不能加请求头，所以 fetch 成 blob 再挂上去。
+      var shotNodes = document.querySelectorAll('#shots .shot');
+      for (var s = 0; s < shotNodes.length; s++) {
+        (function (node, index) {
+          fetch(API + '/admin/feedback/' + encodeURIComponent(id) + '/image/' + index, {
+            headers: {'x-admin-token': token}
+          }).then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.blob();
+          }).then(function (blob) {
+            var url = URL.createObjectURL(blob);
+            node.innerHTML = '<img src="' + url + '" alt="截图 ' + (index + 1) + '">';
+            node.href = url;
+            node.target = '_blank';
+            node.rel = 'noopener';
+          }).catch(function () {
+            node.innerHTML = '<span>加载失败</span>';
+          });
+        })(shotNodes[s], s);
+      }
       document.getElementById('copyLogs').onclick = async function () {
         try { await navigator.clipboard.writeText(item.logText || ''); this.textContent = '已复制'; } catch (e) { /* ignore */ }
       };

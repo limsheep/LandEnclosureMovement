@@ -1,11 +1,20 @@
 import { promptAction } from '@kit.ArkUI';
+import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { AppError, Logger } from '../utils/Logger';
-import { FeedbackService } from '../services/FeedbackService';
+import { FeedbackImageDraft, FeedbackService } from '../services/FeedbackService';
 import { Nav } from '../services/Nav';
 import { Palette, Space } from '../common/Theme';
 import { PrimaryButton } from '../components/PrimaryButton';
 
 const TAG: string = 'FeedbackPage';
+/** 一张截图在表单里的显示尺寸（vp）。 */
+const SHOT_SIZE: number = 72;
+const MAX_IMAGES: number = 3;
+
+function isPickCancel(error: Object): boolean {
+  const text = JSON.stringify(error).toLowerCase();
+  return text.includes('cancel') || text.includes('取消') || text.includes('13900012');
+}
 
 class FeedbackCategory {
   key: string = 'other';
@@ -40,6 +49,9 @@ export struct FeedbackPage {
   @State showLogs: boolean = false;
   @State submitted: boolean = false;
   @State submittedId: string = '';
+  /** 已选中的截图（压缩后的 base64 + 本地 URI 预览）。 */
+  @State images: FeedbackImageDraft[] = [];
+  @State picking: boolean = false;
 
   /** 打开页面时回填上次成功提交的联系方式，省得每次重敲。 */
   aboutToAppear(): void {
@@ -67,7 +79,58 @@ export struct FeedbackPage {
   }
 
   private canSubmit(): boolean {
-    return !this.submitting && this.content.trim().length >= 5;
+    return !this.submitting && !this.picking && this.content.trim().length >= 5;
+  }
+
+  /** 从相册选图：压到长边 1280 的 JPEG，最多 3 张。 */
+  private pickImages(): void {
+    if (this.picking || this.submitting) {
+      return;
+    }
+    const remaining = MAX_IMAGES - this.images.length;
+    if (remaining <= 0) {
+      this.toast('最多 3 张截图');
+      return;
+    }
+    const run = async (): Promise<void> => {
+      this.picking = true;
+      try {
+        const options = new photoAccessHelper.PhotoSelectOptions();
+        options.MIMEType = photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE;
+        options.maxSelectNumber = remaining;
+        const result = await new photoAccessHelper.PhotoViewPicker().select(options);
+        for (const uri of result.photoUris) {
+          if (this.images.length >= MAX_IMAGES) {
+            break;
+          }
+          try {
+            const draft = await FeedbackService.get().encodeScreenshot(uri);
+            this.images = this.images.concat([draft]);
+          } catch (error) {
+            Logger.warn(TAG, 'encode image failed ' + JSON.stringify(error));
+            this.toast('有图片读不出来，已跳过');
+          }
+        }
+      } catch (error) {
+        Logger.warn(TAG, 'pick images failed ' + JSON.stringify(error));
+        if (!isPickCancel(error)) {
+          this.toast('没有添加截图');
+        }
+      } finally {
+        this.picking = false;
+      }
+    };
+    run();
+  }
+
+  private removeImage(index: number): void {
+    const next: FeedbackImageDraft[] = [];
+    for (let i = 0; i < this.images.length; i++) {
+      if (i !== index) {
+        next.push(this.images[i]);
+      }
+    }
+    this.images = next;
   }
 
   private async submit(): Promise<void> {
@@ -78,9 +141,10 @@ export struct FeedbackPage {
     this.submitting = true;
     try {
       const result = await FeedbackService.get().submit(
-        this.type, this.category, this.content, this.contact, this.includeLogs);
+        this.type, this.category, this.content, this.contact, this.includeLogs, this.images);
       this.submittedId = result.id;
       this.submitted = true;
+      this.images = [];
       // 只记成功提交的那次：失败的内容下次不该自动带出来。
       AppStorage.setOrCreate<string>('feedback.contact', this.contact.trim());
     } catch (error) {
@@ -275,6 +339,76 @@ export struct FeedbackPage {
           .onChange((value: string) => {
             this.contact = value;
           })
+      }
+      .width('100%')
+
+      Column({ space: 8 }) {
+        Row() {
+          Text('截图（选填，最多 3 张）')
+            .fontSize(13)
+            .fontColor($r('app.color.ink_secondary'))
+          Blank()
+          if (this.images.length > 0) {
+            Text('已选 ' + this.images.length.toString() + '/3')
+              .fontSize(11)
+              .fontColor($r('app.color.ink_secondary'))
+          }
+        }
+        .width('100%')
+
+        Row({ space: 8 }) {
+          ForEach(this.images, (item: FeedbackImageDraft, index: number) => {
+            Stack({ alignContent: Alignment.TopEnd }) {
+              Image(item.uri)
+                .width(SHOT_SIZE)
+                .height(SHOT_SIZE)
+                .borderRadius(8)
+                .objectFit(ImageFit.Cover)
+                .backgroundColor($r('app.color.line'))
+              Text('×')
+                .fontSize(13)
+                .fontColor(Palette.WHITE)
+                .width(20)
+                .height(20)
+                .textAlign(TextAlign.Center)
+                .borderRadius(10)
+                .backgroundColor(Palette.INK)
+                .onClick(() => {
+                  this.removeImage(index);
+                })
+            }
+            .width(SHOT_SIZE)
+            .height(SHOT_SIZE)
+          }, (item: FeedbackImageDraft, index: number) => item.uri + ':' + index.toString())
+
+          if (this.images.length < MAX_IMAGES) {
+            Column({ space: 2 }) {
+              Text(this.picking ? '…' : '＋')
+                .fontSize(20)
+                .fontColor($r('app.color.ink_secondary'))
+              Text(this.picking ? '处理中' : '添加')
+                .fontSize(11)
+                .fontColor($r('app.color.ink_secondary'))
+            }
+            .width(SHOT_SIZE)
+            .height(SHOT_SIZE)
+            .justifyContent(FlexAlign.Center)
+            .borderRadius(8)
+            .backgroundColor($r('app.color.sheet'))
+            .borderWidth(1)
+            .borderColor($r('app.color.line'))
+            .borderStyle(BorderStyle.Dashed)
+            .onClick(() => {
+              this.pickImages();
+            })
+          }
+        }
+        .width('100%')
+
+        Text('截图会压到长边 1280 再上传，不会带原图')
+          .fontSize(11)
+          .fontColor($r('app.color.ink_secondary'))
+          .width('100%')
       }
       .width('100%')
 

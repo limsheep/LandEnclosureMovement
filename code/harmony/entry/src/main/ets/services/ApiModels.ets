@@ -188,6 +188,7 @@ export class FeedbackItem {
   createdAt: string = '';
   updatedAt: string = '';
   hasLogs: boolean = false;
+  imageCount: number = 0;
 }
 
 /** 反馈处理进展中的一条事件。 */
@@ -211,6 +212,7 @@ export class FeedbackDetail {
   appVersion: string = '';
   versionCode: number = 0;
   hasLogs: boolean = false;
+  imageCount: number = 0;
 }
 
 /** GET /me/feedback 的响应。 */

@@ -204,6 +204,36 @@ test('EXP-REC-10 记录本地优先 + 云端缩略图预览', () => {
   assert.ok(store.includes('export function sessionPreview'), '缺少 sessionPreview');
 });
 
+test('EXP-FEEDBACK-13 反馈可附截图：客户端选图压缩上传，后台带令牌查看', () => {
+  const page = readEts('pages/FeedbackPage.ets');
+  for (const text of ['截图（选填，最多 3 张）', 'PhotoViewPicker', 'encodeScreenshot',
+    'this.images', 'removeImage', 'MAX_IMAGES']) {
+    assert.ok(page.includes(text), `反馈页缺少：${text}`);
+  }
+  assert.ok(page.includes('this.includeLogs, this.images'), '提交时要带上截图');
+
+  const service = readEts('services/FeedbackService.ets');
+  for (const text of ['async encodeScreenshot', 'image.createImageSource', 'ImagePacker',
+    'packing(', 'FeedbackImageBody', "draft.mimeType = 'image/jpeg'"]) {
+    assert.ok(service.includes(text), `FeedbackService 缺少：${text}`);
+  }
+
+  const api = readHarmony('../../code/server/src/api.js');
+  assert.ok(api.includes('const FEEDBACK_MAX_IMAGES = 3;'), '服务端要限制张数');
+  assert.ok(api.includes('store.saveFeedbackImage('), '服务端要落盘截图');
+  assert.ok(api.includes("'/admin/feedback/:id/image/:index'"), '缺少管理员看图路由');
+  assert.ok(api.includes('imageCount'), '用户端详情要给截图数量');
+
+  const store = readHarmony('../../code/server/src/store.js');
+  assert.ok(store.includes('saveFeedbackImage(feedbackId, index, buffer, ext)'));
+  assert.ok(store.includes('feedbackImagePath(name)'));
+  assert.ok(store.includes('removeFeedbackImages(removed)'));
+
+  const adminUi = readHarmony('../../code/server/src/admin-ui.js');
+  assert.ok(adminUi.includes('/image/'), '后台要能取截图');
+  assert.ok(adminUi.includes('URL.createObjectURL'), '后台用 blob 展示截图');
+});
+
 test('EXP-VERSION-03 客户端「我的」与反馈详情都展示当前版本', () => {
   const mine = readEts('pages/MinePage.ets');
   assert.ok(mine.includes('AppVersion.NAME'));

@@ -143,6 +143,10 @@ export function createStore({ filePath = null, avatarDir = null } = {}) {
   const resolvedAvatarDir = avatarDir !== null
     ? avatarDir
     : (filePath ? path.join(path.dirname(filePath), 'avatars') : null);
+  // 反馈截图和头像放在数据目录下并列的位置：<data>/feedback/<feedbackId>-<n>.<ext>
+  const resolvedFeedbackDir = resolvedAvatarDir
+    ? path.join(path.dirname(resolvedAvatarDir), 'feedback')
+    : null;
 
   if (filePath) {
     try {
@@ -350,6 +354,55 @@ export function createStore({ filePath = null, avatarDir = null } = {}) {
     },
 
     /* ---------------------------------- 令牌 ---------------------------------- */
+
+    /* -------------------------------- 反馈截图 -------------------------------- */
+
+    saveFeedbackImage(feedbackId, index, buffer, ext) {
+      if (!resolvedFeedbackDir) {
+        throw new Error('feedback dir is not configured');
+      }
+      fs.mkdirSync(resolvedFeedbackDir, { recursive: true });
+      const name = `${feedbackId}-${index}.${ext}`;
+      const target = path.join(resolvedFeedbackDir, name);
+      const tmp = path.join(resolvedFeedbackDir,
+        `${name}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`);
+      fs.writeFileSync(tmp, buffer);
+      try {
+        fs.renameSync(tmp, target);
+      } catch (error) {
+        fs.rmSync(tmp, { force: true });
+        throw error;
+      }
+      return name;
+    },
+
+    feedbackImagePath(name) {
+      if (!resolvedFeedbackDir || typeof name !== 'string') {
+        return null;
+      }
+      if (!/^[0-9a-fA-F-]{36}-\d+\.(jpg|png|webp)$/.test(name)) {
+        return null;
+      }
+      const file = path.join(resolvedFeedbackDir, name);
+      if (!fs.existsSync(file)) {
+        return null;
+      }
+      return file;
+    },
+
+    /** 删除反馈时一并清掉截图文件；文件缺失不算错。 */
+    removeFeedbackImages(item) {
+      if (!resolvedFeedbackDir || !item || !Array.isArray(item.images) || item.images.length === 0) {
+        return;
+      }
+      for (const image of item.images) {
+        try {
+          fs.rmSync(path.join(resolvedFeedbackDir, String(image.name)), { force: true });
+        } catch {
+          // 清理失败不影响删除反馈本身
+        }
+      }
+    },
 
     createToken(userId) {
       const token = randomBytes(32).toString('hex');
@@ -660,7 +713,7 @@ export function createStore({ filePath = null, avatarDir = null } = {}) {
     /* ---------------------------------- 反馈 ---------------------------------- */
 
     createFeedback({ userId, nickname, type, category, content, contact, appVersion,
-      versionCode, platform, deviceModel, osVersion, logText }) {
+      versionCode, platform, deviceModel, osVersion, logText, images = [] }) {
       const now = nowIso();
       const item = {
         id: randomUUID(),
@@ -676,6 +729,7 @@ export function createStore({ filePath = null, avatarDir = null } = {}) {
         deviceModel,
         osVersion,
         logText,
+        images: Array.isArray(images) ? images : [],
         status: 'new',
         reply: '',
         adminNote: '',
@@ -738,6 +792,9 @@ export function createStore({ filePath = null, avatarDir = null } = {}) {
       if (patch.adminNote !== undefined) {
         item.adminNote = patch.adminNote;
       }
+      if (Array.isArray(patch.images)) {
+        item.images = patch.images;
+      }
       item.updatedAt = now;
       return item;
     },
@@ -747,7 +804,9 @@ export function createStore({ filePath = null, avatarDir = null } = {}) {
       if (index < 0) {
         return null;
       }
-      return db.feedback.splice(index, 1)[0];
+      const removed = db.feedback.splice(index, 1)[0];
+      this.removeFeedbackImages(removed);
+      return removed;
     },
 
     feedbackStats() {

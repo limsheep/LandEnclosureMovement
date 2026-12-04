@@ -196,6 +196,14 @@ export struct FeedbackDetailPage {
           .textAlign(TextAlign.Center)
       }
 
+      if (item.imageCount > 0) {
+        Text('已附带 ' + item.imageCount.toString() + ' 张截图，管理员可在后台查看')
+          .fontSize(11)
+          .fontColor($r('app.color.ink_secondary'))
+          .width('100%')
+          .textAlign(TextAlign.Center)
+      }
+
       Text('版本 v' + item.appVersion + ' (' + item.versionCode + ')')
         .fontSize(11)
         .fontColor($r('app.color.ink_secondary'))

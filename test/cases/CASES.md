@@ -150,6 +150,7 @@
 | EXP-REC-08 | 记录筛选刷新 | 切换跑步/骑行/步行、加载更多、结算后结果变化，列表必须重建（分组 ForEach key 含筛选与组内容） | 是（contract/source） |
 | EXP-REC-09 | 删除后不被补回 | 删记录写本机墓碑，云端合并跳过；服务端删除失败也不会复活；换账号清墓碑 | 是（contract/source） |
 | EXP-REC-10 | 记录本地优先与云端缩略图 | 列表先读本机（运动结束立即出现），云端后台补齐；云端记录用服务端 preview 画缩略图 | 是（contract/two-oh） |
+| EXP-REC-11 | 回看轨迹不留断点 | 已结束的记录把暂停/丢星分段连成一条线；运动中仍按分段画（缺口是真的没记录到） | 是（contract/source） |
 | CL-FMT-11~13 | 记录时间/原因短句 | 今天/昨天/月日/跨年；未发放短句；领地待确认 | 是（client-logic/format） |
 
 ## 8. 我的与排行榜
@@ -194,6 +195,7 @@
 | EXP-FEEDBACK-10 | 反馈入口与导航 | 「我的」有“问题与建议”；三个反馈页面都注册 | 是（contract/two-oh） |
 | EXP-FEEDBACK-11 | 反馈页面文案 | 提交/成功/我的反馈/详情/时间线/错误空态完整 | 是 |
 | EXP-FEEDBACK-12 | 联系方式回填 | 成功提交后记住联系方式并持久化，下次打开反馈页自动带出；失败不记 | 是（contract/two-oh） |
+| EXP-FEEDBACK-13 | 反馈截图 | 客户端可选最多 3 张、压到长边 1280 上传；服务端校验类型/大小/张数并落盘；后台用令牌查看；删反馈清文件 | 是（contract/two-oh + server） |
 | EXP-VERSION-01 | 版本接口 | versionName/versionCode/buildNumber/updatedAt/changelog 齐全 | 是（experience/version） |
 | EXP-VERSION-02 | changelog 一致性 | 最新条目与当前版本一致，含日期与说明 | 是 |
 | EXP-VERSION-03 | 客户端版本展示 | 「我的」底部、反馈页、反馈详情都显示版本 | 是（contract/two-oh） |

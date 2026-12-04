@@ -110,7 +110,7 @@ test/*.test.js       规则与接口测试
 | GET / PATCH / DELETE | `/me` | 用户、三层摘要、改昵称、注销 |
 | POST | `/me/nickname` | 改昵称别名（HarmonyOS 没有 PATCH），与 `PATCH /me` 完全一致 |
 | GET | `/version` | 版本号与 changelog（来自 version.json） |
-| POST | `/feedback` | 提交问题/建议，可带应用日志；同一用户每小时最多 30 条 |
+| POST | `/feedback` | 提交问题/建议，可带应用日志与最多 3 张截图（jpeg/png/webp，单张 ≤2 MB）；同一用户每小时最多 30 条 |
 | GET | `/me/feedback` | 本人反馈列表与最新公开答复 |
 | GET | `/me/feedback/{id}` | 本人反馈详情、状态时间线与公开答复 |
 | GET | `/admin/ui` | 单文件反馈管理后台；数据接口需 `x-admin-token` |

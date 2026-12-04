@@ -485,8 +485,11 @@ export class MapBridge {
   /**
    * 本次轨迹，按连续段分别画线，段与段不连；起点绿、终点红。
    * incremental=true 时只对变化的段调用 setPoints，避免每秒整条轨迹删除重建。
+   * bridgeGaps=true 用于「回看已结束的记录」：暂停/丢星造成的分段连成一条线，
+   * 否则一次停车就会在地图上留下一个断点。
    */
-  drawTrack(points: TrackPoint[], sport: Sport, incremental: boolean = false): void {
+  drawTrack(points: TrackPoint[], sport: Sport, incremental: boolean = false,
+    bridgeGaps: boolean = false): void {
     if (this.controller === null) {
       return;
     }
@@ -498,10 +501,11 @@ export class MapBridge {
 
     const grouped: Map<number, mapCommon.LatLng[]> = new Map<number, mapCommon.LatLng[]>();
     for (const point of points) {
-      let latLngs = grouped.get(point.segment);
+      const key: number = bridgeGaps ? 0 : point.segment;
+      let latLngs = grouped.get(key);
       if (latLngs === undefined) {
         latLngs = [];
-        grouped.set(point.segment, latLngs);
+        grouped.set(key, latLngs);
       }
       const gcj = Coord.wgs84ToGcj02(point.lat, point.lng);
       latLngs.push({ latitude: gcj[0], longitude: gcj[1] });

@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { startTestServer, devLogin } from './helpers.js';
 
 test('版本接口返回 version.json 与 changelog', async (t) => {
@@ -117,4 +120,95 @@ test('反馈参数校验与后台未配置', async (t) => {
     body: { type: 'other', content: '这是一条足够长的反馈内容' }
   })).status, 400);
   assert.equal((await env.api.raw('GET', '/admin/stats')).status, 404);
+});
+
+test('反馈截图：上传、管理员查看、校验与删除清理', async (t) => {
+  const adminToken = 'test-admin-token';
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'le-fb-'));
+  const env = await startTestServer({ adminToken, avatarDir: path.join(work, 'avatars') });
+  t.after(async () => {
+    await env.close();
+    fs.rmSync(work, { recursive: true, force: true });
+  });
+  const auth = await devLogin(env.api, '截图反馈');
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8' +
+    'z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+  const created = await env.api.ok('POST', '/feedback', {
+    token: auth.token,
+    body: {
+      type: 'issue',
+      category: 'map',
+      content: '地图白屏，附带一张截图。',
+      images: [{ data: png, mimeType: 'image/png' }]
+    }
+  });
+  assert.equal(created.feedback.imageCount, 1);
+  const id = created.feedback.id;
+
+  // 文件落在数据目录的 feedback/ 下。
+  const dir = path.join(work, 'feedback');
+  assert.ok(fs.existsSync(dir), '缺少 feedback 目录');
+  assert.equal(fs.readdirSync(dir).length, 1);
+
+  // 管理员能看到图片清单；用户端只给数量，不给文件名。
+  const detail = await env.api.ok('GET', `/admin/feedback/${id}`, {
+    headers: { 'x-admin-token': adminToken }
+  });
+  assert.equal(detail.feedback.images.length, 1);
+  assert.match(detail.feedback.images[0].name, /^[0-9a-f-]{36}-0\.png$/);
+  const mine = await env.api.ok('GET', `/me/feedback/${id}`, { token: auth.token });
+  assert.equal(mine.feedback.imageCount, 1);
+  assert.equal(mine.feedback.images, undefined);
+  const list = await env.api.ok('GET', '/admin/feedback', {
+    headers: { 'x-admin-token': adminToken }
+  });
+  assert.equal(list.items[0].images.length, 1);
+
+  // 截图必须带管理员令牌才能取。
+  const anon = await fetch(`${env.api.base}/admin/feedback/${id}/image/0`);
+  assert.equal(anon.status, 401);
+  const image = await fetch(`${env.api.base}/admin/feedback/${id}/image/0`, {
+    headers: { 'x-admin-token': adminToken }
+  });
+  assert.equal(image.status, 200);
+  assert.match(image.headers.get('content-type') ?? '', /image\/png/);
+  const bytes = new Uint8Array(await image.arrayBuffer());
+  assert.ok(bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50, '返回的不是 PNG 字节');
+
+  // 校验：张数、类型、内容与声明是否一致。
+  const tooMany = await env.api.raw('POST', '/feedback', {
+    token: auth.token,
+    body: {
+      type: 'issue', category: 'map', content: '四张截图应该被拒绝。',
+      images: [1, 2, 3, 4].map(() => ({ data: png, mimeType: 'image/png' }))
+    }
+  });
+  assert.equal(tooMany.status, 400);
+  const badType = await env.api.raw('POST', '/feedback', {
+    token: auth.token,
+    body: {
+      type: 'issue', category: 'map', content: 'gif 应该被拒绝。',
+      images: [{ data: png, mimeType: 'image/gif' }]
+    }
+  });
+  assert.equal(badType.status, 400);
+  const badMagic = await env.api.raw('POST', '/feedback', {
+    token: auth.token,
+    body: {
+      type: 'issue', category: 'map', content: '内容不是 PNG 时应拒绝。',
+      images: [{ data: Buffer.from('hello world').toString('base64'), mimeType: 'image/png' }]
+    }
+  });
+  assert.equal(badMagic.status, 400);
+
+  // 删除反馈时截图文件一起清掉。
+  await env.api.ok('DELETE', `/admin/feedback/${id}`, {
+    headers: { 'x-admin-token': adminToken }
+  });
+  const gone = await fetch(`${env.api.base}/admin/feedback/${id}/image/0`, {
+    headers: { 'x-admin-token': adminToken }
+  });
+  assert.equal(gone.status, 404);
+  assert.equal(fs.existsSync(dir) ? fs.readdirSync(dir).length : 0, 0, '截图文件应被删除');
 });

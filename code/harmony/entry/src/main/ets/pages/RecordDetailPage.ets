@@ -104,7 +104,8 @@ export struct RecordDetailPage {
     }
     if (this.points.length > 0) {
       bridge.fitPoints(this.points, 120);
-      bridge.drawTrack(this.points, session.sport);
+      // 回看记录：暂停/丢星造成的分段连成一条线，避免地图上出现断点。
+      bridge.drawTrack(this.points, session.sport, false, true);
     }
     if (this.geometry !== null && session.result === TerritoryResult.Granted) {
       bridge.drawPreview(this.geometry, session.sport, false);

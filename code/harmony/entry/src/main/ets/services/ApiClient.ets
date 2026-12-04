@@ -99,6 +99,12 @@ class FeedbackBody {
   deviceModel: string = '';
   osVersion: string = '';
   logText: string = '';
+  images: FeedbackImageBody[] = [];
+}
+
+export class FeedbackImageBody {
+  data: string = '';
+  mimeType: string = 'image/jpeg';
 }
 
 /** POST /sessions 的请求体。 */
@@ -267,7 +273,7 @@ export class ApiClient {
 
   async submitFeedback(type: string, category: string, content: string, contact: string,
     appVersion: string, versionCode: number, platform: string, deviceModel: string,
-    osVersion: string, logText: string): Promise<FeedbackCreated> {
+    osVersion: string, logText: string, images: FeedbackImageBody[] = []): Promise<FeedbackCreated> {
     try {
       const body = new FeedbackBody();
       body.type = type;
@@ -280,6 +286,7 @@ export class ApiClient {
       body.deviceModel = deviceModel;
       body.osVersion = osVersion;
       body.logText = logText;
+      body.images = images;
       const text = await this.request(http.RequestMethod.POST, '/feedback', JSON.stringify(body));
       const parsed = JSON.parse(text) as FeedbackResponse;
       if (parsed === null || parsed.feedback === undefined) {
