@@ -46,9 +46,11 @@ export const SPORT_CONFIG = {
   walk: {
     sport: 'walk',
     label: '步行',
-    closeThresholdM: 25,
-    minPerimeterM: 300,
-    minAreaM2: 1500,
+    closeThresholdM: 35,
+    // 步行的圈通常很小（绕一个街区约 200–250 m）。低于 300 m 也允许成圈，
+    // 面积下限同步降低，否则「明明走回来了却判未闭合」。
+    minPerimeterM: 150,
+    minAreaM2: 500,
     maxAreaM2: 1000000,
     speedBandMinKmh: 2,
     speedBandMaxKmh: 8,
@@ -58,8 +60,8 @@ export const SPORT_CONFIG = {
 };
 
 for (const cfg of Object.values(SPORT_CONFIG)) {
-  // 成环最短路径 = 最短周长的 80%，且不低于 200 m。
-  cfg.minLoopPathM = Math.max(200, cfg.minPerimeterM * 0.8);
+  // 成环最短路径 = 最短周长的 80%，且不低于 150 m。
+  cfg.minLoopPathM = Math.max(150, cfg.minPerimeterM * 0.8);
 }
 
 /** 共用常量（PRD 7.1 共用常量表）。 */
@@ -84,6 +86,14 @@ export const TRACK_POLICY = Object.freeze({
   SIMPLIFY_TOLERANCE_M: 5,
   /** 简化后单环最大顶点数。 */
   SIMPLIFY_MAX_POINTS: 400,
+  /**
+   * 闭合候选环先按该容差简化，再处理自交。
+   * GPS 抖动会让一条正常的环频繁自交，不先简化会被拆成一堆碎片，
+   * 每个碎片都达不到周长/面积下限，最后被判成「未闭合」。
+   */
+  CLOSURE_SIMPLIFY_M: 6,
+  /** 简化后碎片环的周长下限：只为丢掉针尖状噪声，真实的小圈不能被它拦掉。 */
+  MIN_RING_PERIMETER_M: 40,
   /** 最短运动时长。 */
   MIN_DURATION_S: 60,
   /** 单次最长时间。 */

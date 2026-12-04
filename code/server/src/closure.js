@@ -21,6 +21,7 @@ import {
   ringPerimeterM,
   segmentIntersection,
   simplifyGeometry,
+  simplifyRing,
   unionGeometries,
   emptyMultiPolygon
 } from './geo.js';
@@ -272,7 +273,6 @@ function ringKey(ring) {
  * @returns {{geometry: object, areaM2: number, segments: object[], rings: number[][][]}}
  */
 export function extractClosure(points, sport, deadlineMs = null) {
-  const cfg = sportConfig(sport);
   const segments = buildSegments(points, sport);
   const rings = [];
   const seen = new Set();
@@ -288,7 +288,10 @@ export function extractClosure(points, sport, deadlineMs = null) {
       if (deadlineMs !== null && Date.now() > deadlineMs) {
         throw new ApiError(504, 'SETTLE_TIMEOUT', '结算超时，记录已保留，请重试');
       }
-      const simpleRings = splitSelfIntersectingRing(loop.ring);
+      // 先按 6 m 容差简化，再看自交：GPS 抖动造成的细小自交会被抹平，
+      // 否则一个正常的 250 m 小圈会被拆成七八个碎片，每个都过不了周长/面积门槛。
+      const simplifiedRing = simplifyRing(cleanRing(loop.ring), TRACK_POLICY.CLOSURE_SIMPLIFY_M);
+      const simpleRings = splitSelfIntersectingRing(simplifiedRing);
       for (const simple of simpleRings) {
         const ring = cleanRing(simple);
         if (ring.length < 3 || !isSimpleRing(ring)) {
@@ -296,9 +299,9 @@ export function extractClosure(points, sport, deadlineMs = null) {
         }
         const area = ringAreaM2(ring);
         const perimeter = ringPerimeterM(ring);
-        // 候选环只校验最小周长。面积下限/上限在 7.4 对 G 统一判断：
+        // 碎片只挡针尖噪声；面积下限/上限在 7.4 对 G 统一判断：
         // 否则小圈会变成 open（拿不到 too_small），大圈会变成 open（拿不到 too_big）。
-        if (area <= 0 || perimeter < cfg.minPerimeterM) {
+        if (area <= 0 || perimeter < TRACK_POLICY.MIN_RING_PERIMETER_M) {
           continue;
         }
         const key = ringKey(ring);

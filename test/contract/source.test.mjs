@@ -3,7 +3,7 @@
  *
  * 对应用例：EXP-PRIV-01~03、EXP-A11Y-01~03、EXP-NAV-01~02、
  * EXP-STYLE-01~02、EXP-REL-04、EXP-TRACK-01~04、EXP-OFFLINE-01、
- * EXP-NOTI-07、EXP-MAP-11。
+ * EXP-NOTI-07、EXP-MAP-11、EXP-REC-08、EXP-AUTH-09。
  *
  * 这里检查的是“产品结构不允许被无意改掉”的约束；行为正确性由
  * client-logic / experience 用例保证。
@@ -215,11 +215,15 @@ test('EXP-TRACK-01 轨迹起终点标记：资源存在，终点跟随最新定�
 
   const canvas = readEts('components/MapCanvas.ets');
   assert.ok(canvas.includes("'map/start.png'"));
-  assert.ok(canvas.includes("'map/end.png'"));
+  // 当前位置改成方向标：终点用 heading.png 并按走向旋转。
+  assert.ok(canvas.includes("'map/heading.png'"), '终点要用方向标图标');
+  assert.ok(canvas.includes('setRotation'), '方向标要按方位角旋转');
+  assert.ok(canvas.includes('Geo.bearing('), '方位角取最后一段的方向');
+  assert.ok(fs.existsSync(path.join(rawDir, 'heading.png')), '缺少方向标 heading.png');
   assert.ok(canvas.includes('moveTrackEnd(lat: number, lng: number)'));
   assert.ok(canvas.includes('this.updateTrackMarkers(points);'));
   assert.ok(canvas.includes('this.ensureTrackMarker(true, points[0]);'));
-  assert.ok(canvas.includes('this.ensureTrackMarker(false, points[points.length - 1]);'));
+  assert.ok(canvas.includes('this.ensureTrackMarker(false, last);'));
 
   const workout = readEts('pages/WorkoutPage.ets');
   assert.ok(workout.includes('this.bridge.moveTrackEnd(this.snap.lastLat, this.snap.lastLng);'));
@@ -288,6 +292,81 @@ test('EXP-NOTI-07 点通知：标已读、切层、框住范围；范围失效�
   assert.ok(page.includes("AppStorage.setOrCreate<number>('homeTabIndex', 0);"));
   assert.ok(page.includes('Copy.territoryGone()'));
   assert.ok(page.includes('ApiClient.get().readNotification(item.id)'));
+});
+
+test('EXP-REC-08 记录筛选：分组 ForEach 的 key 必须随筛选与组内容变化', () => {
+  const page = readEts('pages/RecordsPage.ets');
+  for (const label of ["this.filterChip('run', '跑步')", "this.filterChip('ride', '骑行')",
+    "this.filterChip('walk', '步行')"]) {
+    assert.ok(page.includes(label), `筛选条缺少 ${label}`);
+  }
+  // ArkUI 的 ForEach 非首次渲染按 key 复用组件：key 已存在就直接渲染旧组件，
+  // 不再执行 itemGenerator。只拿月份当 key，切层/加载更多/结果变化都不会刷新。
+  assert.ok(page.includes('=> this.groupKey(group)'), '按月分组的 ForEach 必须用 groupKey');
+  assert.ok(!page.includes('=> group.label'), '分组 key 不能只用月份');
+
+  const helper = /private groupKey\(group: RecordGroup\): string \{[\s\S]*?\n  \}/.exec(page);
+  assert.ok(helper !== null, '缺少 groupKey');
+  const body = helper[0];
+  assert.ok(body.includes('this.filter'), 'groupKey 必须包含筛选条件');
+  assert.ok(body.includes('group.count'), 'groupKey 必须包含组内条数（加载更多）');
+  assert.ok(body.includes('item.id') && body.includes('item.result'),
+    'groupKey 必须包含组内记录的 id 与结果（结算后待确认→已圈地要能刷新）');
+});
+
+test('EXP-REC-09 删除记录后不会被云端合并补回来：本机墓碑 + 合并时跳过', () => {
+  const records = readEts('services/RecordsService.ets');
+  // 列表合并云端记录时，必须跳过本机删过的 serverId。
+  assert.ok(records.includes('listDeletedSessionIds'), '列表要读本机删除标记');
+  assert.ok(records.includes('deletedIds.has(summary.id)'), '云端合并要跳过已删除的记录');
+  // 删除时要写墓碑，再尽力删服务端。
+  const del = /async delete\(localId: string\)[\s\S]*?\n  \}/.exec(records);
+  assert.ok(del !== null, '缺少 delete()');
+  assert.ok(del[0].includes('markSessionDeleted'), '删除记录要写墓碑');
+  assert.ok(del[0].indexOf('markSessionDeleted') < del[0].indexOf('deleteSession(session.serverId)'),
+    '先写墓碑，再尽力删服务端');
+  // 从详情页删除是 pop 回来的，记录页不会重新挂载，必须发事件让它刷新。
+  assert.ok(del[0].includes('EventBus.emit(Events.SESSIONS'), '删除后要通知记录页刷新');
+
+  const db = readEts('services/LocalDb.ets');
+  for (const text of [
+    "const TABLE_DELETED: string = 'deleted_session';",
+    'CREATE TABLE IF NOT EXISTS deleted_session',
+    'async markSessionDeleted(serverId: string, userId: string)',
+    'async listDeletedSessionIds(userId: string)',
+    'LocalDb.CREATE_DELETED'
+  ]) {
+    assert.ok(db.includes(text), `LocalDb 缺少：${text}`);
+  }
+  // 换账号/注销时删标记也要跟着清，否则同一台机器换账号会误删别人的记录。
+  assert.ok(db.includes("new relationalStore.RdbPredicates(TABLE_DELETED)"));
+});
+
+test('EXP-AUTH-09 华为登录失败给原因不给码：码进日志，界面只讲原因', () => {
+  const auth = readEts('services/AuthService.ets');
+  assert.ok(auth.includes("'login failed: code='"), '登录失败必须把 Account Kit 错误码写进日志');
+  assert.ok(auth.includes('Copy.loginFailureReason(code)'), '界面文案必须走 Copy.loginFailureReason');
+  assert.ok(!auth.includes('huaweiErrorHint'), '错误码映射应放在 Copy，不要留在服务里');
+  // 界面提示里不能拼错误码（用户看不懂，也不该看到）。
+  assert.ok(!auth.includes('华为账号登录没有完成（'), '提示里不要再拼错误码');
+
+  const copy = readEts('common/Copy.ets');
+  for (const code of ['1001500001', '1001502001', '1001502003', '1001502005', '1001502009',
+    '1001502014']) {
+    assert.ok(copy.includes(code), `Copy 缺少错误码 ${code} 的对应文案`);
+  }
+  assert.ok(copy.includes("'华为账号登录没有完成，请稍后重试'"), '未知错误码也要有通用文案');
+
+  // 网络抖动/超时不应该把已经登录的用户踢回登录页：只有 401 才清 token。
+  assert.ok(auth.includes("code !== 'UNAUTHORIZED'"), 'restoreSession 只在 401 时清登录态');
+  assert.ok(auth.includes("'restoreSession /me failed: '"), 'restoreSession 失败要记录错误码');
+  // 反过来，token 真失效时不能继续用旧快照渲染「我的」（会显示成 0 块）。
+  assert.ok(auth.includes("error.code === 'UNAUTHORIZED'"), 'refreshMe 收到 401 要处理登录态失效');
+  assert.ok(auth.includes('expireSession'), '登录态失效要清 token 并回登录页');
+
+  const page = readEts('pages/LoginPage.ets');
+  assert.ok(page.includes('message = error.message'), '登录页要展示 AppError 的 message');
+  assert.ok(page.includes("error.code === 'LOGIN_CANCEL'"), '取消登录要与失败区分');
 });
 
 test('EXP-REL-05 发布 / 部署脚本内置体验门禁，失败会中止', () => {

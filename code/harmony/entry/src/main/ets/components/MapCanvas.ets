@@ -43,6 +43,8 @@ export class MapBridge {
   private endMarker: map.Marker | null = null;
   private startMarkerPending: boolean = false;
   private endMarkerPending: boolean = false;
+  /** 方向标朝向（度，正北 0，顺时针）。 */
+  private endHeadingDeg: number = 0;
   private pendingEndLatLng: mapCommon.LatLng | null = null;
   private trackMarkerEpoch: number = 0;
   private widthPx: number = 360;
@@ -641,6 +643,7 @@ export class MapBridge {
     const position: mapCommon.LatLng = { latitude: gcj[0], longitude: gcj[1] };
     try {
       this.endMarker.setPosition(position);
+      this.endMarker.setRotation(this.endHeadingDeg);
     } catch (error) {
       Logger.warn(TAG, 'move end marker failed ' + JSON.stringify(error));
     }
@@ -653,7 +656,13 @@ export class MapBridge {
     }
     this.ensureTrackMarker(true, points[0]);
     if (points.length >= 2) {
-      this.ensureTrackMarker(false, points[points.length - 1]);
+      // 当前位置用方向标：朝向取最后一段的方位角，走起来就能看出往哪走。
+      const previous = points[points.length - 2];
+      const last = points[points.length - 1];
+      if (Geo.distance(previous.lat, previous.lng, last.lat, last.lng) >= 2) {
+        this.endHeadingDeg = Geo.bearing(previous.lat, previous.lng, last.lat, last.lng);
+      }
+      this.ensureTrackMarker(false, last);
     } else {
       this.removeEndMarker();
     }
@@ -694,7 +703,8 @@ export class MapBridge {
       return;
     }
     this.endMarkerPending = true;
-    this.addTrackMarker(position, 'map/end.png', false);
+    // 当前位置用方向标（箭头），不是终点图钉。
+    this.addTrackMarker(position, 'map/heading.png', false);
   }
 
   private addTrackMarker(position: mapCommon.LatLng, icon: string, isStart: boolean): void {
@@ -706,7 +716,9 @@ export class MapBridge {
       position: position,
       icon: icon,
       anchorU: 0.5,
-      anchorV: 1.0,
+      // 终点是方向标，锚点取中心；起点仍是底部对齐。
+      anchorV: isStart ? 1.0 : 0.5,
+      rotation: isStart ? 0 : this.endHeadingDeg,
       clickable: false,
       visible: true,
       zIndex: 40
@@ -726,6 +738,11 @@ export class MapBridge {
       } else {
         this.endMarker = marker;
         this.endMarkerPending = false;
+        try {
+          marker.setRotation(this.endHeadingDeg);
+        } catch (error) {
+          Logger.warn(TAG, 'apply end rotation failed');
+        }
         if (this.pendingEndLatLng !== null) {
           try {
             marker.setPosition(this.pendingEndLatLng);

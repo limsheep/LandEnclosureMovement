@@ -41,6 +41,14 @@ export struct FeedbackPage {
   @State submitted: boolean = false;
   @State submittedId: string = '';
 
+  /** 打开页面时回填上次成功提交的联系方式，省得每次重敲。 */
+  aboutToAppear(): void {
+    const saved = AppStorage.get<string>('feedback.contact');
+    if (saved !== undefined && saved.length > 0) {
+      this.contact = saved;
+    }
+  }
+
   private toast(message: string): void {
     try {
       this.getUIContext().getPromptAction().showToast({ message: message, duration: 2000 });
@@ -73,6 +81,8 @@ export struct FeedbackPage {
         this.type, this.category, this.content, this.contact, this.includeLogs);
       this.submittedId = result.id;
       this.submitted = true;
+      // 只记成功提交的那次：失败的内容下次不该自动带出来。
+      AppStorage.setOrCreate<string>('feedback.contact', this.contact.trim());
     } catch (error) {
       let message = '反馈没有提交，请稍后再试';
       if (error instanceof AppError) {

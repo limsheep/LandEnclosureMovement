@@ -40,6 +40,7 @@ export struct RecordsPage {
   aboutToAppear(): void {
     EventBus.on(Events.SESSIONS, this.onSessionsChanged);
     this.load();
+    this.syncCloud();
   }
 
   aboutToDisappear(): void {
@@ -49,6 +50,7 @@ export struct RecordsPage {
   onVisibleChanged(): void {
     if (this.visible) {
       this.load();
+      this.syncCloud();
     }
   }
 
@@ -56,11 +58,12 @@ export struct RecordsPage {
     this.load();
   };
 
+  /** 先用本机记录渲染；运动刚结束时它已经落盘，不用等云端。 */
   private load(): void {
     const run = async (): Promise<void> => {
       try {
         // 多取一些供筛选与按月汇总；界面仍按 20 条分页。
-        const list = await RecordsService.get().list(200);
+        const list = await RecordsService.get().listLocal(200);
         this.sessions = list;
         this.applyFilter();
       } catch (error) {
@@ -68,6 +71,18 @@ export struct RecordsPage {
       }
       this.loaded = true;
       this.refreshing = false;
+    };
+    run();
+  }
+
+  /** 后台补云端记录（换机/重装）；补到新记录时 syncCloud 会发 SESSIONS，页面再读一次本机。 */
+  private syncCloud(): void {
+    const run = async (): Promise<void> => {
+      try {
+        await RecordsService.get().syncCloud(200);
+      } catch (error) {
+        Logger.warn(TAG, 'syncCloud failed ' + JSON.stringify(error));
+      }
     };
     run();
   }
@@ -131,7 +146,29 @@ export struct RecordsPage {
     this.groups = groups;
   }
 
+  /**
+   * 分组键必须带上筛选条件与组内容。
+   *
+   * ArkUI 的 ForEach 在非首次渲染时按 key 复用组件：key 已存在就直接渲染旧组件，
+   * 不会重新执行 itemGenerator。之前只用月份做 key，切换「跑步/骑行/步行」后
+   * 月份没变，整组（组头 + 组内列表）被原样复用，界面看起来“点了没反应”；
+   * 「加载更多」和结算后结果刷新也是同一个原因。这里把筛选条件、组内数字和
+   * 每条记录的 id/结果都编进 key，内容一变 key 就变，组件才会重建。
+   */
+  private groupKey(group: RecordGroup): string {
+    let items = '';
+    for (const item of group.items) {
+      items += item.id + ':' + item.result + ':' + (item.pendingSync ? 'p' : 'd') + ';';
+    }
+    return this.filter + '|' + group.label + '|' + group.count.toString() +
+      '|' + Math.round(group.distanceM).toString() +
+      '|' + Math.round(group.netGainM2).toString() + '|' + items;
+  }
+
   private selectFilter(key: string): void {
+    if (this.filter === key) {
+      return;
+    }
     this.filter = key;
     this.applyFilter();
   }
@@ -141,31 +178,58 @@ export struct RecordsPage {
     this.rebuildGroups();
   }
 
+  /**
+   * 缩略图折线：本机记录用完整点列；云端记录（换机后）没有点列，
+   * 用服务端在列表里下发的 preview，否则缩略图只剩一个点。
+   */
   private thumbPoints(item: LocalSession): number[][] {
     const points = SessionCodec.decodePoints(item.pointsJson);
-    if (points.length < 2) {
+    const lngLat: number[][] = [];
+    if (points.length >= 2) {
+      for (const point of points) {
+        lngLat.push([point.lng, point.lat]);
+      }
+    } else {
+      const preview = this.decodePreview(item.previewJson);
+      for (const pair of preview) {
+        lngLat.push([pair[0], pair[1]]);
+      }
+    }
+    if (lngLat.length < 2) {
       return [];
     }
-    let minLat = points[0].lat;
-    let maxLat = points[0].lat;
-    let minLng = points[0].lng;
-    let maxLng = points[0].lng;
-    for (const point of points) {
-      minLat = Math.min(minLat, point.lat);
-      maxLat = Math.max(maxLat, point.lat);
-      minLng = Math.min(minLng, point.lng);
-      maxLng = Math.max(maxLng, point.lng);
+    let minLat = lngLat[0][1];
+    let maxLat = lngLat[0][1];
+    let minLng = lngLat[0][0];
+    let maxLng = lngLat[0][0];
+    for (const pair of lngLat) {
+      minLat = Math.min(minLat, pair[1]);
+      maxLat = Math.max(maxLat, pair[1]);
+      minLng = Math.min(minLng, pair[0]);
+      maxLng = Math.max(maxLng, pair[0]);
     }
     const spanLat = Math.max(1e-6, maxLat - minLat);
     const spanLng = Math.max(1e-6, maxLng - minLng);
     const scale = 48 / Math.max(spanLat, spanLng);
     const out: number[][] = [];
-    for (const point of points) {
-      const x = 4 + (point.lng - minLng) * scale;
-      const y = 52 - (point.lat - minLat) * scale;
+    for (const pair of lngLat) {
+      const x = 4 + (pair[0] - minLng) * scale;
+      const y = 52 - (pair[1] - minLat) * scale;
       out.push([x, y]);
     }
     return out;
+  }
+
+  private decodePreview(json: string): number[][] {
+    if (json.length === 0) {
+      return [];
+    }
+    try {
+      const list = JSON.parse(json) as number[][];
+      return list === null ? [] : list;
+    } catch (error) {
+      return [];
+    }
   }
 
   private toast(message: string): void {
@@ -404,7 +468,7 @@ export struct RecordsPage {
                   .strokeWidth(1)
                   .margin({ left: 84, right: 16 })
               }, (item: LocalSession) => item.id + ':' + item.result + ':' + (item.pendingSync ? 'p' : 'd'))
-            }, (group: RecordGroup) => group.label)
+            }, (group: RecordGroup) => this.groupKey(group))
 
             if (this.visibleCount < this.filtered.length) {
               Text('加载更多')

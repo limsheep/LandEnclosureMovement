@@ -36,14 +36,26 @@ export class AuthService {
     return AuthService.instance;
   }
 
-  /** 读本机 token，用同一 token 拉 /me；任一步失败都清掉 token 回登录页。 */
+  /**
+   * 读本机 token，用同一 token 拉 /me。
+   *
+   * 只有服务端明确回 401 才清掉 token：网络抖动、请求超时、服务端 5xx
+   * 都可能只是“这会儿连不上”，把 token 清掉等于把用户踢回登录页，
+   * 还要重新走一遍华为账号授权。这类失败保留 token，下次启动自动重试。
+   */
   async restoreSession(): Promise<boolean> {
+    let token = '';
     try {
-      const token = await this.readToken();
-      if (token.length === 0) {
-        return false;
-      }
-      ApiClient.get().setToken(token);
+      token = await this.readToken();
+    } catch (error) {
+      Logger.warn(TAG, 'restoreSession readToken failed: ' + JSON.stringify(error));
+      return false;
+    }
+    if (token.length === 0) {
+      return false;
+    }
+    ApiClient.get().setToken(token);
+    try {
       const me: MeResponse = await ApiClient.get().me();
       this.token = token;
       // 先写 user 再发 AUTH 事件：Index 的 onAuthChanged 用 isLoggedIn() 判断，
@@ -52,7 +64,12 @@ export class AuthService {
       AppStore.get().setToken(token);
       return true;
     } catch (error) {
-      Logger.warn(TAG, 'restoreSession failed: ' + JSON.stringify(error));
+      const code: string = error instanceof AppError ? error.code : 'NETWORK';
+      Logger.warn(TAG, 'restoreSession /me failed: ' + code);
+      if (code !== 'UNAUTHORIZED') {
+        this.token = token;
+        return false;
+      }
       try {
         await this.clearToken();
       } catch (clearError) {
@@ -133,11 +150,28 @@ export class AuthService {
       AppStore.get().applyMe(me);
     } catch (error) {
       if (error instanceof AppError) {
+        if (error.code === 'UNAUTHORIZED' && this.token.length > 0) {
+          // token 真的失效了（服务端换库、过期、被注销）：回登录页，
+          // 不要继续拿旧快照渲染「我的」，那样只会显示成 0 块。
+          await this.expireSession();
+        }
         throw error;
       }
       Logger.warn(TAG, 'refreshMe failed: ' + JSON.stringify(error));
       throw new AppError('NETWORK', '网络不可用');
     }
+  }
+
+  /** 登录态失效：清本机 token 与内存快照，Index 收到 AUTH 事件后回登录页。 */
+  private async expireSession(): Promise<void> {
+    try {
+      await this.clearToken();
+    } catch (error) {
+      Logger.warn(TAG, 'clear token after 401 failed: ' + JSON.stringify(error));
+    }
+    ApiClient.get().setToken('');
+    this.token = '';
+    AppStore.get().reset();
   }
 
   async updateNickname(nickname: string): Promise<void> {
@@ -292,13 +326,20 @@ export class AuthService {
     if (this.isUserCancel(error)) {
       return new AppError('LOGIN_CANCEL', Copy.loginCancelled());
     }
-    Logger.error(TAG, 'login failed: ' + JSON.stringify(error));
-    return new AppError('LOGIN_FAILED', '华为账号登录没有完成，请再试一次');
+    const business = error as BusinessError;
+    const code: number = typeof business.code === 'number' ? business.code : 0;
+    // 错误码只写日志：界面上要给的是“为什么没登上、接下来做什么”，不是一串数字。
+    Logger.error(TAG, 'login failed: code=' + code.toString() +
+      ' message=' + String(business.message));
+    return new AppError('LOGIN_FAILED', Copy.loginFailureReason(code));
   }
 
   private isUserCancel(error: Object): boolean {
     const business = error as BusinessError;
-    if (business.code === AuthService.USER_CANCEL_CODE) {
+    const code: number = typeof business.code === 'number'
+      ? business.code
+      : Number(business.code);
+    if (code === AuthService.USER_CANCEL_CODE) {
       return true;
     }
     const message = String(business.message);

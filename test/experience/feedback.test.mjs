@@ -129,10 +129,11 @@ test('EXP-FEEDBACK-03 反馈校验：类型、分类、内容长度、联系方�
   assert.equal(detail.feedback.content, '前后有空格但内容合法');
 });
 
-test('EXP-FEEDBACK-04 反馈限流：每小时第 6 条返回 FEEDBACK_RATE_LIMIT', async (t) => {
+test('EXP-FEEDBACK-04 反馈限流：每小时第 31 条返回 FEEDBACK_RATE_LIMIT', async (t) => {
   const { api } = await withServer(t);
   const user = await login(api, '反馈限流');
-  for (let index = 0; index < 5; index++) {
+  const limit = 30;
+  for (let index = 0; index < limit; index++) {
     await api.ok('POST', '/feedback', {
       token: user.token,
       body: issueBody({ content: `第 ${index + 1} 条反馈，内容足够长。` })
@@ -140,11 +141,11 @@ test('EXP-FEEDBACK-04 反馈限流：每小时第 6 条返回 FEEDBACK_RATE_LIMI
   }
   const blocked = await api.raw('POST', '/feedback', {
     token: user.token,
-    body: issueBody({ content: '第 6 条反馈，应该被限流。' })
+    body: issueBody({ content: `第 ${limit + 1} 条反馈，应该被限流。` })
   });
   assert.equal(blocked.status, 429);
   assert.equal(blocked.body.error.code, 'FEEDBACK_RATE_LIMIT');
-  assert.equal(blocked.body.error.message, '反馈太频繁，请稍后再试');
+  assert.match(blocked.body.error.message, /这一小时已经发了 30 条反馈/);
 });
 
 test('EXP-FEEDBACK-05 我的反馈：按时间倒序，用户之间完全隔离', async (t) => {

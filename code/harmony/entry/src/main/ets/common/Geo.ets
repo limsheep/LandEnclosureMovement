@@ -35,6 +35,18 @@ export class Geo {
     return Geo.distance(a.lat, a.lng, b.lat, b.lng);
   }
 
+  /** 从 A 指向 B 的方位角（度，正北 0，顺时针 0–360）。方向标旋转用。 */
+  static bearing(aLat: number, aLng: number, bLat: number, bLng: number): number {
+    const lat1 = aLat * Geo.DEG_TO_RAD;
+    const lat2 = bLat * Geo.DEG_TO_RAD;
+    const dLng = (bLng - aLng) * Geo.DEG_TO_RAD;
+    const y = Math.sin(dLng) * Math.cos(lat2);
+    const x = Math.cos(lat1) * Math.sin(lat2) -
+      Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+    const deg = Math.atan2(y, x) / Geo.DEG_TO_RAD;
+    return (deg + 360) % 360;
+  }
+
   /** 折线长度。 */
   static polylineLength(points: TrackPoint[]): number {
     let total = 0;

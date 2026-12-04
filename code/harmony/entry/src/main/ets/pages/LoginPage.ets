@@ -21,7 +21,8 @@ export struct LoginPage {
 
   private toast(message: string): void {
     try {
-      this.getUIContext().getPromptAction().showToast({ message: message, duration: 2000 });
+      // 登录失败给的是整句原因，2 秒读不完，给 3 秒。
+      this.getUIContext().getPromptAction().showToast({ message: message, duration: 3000 });
     } catch (error) {
       Logger.warn(TAG, 'toast failed');
     }

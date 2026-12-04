@@ -128,6 +128,26 @@ test('EXP-FEEDBACK-11 反馈提交/我的反馈/详情：版本、设备、日�
   assert.ok(detail.includes("Text('状态更新为「' + FeedbackLabels.status(event.status) + '」')"));
 });
 
+test('EXP-FEEDBACK-12 联系方式记住上一次成功提交的值，下次自动回填', () => {
+  const page = readEts('pages/FeedbackPage.ets');
+  // 打开页面时从持久化里回填。
+  assert.ok(page.includes("AppStorage.get<string>('feedback.contact')"), '反馈页要读回上次的联系方式');
+  assert.ok(page.includes('this.contact = saved;'), '读到后要写进输入框状态');
+  // 成功提交后记下来（失败的不记）。
+  const submitBlock = /private async submit\(\)[\s\S]*?\n  \}/.exec(page);
+  assert.ok(submitBlock !== null, '缺少 submit()');
+  assert.ok(submitBlock[0].includes("AppStorage.setOrCreate<string>('feedback.contact'"),
+    '提交成功后要保存联系方式');
+  assert.ok(submitBlock[0].indexOf('this.submitted = true;') <
+    submitBlock[0].indexOf("AppStorage.setOrCreate<string>('feedback.contact'"),
+    '保存要发生在提交成功之后');
+
+  // 持久化必须在主框架启动时声明，否则重启就丢。
+  const index = readEts('pages/Index.ets');
+  assert.ok(index.includes("PersistentStorage.persistProp<string>('feedback.contact', '');"),
+    'Index 要持久化 feedback.contact');
+});
+
 test('EXP-AVATAR-06 头像入口：2 MB 限制、上传更新与失败提示', () => {
   const mine = readEts('pages/MinePage.ets');
   assert.ok(mine.includes('private pickAvatar(): void'));
@@ -156,6 +176,32 @@ test('EXP-REC-07 记录云端合并：分页拉取、按 serverId 去重、按�
   const client = readEts('services/ApiClient.ets');
   assert.ok(client.includes('async listSessions(limit: number, before: string = \'\')'));
   assert.ok(client.includes("path += '&before=' + encodeURIComponent(before);"));
+});
+
+test('EXP-REC-10 记录本地优先 + 云端缩略图预览', () => {
+  const page = readEts('pages/RecordsPage.ets');
+  // 结束运动后本机已经落盘，先读本机再后台补云端。
+  assert.ok(page.includes('RecordsService.get().listLocal(200)'), '列表要先读本机');
+  assert.ok(page.includes('RecordsService.get().syncCloud(200)'), '云端补齐要放后台');
+
+  const service = readEts('services/RecordsService.ets');
+  assert.ok(service.includes('async listLocal(limit: number)'), '缺少 listLocal');
+  assert.ok(service.includes('async syncCloud(limit: number)'), '缺少 syncCloud');
+  assert.ok(service.includes('summary.preview'), '云端记录要带轨迹预览');
+
+  // 列表缩略图：没有点列时用 preview。
+  assert.ok(page.includes('decodePreview(item.previewJson)'), '缩略图要用云端预览兜底');
+
+  const local = readEts('services/LocalDb.ets');
+  assert.ok(local.includes('preview_json'), '本机要存 preview_json');
+  assert.ok(local.includes("ALTER TABLE local_session ADD COLUMN preview_json TEXT"),
+    '老库要能补列');
+
+  // 服务端列表下发 preview。
+  const api = readHarmony('../../code/server/src/api.js');
+  assert.ok(api.includes('preview: sessionPreview(session.points)'), '服务端 /sessions 要下发 preview');
+  const store = readHarmony('../../code/server/src/store.js');
+  assert.ok(store.includes('export function sessionPreview'), '缺少 sessionPreview');
 });
 
 test('EXP-VERSION-03 客户端「我的」与反馈详情都展示当前版本', () => {

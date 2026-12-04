@@ -108,6 +108,21 @@ Profile 的 `app-identifier` 为准（本机 2026-12-02 04:04 重新签名后为
 在 AGC 开通 Map Kit 时选的应用必须是这个 ID 对应的应用，否则地图仍会报
 `checkMapPermission:false` / `The app does not have map permission`。
 
+**每台机器重新自动签名都会换一套证书**（本机 2026-12-04 22:19 自动签名后，
+材料在 `~/.ohos/config/default_harmony_bl8BEW….{p12,cer,p7b}`）：
+
+| 项 | 值 |
+| --- | --- |
+| 证书 SHA-256 | `DF21A3C09F7954579305F85C64F80CAD86F79853EE3A887C1DEC95D218DF3A37` |
+| 公钥指纹 SHA-256 | `3A969BAEAA835F8EAB36E8B97F69089815599D3EDF5A81AF0F6113D1AE5AB504` |
+| profile app-identifier | `6917623325908891395` |
+
+换证书后**必须**在 AGC「常规 > 应用 > SHA256 证书/公钥指纹」添加公钥指纹，
+否则华为账号登录会在授权阶段被拒，报 `1001500001`（指纹校验失败）、
+`1001502001` 或 `1001502003`——而地图、请求等其他功能都正常，很容易误判成
+登录代码的 bug。签名材料本身不入库（见 `.gitignore`），只有
+`build-profile.json5` 里的引用会跟着提交。
+
 `module.json5` 当前用该 App ID 作为 `client_id`；如果 AGC 里 Client ID 与 APP ID
 不同，以 AGC 的 Client ID 为准。
 

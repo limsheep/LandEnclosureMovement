@@ -202,7 +202,7 @@ interface LeaderboardResponse {
 
 > **版号与反馈**：`version.json` 是唯一版本源，`scripts/version.mjs bump` 同步到
 > HarmonyOS `app.json5`、客户端 `Version.ets`、服务端 `version.json` 和 CHANGELOG。
-> 反馈内容 5–2000 字，日志最多 64 KB；同一用户每小时最多 5 条。反馈日志来自
+> 反馈内容 5–2000 字，日志最多 64 KB；同一用户每小时最多 30 条。反馈日志来自
 > 客户端进程内环形缓冲（最近 400 行），提交时脱敏 token/secret/授权码。
 > 管理员可在后台写 **公开答复**（`reply`）并改状态；每次状态/答复变化写入
 > `history`，用户通过 `/me/feedback`、`/me/feedback/{id}` 查看进展与答复。

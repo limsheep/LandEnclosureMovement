@@ -4,6 +4,7 @@ import { AppStore } from './AppStore';
 import { ApiClient } from './ApiClient';
 import { SessionSummary } from '../common/Types';
 import { SettlementService } from './SettlementService';
+import { EventBus, Events } from '../utils/EventBus';
 import { AppError, Logger } from '../utils/Logger';
 
 const TAG: string = 'RecordsService';
@@ -24,41 +25,24 @@ export class RecordsService {
     return RecordsService.instance;
   }
 
-  /** 记录列表只展示已结束的运动，按开始时间倒序。 */
-  async list(limit: number): Promise<LocalSession[]> {
+  /**
+   * 只读本机记录：先渲染，不等云端。
+   * 运动结束后的记录在 Tracker.finish 里已经落盘，这里应该立刻能看到。
+   */
+  async listLocal(limit: number): Promise<LocalSession[]> {
     try {
       const user = AppStore.get().user;
       if (user === null) {
         throw new AppError('UNAUTHORIZED', '请先登录');
       }
+      const deletedIds = await this.deletedIds(user.id);
       const sessions = await LocalDb.get().listSessions(user.id, limit);
       const finished: LocalSession[] = [];
       for (const session of sessions) {
-        if (session.status === 'finished') {
+        if (session.status === 'finished' && !deletedIds.has(session.serverId)) {
           finished.push(session);
         }
       }
-
-      // 云端优先补齐换机/重装后缺失的记录；网络失败不影响本地列表。
-      try {
-        const page = await ApiClient.get().listSessions(limit);
-        for (const summary of page.sessions) {
-          if (summary.status !== 'finished') {
-            continue;
-          }
-          const existing = finished.find((item: LocalSession) => item.serverId === summary.id);
-          if (existing !== undefined) {
-            this.applySummary(existing, summary);
-            continue;
-          }
-          const cloud = this.fromCloud(summary, user.id);
-          await LocalDb.get().saveSession(cloud);
-          finished.push(cloud);
-        }
-      } catch (error) {
-        Logger.warn(TAG, 'cloud sessions unavailable: ' + JSON.stringify(error));
-      }
-
       finished.sort((a: LocalSession, b: LocalSession): number => b.startedAtMs - a.startedAtMs);
       return finished.slice(0, limit);
     } catch (error) {
@@ -67,6 +51,56 @@ export class RecordsService {
       }
       throw new AppError('DB', '读取运动记录失败');
     }
+  }
+
+  /**
+   * 拉云端记录补齐本机（换机 / 重装）。不阻塞列表渲染：
+   * 页面先用 listLocal 出内容，这个方法在后台跑，补到新记录时发事件让页面重读本机。
+   */
+  async syncCloud(limit: number): Promise<number> {
+    const user = AppStore.get().user;
+    if (user === null) {
+      return 0;
+    }
+    const deletedIds = await this.deletedIds(user.id);
+    const local = await this.listLocal(limit);
+    let imported = 0;
+    try {
+      const page = await ApiClient.get().listSessions(limit);
+      for (const summary of page.sessions) {
+        if (summary.status !== 'finished' || deletedIds.has(summary.id)) {
+          continue;
+        }
+        const existing = local.find((item: LocalSession) => item.serverId === summary.id);
+        if (existing !== undefined) {
+          this.applySummary(existing, summary);
+          await LocalDb.get().saveSession(existing);
+          continue;
+        }
+        const cloud = this.fromCloud(summary, user.id);
+        await LocalDb.get().saveSession(cloud);
+        imported++;
+      }
+    } catch (error) {
+      Logger.warn(TAG, 'cloud sessions unavailable: ' + JSON.stringify(error));
+    }
+    if (imported > 0) {
+      EventBus.emit(Events.SESSIONS, 'cloud');
+    }
+    return imported;
+  }
+
+  private async deletedIds(userId: string): Promise<Set<string>> {
+    // 本机删过的云端记录：不能再从 /sessions 补回来。
+    const ids: Set<string> = new Set<string>();
+    try {
+      for (const serverId of await LocalDb.get().listDeletedSessionIds(userId)) {
+        ids.add(serverId);
+      }
+    } catch (error) {
+      Logger.warn(TAG, 'listDeletedSessionIds failed ' + JSON.stringify(error));
+    }
+    return ids;
   }
 
   private applySummary(session: LocalSession, summary: SessionSummary): void {
@@ -84,6 +118,9 @@ export class RecordsService {
     session.gainedFromOthersM2 = summary.gainedFromOthersM2;
     session.grantedAreaM2 = summary.grantedAreaM2;
     session.reason = summary.reason ?? '';
+    if (summary.preview !== undefined && summary.preview.length > 0) {
+      session.previewJson = JSON.stringify(summary.preview);
+    }
     session.pendingSync = false;
     session.finishPending = false;
     session.updatedAtMs = Date.now();
@@ -140,6 +177,9 @@ export class RecordsService {
   /**
    * 删除记录。本机先删；有 serverId 时通知服务端删记录，失败只记日志，
    * 不阻塞本机删除，也不撤销任何已经生效的领地。
+   *
+   * 「本机删了、云端还在」会被下一次列表刷新补回来，所以删完立刻写一条
+   * 墓碑（deleted_session），云端合并时跳过它；服务端删除是尽力而为。
    */
   async delete(localId: string): Promise<void> {
     try {
@@ -149,11 +189,18 @@ export class RecordsService {
       }
       await LocalDb.get().deleteSession(localId);
       if (session.serverId.length > 0) {
+        try {
+          await LocalDb.get().markSessionDeleted(session.serverId, session.userId);
+        } catch (markError) {
+          Logger.warn(TAG, 'mark deleted failed: ' + JSON.stringify(markError));
+        }
         // 服务端删记录只是尽力而为：不等待、不撤销领地，失败只记日志。
         ApiClient.get().deleteSession(session.serverId).catch((error: Error) => {
           Logger.warn(TAG, 'server record delete failed: ' + JSON.stringify(error));
         });
       }
+      // 通知列表刷新：从详情页删除后是 pop 回来的，记录页不会自己重新加载。
+      EventBus.emit(Events.SESSIONS, localId);
     } catch (error) {
       if (error instanceof AppError) {
         throw error;

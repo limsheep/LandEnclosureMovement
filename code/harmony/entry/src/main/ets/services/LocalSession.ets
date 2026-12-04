@@ -22,6 +22,11 @@ export class LocalSession {
   reason: string = '';
   pendingSync: boolean = true;
   pointsJson: string = '[]';
+  /**
+   * 云端记录带回来的轨迹预览（[[lng,lat]…]）。
+   * 换机后本机没有点列，列表缩略图靠它；本机记录为空。
+   */
+  previewJson: string = '[]';
   /** 已成功上传到服务端的连续点数。 */
   uploadedSeq: number = 0;
   finishPending: boolean = true;

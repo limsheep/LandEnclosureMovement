@@ -44,6 +44,8 @@ struct Index {
     PersistentStorage.persistProp<boolean>('settings.notifyRetake', true);
     PersistentStorage.persistProp<boolean>('settings.notifySeason', true);
     PersistentStorage.persistProp<boolean>('settings.notifyBounty', true);
+    // 反馈页的联系方式：成功提交后记住，下次自动回填。
+    PersistentStorage.persistProp<string>('feedback.contact', '');
     Nav.bind(this.stack);
     this.loggedIn = AppStore.get().isLoggedIn();
     EventBus.on(Events.AUTH, this.onAuthChanged);

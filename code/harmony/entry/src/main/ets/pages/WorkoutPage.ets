@@ -369,6 +369,11 @@ export struct WorkoutPage {
     if (this.snap.closeButSmall) {
       return '圈还小';
     }
+    if (this.snap.needCloserM <= 0) {
+      // 还没有可收口的更早轨迹点（路还没走够一圈），没有“还差多少米”可讲。
+      // 之前这里会显示「0 m」，看起来像已经贴上了。
+      return '—';
+    }
     return Math.ceil(this.snap.needCloserM) + ' m';
   }
 

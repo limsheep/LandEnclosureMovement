@@ -1,7 +1,7 @@
 /**
  * 体验逻辑 · 文案（Copy）
  *
- * 对应用例：CL-COPY-01 ~ CL-COPY-20。
+ * 对应用例：CL-COPY-01 ~ CL-COPY-21。
  * 文案必须与 prd/UX.md 第 8 节一致；这里执行真实 Copy.ets，不复制一份字符串。
  */
 
@@ -63,7 +63,15 @@ function exportedCopyLines() {
     Copy.territoriesTruncated(),
     Copy.networkError(),
     Copy.deleteAccountHint(),
-    Copy.territoryGone()
+    Copy.territoryGone(),
+    Copy.layerLost(39908.71),
+    Copy.loginFailureReason(1001500001),
+    Copy.loginFailureReason(1001502001),
+    Copy.loginFailureReason(1001502003),
+    Copy.loginFailureReason(1001502005),
+    Copy.loginFailureReason(1001502009),
+    Copy.loginFailureReason(1001502014),
+    Copy.loginFailureReason(0)
   ];
 }
 
@@ -87,7 +95,7 @@ test('CL-COPY-03 开始确认：闭合阈值按层替换', () => {
   );
   assert.equal(
     Copy.startCondition(Sport.Walk),
-    '回到路径上已经走过的位置，距离小于 25 米，这一圈才能收下。'
+    '回到路径上已经走过的位置，距离小于 35 米，这一圈才能收下。'
   );
   assert.equal(
     Copy.startTerritoryLine(Sport.Run),
@@ -269,4 +277,28 @@ test('CL-COPY-20 所有面向用户的文案不使用感叹号', () => {
     assert.ok(!line.includes('!'), `文案含半角感叹号：${line}`);
     assert.ok(!line.includes('！'), `文案含全角感叹号：${line}`);
   }
+});
+
+test('CL-COPY-21 华为登录失败给原因、不给错误码', () => {  const cases = [
+    [1001500001, '当前安装包的签名和华为账号平台登记的不一致，需要重新打包后再试'],
+    [1001502001, '手机还没登录华为账号，先在系统设置里登录华为账号再试'],
+    [1001502003, '应用的账号配置对不上，暂时不能使用华为账号登录'],
+    [1001502005, '连不上华为账号服务，检查一下手机网络后再试'],
+    [1001502009, '华为账号服务暂时不稳定，过一会儿再试'],
+    [1001502014, '这台设备不支持这种华为账号登录方式'],
+    [0, '华为账号登录没有完成，请稍后重试'],
+    [999999, '华为账号登录没有完成，请稍后重试']
+  ];
+  for (const [code, text] of cases) {
+    assert.equal(Copy.loginFailureReason(code), text);
+    // 用户看到的是原因，不是一串数字；错误码只进日志。
+    assert.ok(!/\d{3,}/.test(text), `原因里不要出现错误码：${text}`);
+  }
+});
+
+test('CL-COPY-22 圈到过但当前没有领地：说「已失去」，不说「去绕一圈」', () => {
+  assert.equal(Copy.layerLost(1077586.73), '已失去 1.08 km²');
+  assert.equal(Copy.layerLost(39908.71), '已失去 0.04 km²');
+  // 「去绕一圈」是“从没圈成过”的说法，圈过又没了不能这么写。
+  assert.ok(!Copy.layerLost(1077586.73).includes('去绕一圈'));
 });

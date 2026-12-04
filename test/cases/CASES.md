@@ -29,6 +29,7 @@
 | EXP-AUTH-06 | 注销账号 | 领地变无主、记录/账本/通知/榜单清除；旧 token 失效；他人领地不受影响 | 是 |
 | EXP-AUTH-07 | 新用户读取 /me | 三个运动层键都在，统计字段类型正确，city 为 null | 是 |
 | EXP-AUTH-08 | 生产模式关闭开发登录 | POST /auth/dev 返回 404 NOT_FOUND | 是 |
+| EXP-AUTH-09 | 华为登录失败提示 | 不吞 Account Kit 错误码：签名证书未登记 / client_id 不匹配 / 网络异常（1001502005）都给出可执行建议，未知码也带码；网络失败不清登录态，401 才失效 | 是（contract/source） |
 | MAN-01 | 真机华为账号登录成功 | 进入地图，昵称/短号正确 | 人工 |
 | MAN-02 | 取消华为账号登录 | 留在登录页，提示“需要华为账号才能把领地记到你名下” | 人工 |
 
@@ -146,6 +147,9 @@
 | EXP-REC-05 | 读/删他人记录 | 403 FORBIDDEN，原记录仍在 | 是 |
 | EXP-REC-06 | 云端记录分页 | limit / before / hasMore / nextBefore 翻页不重复；非法 before/limit 400 | 是（experience/records-cloud） |
 | EXP-REC-07 | 记录云端合并 | 分页拉取、按 serverId 去重、按开始时间倒序，换机后补齐 | 是（contract/two-oh） |
+| EXP-REC-08 | 记录筛选刷新 | 切换跑步/骑行/步行、加载更多、结算后结果变化，列表必须重建（分组 ForEach key 含筛选与组内容） | 是（contract/source） |
+| EXP-REC-09 | 删除后不被补回 | 删记录写本机墓碑，云端合并跳过；服务端删除失败也不会复活；换账号清墓碑 | 是（contract/source） |
+| EXP-REC-10 | 记录本地优先与云端缩略图 | 列表先读本机（运动结束立即出现），云端后台补齐；云端记录用服务端 preview 画缩略图 | 是（contract/two-oh） |
 | CL-FMT-11~13 | 记录时间/原因短句 | 今天/昨天/月日/跨年；未发放短句；领地待确认 | 是（client-logic/format） |
 
 ## 8. 我的与排行榜
@@ -181,7 +185,7 @@
 | EXP-FEEDBACK-01 | 提交问题 | 保存类型/分类/内容/联系方式/版本/设备/日志；我的反馈可见，hasLogs=true | 是（experience/feedback） |
 | EXP-FEEDBACK-02 | 提交建议 | 类型/分类正确；不附日志时 hasLogs=false | 是 |
 | EXP-FEEDBACK-03 | 反馈校验 | 类型/分类/内容 5–2000/联系方式 200/日志 64KB/未登录均有明确错误 | 是 |
-| EXP-FEEDBACK-04 | 反馈限流 | 每小时 5 条，第 6 条 429 FEEDBACK_RATE_LIMIT | 是 |
+| EXP-FEEDBACK-04 | 反馈限流 | 每小时 30 条，第 31 条 429 FEEDBACK_RATE_LIMIT（提示里带出上限） | 是 |
 | EXP-FEEDBACK-05 | 我的反馈 | 按时间倒序；用户之间隔离；他人详情 404 | 是 |
 | EXP-FEEDBACK-06 | 反馈后台 | 令牌鉴权、统计、状态/类型/关键词筛选；列表不下发大段日志 | 是 |
 | EXP-FEEDBACK-07 | 后台处理 | 状态与答复写入时间线；用户可见答复；adminNote 不外泄；非法更新 400 | 是 |
@@ -189,6 +193,7 @@
 | EXP-FEEDBACK-09 | 删除反馈 | 用户列表与详情同步消失 | 是 |
 | EXP-FEEDBACK-10 | 反馈入口与导航 | 「我的」有“问题与建议”；三个反馈页面都注册 | 是（contract/two-oh） |
 | EXP-FEEDBACK-11 | 反馈页面文案 | 提交/成功/我的反馈/详情/时间线/错误空态完整 | 是 |
+| EXP-FEEDBACK-12 | 联系方式回填 | 成功提交后记住联系方式并持久化，下次打开反馈页自动带出；失败不记 | 是（contract/two-oh） |
 | EXP-VERSION-01 | 版本接口 | versionName/versionCode/buildNumber/updatedAt/changelog 齐全 | 是（experience/version） |
 | EXP-VERSION-02 | changelog 一致性 | 最新条目与当前版本一致，含日期与说明 | 是 |
 | EXP-VERSION-03 | 客户端版本展示 | 「我的」底部、反馈页、反馈详情都显示版本 | 是（contract/two-oh） |
@@ -253,6 +258,8 @@
 | CL-COPY-08~10 | 结算标题/辅助/补充句 | 覆盖全部结果枚举 | 是 |
 | CL-COPY-11~19 | 记录、放弃、删除、空态、榜单、通知、权限、注销 | 与 UX 逐字一致 | 是 |
 | CL-COPY-20 | 语气 | 所有文案无感叹号 | 是 |
+| CL-COPY-21 | 华为登录失败原因 | 按错误码给用户可读原因（未登录账号 / 网络 / 签名 / 配置），不外露错误码，未知码给通用文案 | 是 |
+| CL-COPY-22 | 当前无领地的说明 | 圈到过但已失去时写「已失去 X」，不写「去绕一圈」 | 是 |
 | CL-CLOSE-01~04 | 收口提示 | 直线不提示；阈值内可收口；3 倍阈值内提示还差 n 米；远处不提示 | 是（client-logic/closure） |
 | CL-CLOSE-05~07 | 误闭合保护 | 路径不足/面积不足/自交不误判；三层阈值不同 | 是 |
 | CL-CLOSE-08~10 | 分段与恢复 | 暂停分段不跨段闭合；8 字不候选；load 后仍可检测 | 是 |

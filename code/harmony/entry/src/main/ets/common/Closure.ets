@@ -161,7 +161,8 @@ export class ClosureDetector {
     candidate.eligible = candidate.perimeterM >= this.config.minPerimeterM &&
       candidate.areaM2 >= this.config.minAreaM2 &&
       candidate.areaM2 <= this.config.maxAreaM2 &&
-      Geo.isSimpleRing(Geo.simplifyRing(ring, 2, 120));
+      // 和服务端一致：先按 6 m 简化再判自交，否则 GPS 抖动会让正常的小圈判成自交。
+      Geo.isSimpleRing(Geo.simplifyRing(ring, 6, 120));
 
     hint.withinThreshold = true;
     hint.needCloserM = 0;

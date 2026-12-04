@@ -27,7 +27,7 @@ import {
   listTerritoriesPg, pgReadEnabled, sessionDetailPg, unreadNotificationCountPg
 } from './pg-read.js';
 import { emblemById } from './emblems.js';
-import { publicUser, sessionSummary } from './store.js';
+import { publicUser, sessionPreview, sessionSummary } from './store.js';
 import { bboxOfGeometry, simplifyGeometry } from './geo.js';
 
 function asyncHandler(fn) {
@@ -116,7 +116,16 @@ const AVATAR_EXT = Object.freeze({
 const FEEDBACK_TYPES = ['issue', 'suggestion'];
 const FEEDBACK_CATEGORIES = ['login', 'location', 'map', 'settlement', 'record',
   'performance', 'account', 'other'];
-const FEEDBACK_RATE_LIMIT_PER_HOUR = 5;
+/**
+ * 反馈限流：同一用户每小时最多 30 条。
+ * 早期是 5 条，测试阶段反馈一多就撞墙；留个足够宽松的上限只为挡脚本刷屏。
+ * 需要临时放宽时用环境变量 FEEDBACK_RATE_LIMIT（正整数），不用改代码重新发版。
+ */
+function positiveIntEnv(name, fallback) {
+  const raw = Number(process.env[name]);
+  return Number.isInteger(raw) && raw > 0 ? raw : fallback;
+}
+const FEEDBACK_RATE_LIMIT_PER_HOUR = positiveIntEnv('FEEDBACK_RATE_LIMIT', 30);
 
 function avatarMagicMatches(buffer, ext) {
   if (ext === 'jpg') {
@@ -497,7 +506,8 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
 
     const since = Date.now() - 60 * 60 * 1000;
     if (store.feedbackCountSince(req.user.id, since) >= FEEDBACK_RATE_LIMIT_PER_HOUR) {
-      throw new ApiError(429, 'FEEDBACK_RATE_LIMIT', '反馈太频繁，请稍后再试');
+      throw new ApiError(429, 'FEEDBACK_RATE_LIMIT',
+        '这一小时已经发了 ' + FEEDBACK_RATE_LIMIT_PER_HOUR + ' 条反馈，歇一会儿再发');
     }
 
     const feedback = store.createFeedback({
@@ -603,7 +613,11 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
     // 多取一条判断是否还有下一页；客户端用 nextBefore 继续翻。
     const page = store.listSessionsForUser(req.user.id, limit + 1, before);
     const hasMore = page.length > limit;
-    const sessions = page.slice(0, limit).map((session) => sessionSummary(session));
+    const sessions = page.slice(0, limit).map((session) => ({
+      ...sessionSummary(session),
+      // 轨迹预览：换机后本机没有点列，列表缩略图靠它。
+      preview: sessionPreview(session.points)
+    }));
     res.json({
       sessions,
       hasMore,

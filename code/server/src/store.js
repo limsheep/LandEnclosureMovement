@@ -104,6 +104,26 @@ export function round(value, digits = 2) {
   return Math.round(value * scale) / scale;
 }
 
+/**
+ * 列表用的轨迹预览：最多 28 个点，够画 56×56 的缩略图。
+ * 换机后本机没有点列，列表靠它画轨迹剪影。
+ */
+export function sessionPreview(points, maxPoints = 28) {
+  if (!Array.isArray(points) || points.length === 0) {
+    return [];
+  }
+  const pick = (point) => [round(point.lng, 6), round(point.lat, 6)];
+  if (points.length <= maxPoints) {
+    return points.map(pick);
+  }
+  const step = (points.length - 1) / (maxPoints - 1);
+  const out = [];
+  for (let i = 0; i < maxPoints; i++) {
+    out.push(pick(points[Math.round(i * step)]));
+  }
+  return out;
+}
+
 function removeAvatarFiles(dir, userId) {
   if (!dir) {
     return;

@@ -1,0 +1,23 @@
+# DevEco Studio / hvigor
+.hvigor/
+.cxx/
+.idea/
+build/
+*.iml
+local.properties
+oh_modules/
+*.har
+*.hap
+*.hsp
+*.app
+
+# 签名材料属于本机私有环境数据，禁止入库
+# 本机签名材料在 ~/.ohos/config/（由 DevEco「自动签名」生成），仓库里只留 build-profile.json5 的引用。
+.ohos/
+*.p12
+*.p7b
+*.cer
+*.csr
+*.keystore
+*.jks
+signature/

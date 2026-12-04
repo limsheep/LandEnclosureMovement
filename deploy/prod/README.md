@@ -129,6 +129,24 @@ powershell -ExecutionPolicy Bypass -File deploy\prod\set-admin-token.ps1
 
 后台支持按状态/类型/关键词筛选，查看内容、版本、设备、应用日志，修改状态/内部备注，删除测试反馈。
 
+### 反馈限流
+
+同一用户每小时最多 30 条（默认值，早期是 5 条）。需要临时放宽**不用重新发版**，
+加一个 systemd drop-in 再重启即可，值必须是正整数：
+
+```bash
+cat > /etc/systemd/system/land-enclosure.service.d/feedback-rate.conf <<'EOF'
+[Service]
+Environment=FEEDBACK_RATE_LIMIT=60
+EOF
+systemctl daemon-reload
+systemctl restart land-enclosure
+journalctl -u land-enclosure -n 5 --no-pager | grep -E '反馈后台|Started'
+```
+
+触发限流时接口返回 `429 FEEDBACK_RATE_LIMIT`，提示里会带出当前上限；
+客户端把这条 message 直接显示给用户。
+
 ## 版本
 
 - 版本源：仓库根 `version.json`；

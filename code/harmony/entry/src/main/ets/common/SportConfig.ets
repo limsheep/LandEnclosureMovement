@@ -38,9 +38,11 @@ export function sportConfig(sport: Sport): SportConfig {
     cfg.overSpeedKmh = 70;
     cfg.usePace = false;
   } else if (sport === Sport.Walk) {
-    cfg.closeThresholdM = 25;
-    cfg.minPerimeterM = 300;
-    cfg.minAreaM2 = 1500;
+    // 步行的圈通常很小（绕一个街区 200–250 m）。和服务端 config.js 保持一致：
+    // 放宽到 150 m / 500 m²，否则「走回来了」也会被判成未闭合。
+    cfg.closeThresholdM = 35;
+    cfg.minPerimeterM = 150;
+    cfg.minAreaM2 = 500;
     cfg.maxAreaM2 = 1000000;
     cfg.speedBandMinKmh = 2;
     cfg.speedBandMaxKmh = 8;
@@ -56,7 +58,7 @@ export function sportConfig(sport: Sport): SportConfig {
     cfg.overSpeedKmh = 35;
     cfg.usePace = true;
   }
-  cfg.minLoopPathM = Math.max(200, cfg.minPerimeterM * 0.8);
+  cfg.minLoopPathM = Math.max(150, cfg.minPerimeterM * 0.8);
   return cfg;
 }
 

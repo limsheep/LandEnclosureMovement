@@ -5,7 +5,7 @@ import { cityForGeometry } from './city.js';
 import { geometryCentroid } from './geo.js';
 import { cityForUserSport } from './leaderboard.js';
 import { buildPassportFromData } from './passport.js';
-import { publicUser, round, sessionSummary } from './store.js';
+import { publicUser, round, sessionPreview, sessionSummary } from './store.js';
 
 let pool = null;
 
@@ -123,7 +123,10 @@ export async function listSessionsPg(userId, limit, before = null) {
   );
   const rows = result.rows;
   const hasMore = rows.length > limit;
-  const sessions = rows.slice(0, limit).map((row) => sessionSummary(sessionFromRow(row)));
+  const sessions = rows.slice(0, limit).map((row) => {
+    const session = sessionFromRow(row);
+    return { ...sessionSummary(session), preview: sessionPreview(session.points) };
+  });
   return {
     sessions,
     hasMore,

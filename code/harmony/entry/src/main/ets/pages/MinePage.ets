@@ -3,6 +3,7 @@ import { util } from '@kit.ArkTS';
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { Format } from '../common/Format';
+import { Copy } from '../common/Copy';
 import { AppVersion } from '../common/Version';
 import { Palette } from '../common/Theme';
 import { LayerSet, layerOf, emptyLayerSet, Sport, User } from '../common/Types';
@@ -132,10 +133,15 @@ export struct MinePage {
 
   private layerSub(sport: Sport): string {
     const layer = layerOf(this.layers, sport);
-    if (layer.areaM2 <= 0 || layer.territoryCount <= 0) {
-      return '去绕一圈';
+    if (layer.territoryCount > 0 && layer.areaM2 > 0) {
+      return layer.territoryCount + ' 块';
     }
-    return layer.territoryCount + ' 块';
+    if (layer.lostTotalM2 > 0) {
+      // 圈到过、但现在一块都没有（被整块圈走或自己放弃了）：别写「去绕一圈」，
+      // 那会让用户以为从来没圈成过。
+      return Copy.layerLost(layer.lostTotalM2);
+    }
+    return '去绕一圈';
   }
 
   private currentSport(): Sport {

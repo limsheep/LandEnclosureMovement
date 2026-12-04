@@ -112,6 +112,14 @@ export class Copy {
     return '放弃后，这块' + Format.sportName(sport) + '领地变为无主，不会退给之前的主人。';
   }
 
+  /**
+   * 当前一块领地都没有、但历史上圈到过时的说明。
+   * 「去绕一圈」会让用户以为从来没圈成过，这里要区分「没圈过」和「圈过又没了」。
+   */
+  static layerLost(areaM2: number): string {
+    return '已失去 ' + Format.area(areaM2);
+  }
+
   static deleteRecord(): string {
     return '删除后这条轨迹不再出现。已经计入地图的领地保持不变。';
   }
@@ -158,6 +166,29 @@ export class Copy {
 
   static loginCancelled(): string {
     return '需要华为账号才能把领地记到你名下';
+  }
+
+  /**
+   * 华为账号登录没有完成时给用户看的原因（不出现错误码；错误码只进日志）。
+   * 对应 Account Kit 的常见错误码；未知码也给一句能读懂的话。
+   */
+  static loginFailureReason(code: number): string {
+    switch (code) {
+      case 1001500001:
+        return '当前安装包的签名和华为账号平台登记的不一致，需要重新打包后再试';
+      case 1001502001:
+        return '手机还没登录华为账号，先在系统设置里登录华为账号再试';
+      case 1001502003:
+        return '应用的账号配置对不上，暂时不能使用华为账号登录';
+      case 1001502005:
+        return '连不上华为账号服务，检查一下手机网络后再试';
+      case 1001502009:
+        return '华为账号服务暂时不稳定，过一会儿再试';
+      case 1001502014:
+        return '这台设备不支持这种华为账号登录方式';
+      default:
+        return '华为账号登录没有完成，请稍后重试';
+    }
   }
 
   static locationDenied(): string {

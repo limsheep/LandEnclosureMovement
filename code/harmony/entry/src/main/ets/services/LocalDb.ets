@@ -8,6 +8,7 @@ const TAG: string = 'LocalDb';
 
 const TABLE_SESSION: string = 'local_session';
 const TABLE_TERRITORY: string = 'territory_cache';
+const TABLE_DELETED: string = 'deleted_session';
 
 /**
  * 本机 RDB。一行一次运动，点列以 JSON 文本保存。
@@ -21,10 +22,18 @@ export class LocalDb {
       'started_at INTEGER, ended_at INTEGER, status TEXT, distance REAL, duration INTEGER, ' +
       'moving_duration INTEGER, result TEXT, net_gain REAL, gained_others REAL, granted_area REAL, ' +
       'layer_total REAL, whole_count INTEGER, reason TEXT, pending_sync INTEGER, points_json TEXT, ' +
+      'preview_json TEXT, ' +
       'uploaded_seq INTEGER, finish_pending INTEGER, geometry_json TEXT, updated_at INTEGER)';
   private static readonly CREATE_TERRITORY: string =
     'CREATE TABLE IF NOT EXISTS territory_cache (' +
       'sport TEXT PRIMARY KEY, payload TEXT, updated_at INTEGER)';
+  /**
+   * 本机删除过的云端记录（墓碑）。记录列表会从 /sessions 补回本机没有的云端记录，
+   * 没有墓碑时，刚删掉的那条会被下一次刷新原样补回来。
+   */
+  private static readonly CREATE_DELETED: string =
+    'CREATE TABLE IF NOT EXISTS deleted_session (' +
+      'server_id TEXT PRIMARY KEY, user_id TEXT, deleted_at INTEGER)';
 
   private static instance: LocalDb | null = null;
 
@@ -54,6 +63,13 @@ export class LocalDb {
       this.store = store;
       await store.executeSql(LocalDb.CREATE_SESSION);
       await store.executeSql(LocalDb.CREATE_TERRITORY);
+      await store.executeSql(LocalDb.CREATE_DELETED);
+      // 老库没有 preview_json：补一列（已存在时报错，忽略）。
+      try {
+        await store.executeSql('ALTER TABLE local_session ADD COLUMN preview_json TEXT');
+      } catch (error) {
+        Logger.info(TAG, 'preview_json already present');
+      }
       Logger.info(TAG, 'local db ready');
     } catch (error) {
       this.initCalled = false;
@@ -154,6 +170,63 @@ export class LocalDb {
     }
   }
 
+  /**
+   * 记下「这条云端记录已经在本地删掉了」。
+   * serverId 为空（还没上传过的本机记录）不用记，删掉就没了。
+   */
+  async markSessionDeleted(serverId: string, userId: string): Promise<void> {
+    if (serverId.length === 0) {
+      return;
+    }
+    try {
+      const store = this.requireStore();
+      const row: relationalStore.ValuesBucket = {
+        'server_id': serverId,
+        'user_id': userId,
+        'deleted_at': Date.now()
+      };
+      await store.insert(TABLE_DELETED, row, relationalStore.ConflictResolution.ON_CONFLICT_REPLACE);
+    } catch (error) {
+      throw this.dbError('记录删除标记失败', error);
+    }
+  }
+
+  /** 该账号在本机删过的云端记录 id，云端合并时要跳过。 */
+  async listDeletedSessionIds(userId: string): Promise<string[]> {
+    try {
+      const store = this.requireStore();
+      const predicates = new relationalStore.RdbPredicates(TABLE_DELETED);
+      predicates.equalTo('user_id', userId);
+      const resultSet = await store.query(predicates);
+      const list: string[] = [];
+      try {
+        while (resultSet.goToNextRow()) {
+          const value = this.readString(resultSet, 'server_id');
+          if (value.length > 0) {
+            list.push(value);
+          }
+        }
+      } finally {
+        resultSet.close();
+      }
+      return list;
+    } catch (error) {
+      throw this.dbError('读取记录删除标记失败', error);
+    }
+  }
+
+  /** 该账号的删除标记（退出登录 / 注销时一起清）。 */
+  async clearDeletedSessionIds(userId: string): Promise<void> {
+    try {
+      const store = this.requireStore();
+      const predicates = new relationalStore.RdbPredicates(TABLE_DELETED);
+      predicates.equalTo('user_id', userId);
+      await store.delete(predicates);
+    } catch (error) {
+      throw this.dbError('清理记录删除标记失败', error);
+    }
+  }
+
   async saveTerritoryCache(sport: Sport, payload: string): Promise<void> {
     try {
       const store = this.requireStore();
@@ -200,13 +273,16 @@ export class LocalDb {
     }
   }
 
-  /** 注销 / 换账号：只清该账号的本机运动记录，不动公共领地缓存。 */
+  /** 注销 / 换账号：只清该账号的本机运动记录与删除标记，不动公共领地缓存。 */
   async wipeUser(userId: string): Promise<void> {
     try {
       const store = this.requireStore();
       const predicates = new relationalStore.RdbPredicates(TABLE_SESSION);
       predicates.equalTo('user_id', userId);
       await store.delete(predicates);
+      const deleted = new relationalStore.RdbPredicates(TABLE_DELETED);
+      deleted.equalTo('user_id', userId);
+      await store.delete(deleted);
     } catch (error) {
       throw this.dbError('清理本机账号数据失败', error);
     }
@@ -240,6 +316,7 @@ export class LocalDb {
       'reason': session.reason,
       'pending_sync': session.pendingSync ? 1 : 0,
       'points_json': session.pointsJson,
+      'preview_json': session.previewJson,
       'uploaded_seq': session.uploadedSeq,
       'finish_pending': session.finishPending ? 1 : 0,
       'geometry_json': session.geometryJson,
@@ -269,6 +346,7 @@ export class LocalDb {
     session.reason = this.readString(resultSet, 'reason');
     session.pendingSync = this.readLong(resultSet, 'pending_sync') !== 0;
     session.pointsJson = this.readString(resultSet, 'points_json');
+    session.previewJson = this.readString(resultSet, 'preview_json');
     session.uploadedSeq = this.readLong(resultSet, 'uploaded_seq');
     session.finishPending = this.readLong(resultSet, 'finish_pending') !== 0;
     session.geometryJson = this.readString(resultSet, 'geometry_json');

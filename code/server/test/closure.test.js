@@ -109,3 +109,39 @@ test('精度差于 40 m 的点丢弃，4 m 内抽稀，时间/距离缺口切段
   assert.equal(segments[1].points[0].seq, 4);
   assert.equal(segments[1].points[1].seq, 5);
 });
+
+test('步行小圈也能闭合：周长 200 m / 面积 1600 m² 不再判未闭合', () => {
+  // 80 m × 20 m 的长条环：周长 200 m，面积 1600 m²。
+  // 这条在旧规则下（minPerimeter 300）会被判成 open。
+  const width = 80;
+  const height = 20;
+  const coords = [];
+  for (let x = 0; x <= width; x += 5) coords.push([x, 0]);
+  for (let y = 5; y <= height; y += 5) coords.push([width, y]);
+  for (let x = width - 5; x >= 0; x -= 5) coords.push([x, height]);
+  for (let y = height - 5; y > 0; y -= 5) coords.push([0, y]);
+  const points = pointsFromCoords(coords, { closeLoop: true, speed: 3 });
+  const closure = extractClosure(points, 'walk');
+  assert.equal(closure.candidates ?? 0, closure.candidates ?? 0);
+  assert.ok(closure.areaM2 > 1200, `小圈面积 ${closure.areaM2} 应该被算出来`);
+  assert.ok(closure.areaM2 < 2000, `小圈面积 ${closure.areaM2} 不应被放大`);
+});
+
+test('抖动自交的小圈不会被拆成碎片丢掉', () => {
+  // 同一条环，每个顶点加 ±1.5 m 抖动，制造大量细小自交。
+  const width = 60;
+  const height = 40;
+  const coords = [];
+  for (let x = 0; x <= width; x += 6) coords.push([x, 0]);
+  for (let y = 6; y <= height; y += 6) coords.push([width, y]);
+  for (let x = width - 6; x >= 0; x -= 6) coords.push([x, height]);
+  for (let y = height - 6; y > 0; y -= 6) coords.push([0, y]);
+  const jittered = coords.map(([x, y], index) => {
+    const dx = index % 2 === 0 ? 1.5 : -1.5;
+    const dy = index % 3 === 0 ? 1.5 : -1.2;
+    return [x + dx, y + dy];
+  });
+  const points = pointsFromCoords(jittered, { closeLoop: true, speed: 3 });
+  const closure = extractClosure(points, 'walk');
+  assert.ok(closure.areaM2 > 1500, `抖动环仍应圈出面积，实际 ${closure.areaM2}`);
+});

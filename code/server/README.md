@@ -61,6 +61,7 @@ curl -s -X POST http://127.0.0.1:8787/v1/auth/dev \
 | `HUAWEI_JWKS_URI` | `https://oauth-login.cloud.huawei.com/oauth2/v3/certs` | 华为 ID Token 公钥 |
 | `HUAWEI_TOKEN_ENDPOINT` | `https://oauth-login.cloud.huawei.com/oauth2/v3/token` | 用 code 换 token 的地址 |
 | `HUAWEI_REDIRECT_URI` | 空 | 仅当华为 token 接口要求 redirect_uri 时设置 |
+| `FEEDBACK_RATE_LIMIT` | `30` | 同一用户每小时最多几条反馈；测试期可临时调大 |
 | `HUAWEI_TIMEOUT_MS` | `8000` | 访问华为接口的超时 |
 | `ADMIN_TOKEN` | 空 | 反馈管理后台令牌；空则后台 API 关闭 |
 | `ADMIN_TOKEN_FILE` | 空 | 从 600 权限文件读取后台令牌，适合 systemd；`ADMIN_TOKEN` 优先 |
@@ -109,7 +110,7 @@ test/*.test.js       规则与接口测试
 | GET / PATCH / DELETE | `/me` | 用户、三层摘要、改昵称、注销 |
 | POST | `/me/nickname` | 改昵称别名（HarmonyOS 没有 PATCH），与 `PATCH /me` 完全一致 |
 | GET | `/version` | 版本号与 changelog（来自 version.json） |
-| POST | `/feedback` | 提交问题/建议，可带应用日志；同一用户每小时最多 5 条 |
+| POST | `/feedback` | 提交问题/建议，可带应用日志；同一用户每小时最多 30 条 |
 | GET | `/me/feedback` | 本人反馈列表与最新公开答复 |
 | GET | `/me/feedback/{id}` | 本人反馈详情、状态时间线与公开答复 |
 | GET | `/admin/ui` | 单文件反馈管理后台；数据接口需 `x-admin-token` |
