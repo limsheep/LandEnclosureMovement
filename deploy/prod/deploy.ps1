@@ -89,18 +89,45 @@ if (-not $SkipTests) {
 }
 
 # ---- SSH options: key first, otherwise a throwaway askpass helper ----
+# Paths must stay ASCII: Windows OpenSSH fails to spawn an askpass helper living
+# under a profile directory with non-ASCII characters (CreateProcessW error 2).
+$sshTmp = $env:PUBLIC
+if ([string]::IsNullOrWhiteSpace($sshTmp)) { $sshTmp = $env:TEMP }
 $sshOpts = @(
     '-o', 'StrictHostKeyChecking=accept-new',
-    '-o', "UserKnownHostsFile=$env:TEMP\land-enclosure-known_hosts",
+    '-o', "UserKnownHostsFile=$sshTmp\le-known_hosts",
     '-o', 'ConnectTimeout=20',
     '-o', 'LogLevel=ERROR'
 )
 if ($SshKey) {
     $sshOpts += @('-i', $SshKey, '-o', 'PreferredAuthentications=publickey')
 } elseif ($SshPassword) {
-    $askpass = Join-Path $env:TEMP 'le-askpass.cmd'
-    [IO.File]::WriteAllText($askpass, "@echo off`r`necho $SshPassword`r`n", [Text.Encoding]::ASCII)
-    $env:SSH_ASKPASS = $askpass
+    # Windows OpenSSH refuses to spawn a .cmd as SSH_ASKPASS (posix_spawnp: No such
+    # file), so compile a tiny console helper that echoes the password from the
+    # environment. The password never touches the disk.
+    $askpassExe = Join-Path $sshTmp 'le-askpass.exe'
+    $askpassSource = 'using System; public class AskPass { ' +
+        'public static int Main(string[] a) { ' +
+        'Console.Out.Write(Environment.GetEnvironmentVariable("LE_ASKPASS_SECRET") ?? ""); ' +
+        'return 0; } }'
+    $askpassReady = $false
+    try {
+        if (Test-Path -LiteralPath $askpassExe) { Remove-Item -LiteralPath $askpassExe -Force }
+        Add-Type -TypeDefinition $askpassSource -OutputAssembly $askpassExe `
+            -OutputType ConsoleApplication -ErrorAction Stop
+        $askpassReady = Test-Path -LiteralPath $askpassExe
+    } catch {
+        $askpassReady = $false
+    }
+    if ($askpassReady) {
+        $env:LE_ASKPASS_SECRET = $SshPassword
+        $env:SSH_ASKPASS = $askpassExe
+    } else {
+        # Fallback for older OpenSSH builds that still accept a batch file.
+        $askpass = Join-Path $env:TEMP 'le-askpass.cmd'
+        [IO.File]::WriteAllText($askpass, "@echo off`r`necho $SshPassword`r`n", [Text.Encoding]::ASCII)
+        $env:SSH_ASKPASS = $askpass
+    }
     $env:SSH_ASKPASS_REQUIRE = 'force'
     $env:DISPLAY = 'localhost:0'
     $sshOpts += @('-o', 'PreferredAuthentications=password', '-o', 'PubkeyAuthentication=no', '-o', 'NumberOfPasswordPrompts=1')
@@ -126,7 +153,13 @@ Write-Host "  $tarPath ($size KB) <- $($items -join ', ')"
 # ---- 2. upload ----
 Write-Host '=== 2/5 upload ===' -ForegroundColor Cyan
 $provScript = Join-Path $prodDir 'provision.sh'
-$envFile = Join-Path $env:TEMP 'land-enclosure.env'
+# Upload with LF endings: a CRLF shell script dies on the server at
+# `set -euo pipefail` ("invalid option name") because core.autocrlf rewrites it
+# in the Windows working tree.
+$provUpload = Join-Path $sshTmp 'le-provision.sh'
+$provText = [IO.File]::ReadAllText($provScript).Replace("`r`n", "`n")
+[IO.File]::WriteAllText($provUpload, $provText, (New-Object Text.UTF8Encoding $false))
+$envFile = Join-Path $sshTmp 'land-enclosure.env'
 $envLines = @()
 if ($LimPassword) {
     $escaped = $LimPassword -replace "'", "'\''"
@@ -134,8 +167,10 @@ if ($LimPassword) {
 }
 [IO.File]::WriteAllText($envFile, ($envLines -join "`n") + "`n", (New-Object Text.UTF8Encoding $false))
 
-& scp -q @sshOpts $tarPath $provScript $envFile "${User}@${HostName}:/tmp/"
+& scp -q @sshOpts $tarPath $envFile "${User}@${HostName}:/tmp/"
 Assert-LastExit 'scp'
+& scp -q @sshOpts $provUpload "${User}@${HostName}:/tmp/provision.sh"
+Assert-LastExit 'scp provision'
 
 # ---- 3. provision ----
 Write-Host '=== 3/5 provision ===' -ForegroundColor Cyan
