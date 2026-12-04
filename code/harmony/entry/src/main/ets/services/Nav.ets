@@ -8,6 +8,7 @@ export class NavParams {
   sport: Sport = Sport.Run;
   sportProvided: boolean = false;
   bbox: number[] | null = null;
+  feedbackId: string = '';
 }
 
 /** 页面名常量与导航入口。 */
@@ -22,6 +23,16 @@ export class Nav {
   static readonly PRIVACY: string = 'PrivacyPage';
   static readonly DELETE_ACCOUNT: string = 'DeleteAccountPage';
   static readonly FEEDBACK: string = 'FeedbackPage';
+  static readonly FEEDBACK_HISTORY: string = 'FeedbackHistoryPage';
+  static readonly FEEDBACK_DETAIL: string = 'FeedbackDetailPage';
+  static readonly SETTINGS: string = 'SettingsPage';
+  static readonly CHRONICLE: string = 'ChroniclePage';
+  static readonly BATTLE_REPORT: string = 'BattleReportPage';
+  static readonly PASSPORT: string = 'PassportPage';
+  static readonly SEASON: string = 'SeasonPage';
+  static readonly OPPONENTS: string = 'OpponentsPage';
+  static readonly CHANGES: string = 'ChangesPage';
+  static readonly LOST: string = 'LostPage';
 
   static params: NavParams = new NavParams();
   private static stack: NavPathStack | null = null;

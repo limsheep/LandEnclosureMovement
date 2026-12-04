@@ -64,10 +64,36 @@ test('反馈提交、管理员列表/详情/状态与备注、鉴权', async (t)
 
   const updated = await env.api.ok('PATCH', `/admin/feedback/${id}`, {
     headers: { 'x-admin-token': adminToken },
-    body: { status: 'resolved', adminNote: '已复现，转定位刷新修复' }
+    body: {
+      status: 'resolved',
+      reply: '已定位为定位缓存未刷新，1.1.4 会修复，感谢反馈。',
+      adminNote: '已复现，转定位刷新修复'
+    }
   });
   assert.equal(updated.feedback.status, 'resolved');
   assert.equal(updated.feedback.adminNote, '已复现，转定位刷新修复');
+  assert.match(updated.feedback.reply, /1\.1\.4/);
+  assert.ok(updated.feedback.history.length >= 3);
+
+  const mine = await env.api.ok('GET', '/me/feedback', { token: auth.token });
+  assert.equal(mine.items.length, 1);
+  assert.equal(mine.items[0].status, 'resolved');
+  assert.match(mine.items[0].reply, /1\.1\.4/);
+  assert.equal(mine.items[0].hasLogs, true);
+
+  const mineDetail = await env.api.ok('GET', `/me/feedback/${id}`, { token: auth.token });
+  assert.match(mineDetail.feedback.reply, /1\.1\.4/);
+  assert.equal(mineDetail.feedback.adminNote, undefined);
+  assert.equal(mineDetail.feedback.logText, undefined);
+  assert.ok(mineDetail.feedback.history.length >= 3);
+
+  const other = await devLogin(env.api, '另一个用户');
+  assert.equal((await env.api.raw('GET', `/me/feedback/${id}`, {
+    token: other.token
+  })).status, 404);
+  assert.equal((await env.api.raw('GET', '/me/feedback', {
+    token: other.token
+  })).body.items.length, 0);
 
   assert.equal((await env.api.raw('DELETE', `/admin/feedback/${id}`, {
     headers: { 'x-admin-token': adminToken }

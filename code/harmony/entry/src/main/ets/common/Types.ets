@@ -77,8 +77,25 @@ export class Geometry {
   coordinates: number[][][][] = [];
 }
 
+export class TerritoryLineageEvent {
+  at: string = '';
+  type: string = '';
+  from: string = '';
+  to: string = '';
+  territoryId: string = '';
+  lineageId: string = '';
+  userId: string = '';
+  areaM2: number = 0;
+}
+
 export class Territory {
   id: string = '';
+  lineageId: string = '';
+  name: string = '';
+  emblem: string = '';
+  renamedAt: string | null = null;
+  revision: number = 1;
+  lineageEvents: TerritoryLineageEvent[] = [];
   sport: Sport = Sport.Run;
   owner: User = new User();
   areaM2: number = 0;

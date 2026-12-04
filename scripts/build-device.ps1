@@ -14,6 +14,8 @@
 param(
     [Parameter(Mandatory = $true)]
     [string]$Note,
+    [ValidateSet('patch', 'minor', 'major')]
+    [string]$VersionKind = 'patch',
     [string]$DevEcoHome = 'C:\Program Files\Huawei\DevEco Studio',
     [string]$TempName = 'le-device-build',
     [switch]$SkipBump
@@ -24,7 +26,7 @@ $repo = Split-Path -Path $PSScriptRoot -Parent
 $project = Join-Path $repo 'code\harmony'
 
 if (-not $SkipBump) {
-    & node (Join-Path $repo 'scripts\version.mjs') bump --note $Note
+    & node (Join-Path $repo 'scripts\version.mjs') bump "--$VersionKind" --note $Note
     if ($LASTEXITCODE -ne 0) { throw 'version bump failed' }
 }
 

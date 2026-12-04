@@ -1,0 +1,19 @@
+{
+  "version": "v2.0",
+  "status": "已评审",
+  "archivedAt": "2026-12-03T16:13:49.523Z",
+  "source": "working-tree",
+  "sourceCommit": "ebfd69c",
+  "dirty": true,
+  "note": "2.0 制图局定稿；2026-12-04 冻结，3.0 商业方案开始起草",
+  "files": {
+    "PRD.md": {
+      "sha256": "fe888c4d8df99b6c19fc0c54daa602177c008cfcd239bb6285de324e251ffaec",
+      "bytes": 62741
+    },
+    "UX.md": {
+      "sha256": "2561e52aaa06b71fb28c1b408c67565aaf6118e58f4f11f2b103726aa2c36076",
+      "bytes": 76664
+    }
+  }
+}

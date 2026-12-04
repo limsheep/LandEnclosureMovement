@@ -27,6 +27,9 @@ export class Haptics {
   }
 
   private static buzz(durationMs: number): void {
+    if (AppStorage.get<boolean>('settings.haptics') === false) {
+      return;
+    }
     try {
       vibrator.startVibration({
         type: 'time',

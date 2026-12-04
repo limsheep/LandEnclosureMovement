@@ -28,6 +28,7 @@ import {
   sportConfig
 } from './config.js';
 import { checkSpeed } from './speed.js';
+import { seasonSettlementPoints, seasonWindow } from './season.js';
 import { computeTrackStats, extractClosure } from './closure.js';
 import { appendPointBatch } from './points.js';
 import { ApiError } from './errors.js';
@@ -46,23 +47,33 @@ function territoryArea(territory) {
  * 计算结算计划：不修改 store。返回所有需要删除/更新的旧领地、新领地、
  * 账本和通知。95% 整块划转与 100 m² 碎片规则在这里落实。
  */
-export function planSettlement({ store, user, session, geometry, areaM2, nowIso }) {
+export function planSettlement({ store, user, session, geometry, areaM2, nowIso,
+  deadlineMs = null }) {
   const sport = session.sport;
   const cfg = sportConfig(sport);
   const before = store.layerArea(user.id, sport);
 
   const victimChanges = [];
+  const changes = [];
   const ledger = [];
   const notifications = [];
   const transferredGeometries = [];
+  const wholeTransferred = [];
   let gainedFromOthersM2 = 0;
   let transferredWholeCount = 0;
+
+  const ensureWithinDeadline = () => {
+    if (deadlineMs !== null && Date.now() > deadlineMs) {
+      throw new ApiError(504, 'SETTLE_TIMEOUT', '结算超时，记录已保留，请重试');
+    }
+  };
 
   const newBox = bboxOfGeometry(geometry);
   const otherTerritories = store.territoriesForSport(sport)
     .filter((territory) => territory.userId !== user.id);
 
   for (const territory of otherTerritories) {
+    ensureWithinDeadline();
     const oldBox = bboxOfGeometry(territory.geometry);
     // 先用包围盒排除远离的领地，避免对每块都做昂贵的多边形求交。
     if (!bboxIntersects(oldBox, newBox)) {
@@ -80,7 +91,14 @@ export function planSettlement({ store, user, session, geometry, areaM2, nowIso 
       gainedFromOthersM2 += oldArea;
       transferredWholeCount += 1;
       transferredGeometries.push(territory.geometry);
-      victimChanges.push({ id: territory.id, action: 'delete' });
+      // D9：整块划转先不删除；等选出存续领地后，再决定是改主还是并入。
+      wholeTransferred.push(territory);
+      changes.push({
+        userId: territory.userId,
+        type: 'lost',
+        areaM2: oldArea,
+        bbox: oldBox
+      });
       ledger.push({
         userId: territory.userId,
         sport,
@@ -104,17 +122,29 @@ export function planSettlement({ store, user, session, geometry, areaM2, nowIso 
     // 部分失去：T − G，剩余组件逐个检查 100 m² 碎片下限。
     const remainder = differenceGeometries(territory.geometry, geometry);
     const components = splitPolygonComponents(remainder);
-    const keptComponents = components.filter(
+    let keptComponents = components.filter(
       (component) => geometryAreaM2(component) >= TRACK_POLICY.FRAGMENT_MIN_M2
     );
-    const keptGeometry = keptComponents.length === 0
+    let keptGeometry = keptComponents.length === 0
       ? emptyMultiPolygon()
       : cleanMultiPolygon({
         type: 'MultiPolygon',
         coordinates: keptComponents.flatMap((component) => component.coordinates)
       });
-    const keptArea = geometryAreaM2(keptGeometry);
-    const lostArea = Math.max(0, oldArea - keptArea);
+    let keptArea = geometryAreaM2(keptGeometry);
+    let lostArea = Math.max(0, oldArea - keptArea);
+    // D8 守门：原主失去面积不得超过实际相交面积 +1%。若数值/差集误差
+    // 造成多丢，保留差集的全部剩余组件（含 <1 m² 的组件），不允许静默清空。
+    const maxAllowedLost = overlapArea * 1.01 + 1;
+    if (lostArea > maxAllowedLost && components.length > 0) {
+      keptComponents = components;
+      keptGeometry = cleanMultiPolygon({
+        type: 'MultiPolygon',
+        coordinates: keptComponents.flatMap((component) => component.coordinates)
+      });
+      keptArea = geometryAreaM2(keptGeometry);
+      lostArea = Math.max(0, oldArea - keptArea);
+    }
     gainedFromOthersM2 += overlapArea;
 
     if (keptArea <= EPS) {
@@ -137,12 +167,20 @@ export function planSettlement({ store, user, session, geometry, areaM2, nowIso 
         bbox: oldBox
       });
     } else {
+      changes.push({
+        userId: territory.userId,
+        type: 'lost',
+        areaM2: lostArea,
+        bbox: oldBox
+      });
       victimChanges.push({
         id: territory.id,
         action: 'update',
         geometry: keptGeometry,
         areaM2: keptArea,
-        updatedAt: nowIso
+        updatedAt: nowIso,
+        // D9：部分失去不换 territoryId，revision 递增，供客户端乐观更新。
+        revision: (territory.revision ?? 1) + 1
       });
       ledger.push({
         userId: territory.userId,
@@ -168,6 +206,7 @@ export function planSettlement({ store, user, session, geometry, areaM2, nowIso 
   const ownTerritories = store.territoriesForUser(user.id, sport);
   const ownIncluded = [];
   for (const territory of ownTerritories) {
+    ensureWithinDeadline();
     if (intersectionAreaM2(territory.geometry, geometry) > EPS) {
       ownIncluded.push(territory);
       continue;
@@ -244,18 +283,73 @@ export function planSettlement({ store, user, session, geometry, areaM2, nowIso 
     });
   }
 
+  // D9：在“自己的领地 + 整块划转来的领地”中，选与 G 相交面积最大的存续。
+  // 存续领地保留 id / lineageId / name / acquiredAt，revision+1；其余并入并写进编年史。
+  const participants = ownIncluded.concat(wholeTransferred);
+  let survivor = null;
+  let bestIntersection = -1;
+  for (const candidate of participants) {
+    const inter = intersectionAreaM2(candidate.geometry, geometry);
+    if (inter > bestIntersection) {
+      bestIntersection = inter;
+      survivor = candidate;
+    }
+  }
+  const absorbed = survivor === null
+    ? participants
+    : participants.filter((candidate) => candidate.id !== survivor.id);
+  const absorbedEvents = absorbed.map((candidate) => ({
+    at: nowIso,
+    type: 'absorbed',
+    territoryId: candidate.id,
+    lineageId: candidate.lineageId ?? candidate.id,
+    userId: candidate.userId,
+    areaM2: territoryArea(candidate)
+  }));
+
+  let survivorPlan = null;
+  if (survivor !== null) {
+    const events = Array.isArray(survivor.lineageEvents) ? survivor.lineageEvents.slice() : [];
+    for (const candidate of wholeTransferred) {
+      if (candidate.id === survivor.id) {
+        events.push({
+          at: nowIso,
+          type: 'transferred',
+          fromUserId: candidate.userId,
+          toUserId: user.id,
+          areaM2: territoryArea(candidate)
+        });
+      }
+    }
+    events.push(...absorbedEvents);
+    survivorPlan = {
+      id: survivor.id,
+      userId: user.id,
+      sport,
+      geometry: finalGeometry,
+      areaM2: mergedArea,
+      acquiredAt: survivor.acquiredAt,
+      updatedAt: nowIso,
+      revision: (survivor.revision ?? 1) + 1,
+      lineageEvents: events
+    };
+  }
+
   return {
     sport,
     victimChanges,
-    ownDeleteIds: ownIncluded.map((territory) => territory.id),
-    newTerritory: {
+    changes,
+    survivor: survivorPlan,
+    deleteIds: absorbed.map((candidate) => candidate.id),
+    newTerritory: survivorPlan === null ? {
       userId: user.id,
       sport,
       geometry: finalGeometry,
       areaM2: mergedArea,
       acquiredAt: nowIso,
-      updatedAt: nowIso
-    },
+      updatedAt: nowIso,
+      lineageEvents: [{ at: nowIso, type: 'created' }]
+    } : null,
     ledger,
     notifications,
     netGainM2,
@@ -275,14 +369,26 @@ function applyPlan(store, plan) {
       store.updateTerritory(change.id, {
         geometry: change.geometry,
         areaM2: change.areaM2,
-        updatedAt: change.updatedAt
+        updatedAt: change.updatedAt,
+        revision: change.revision
       });
     }
   }
-  for (const id of plan.ownDeleteIds) {
+  for (const id of plan.deleteIds) {
     store.deleteTerritory(id);
   }
-  store.addTerritory(plan.newTerritory);
+  if (plan.survivor !== null && plan.survivor !== undefined) {
+    store.updateTerritory(plan.survivor.id, {
+      userId: plan.survivor.userId,
+      geometry: plan.survivor.geometry,
+      areaM2: plan.survivor.areaM2,
+      updatedAt: plan.survivor.updatedAt,
+      revision: plan.survivor.revision,
+      lineageEvents: plan.survivor.lineageEvents
+    });
+  } else {
+    store.addTerritory(plan.newTerritory);
+  }
   for (const entry of plan.ledger) {
     store.addLedger(entry);
   }
@@ -339,6 +445,8 @@ export async function finishSession({ store, user, sessionId, body = {}, now = n
   }
 
   const nowIso = now.toISOString();
+  // PRD 2.0：结算硬上限 8s；超时在写库前抛出，记录保留可重试。
+  const deadlineMs = Date.now() + 8 * 1000;
   if (body.points !== undefined) {
     const points = Array.isArray(body.points) ? body.points : null;
     if (points === null) {
@@ -392,7 +500,7 @@ export async function finishSession({ store, user, sessionId, body = {}, now = n
   if (stats.durationS < TRACK_POLICY.MIN_DURATION_S) {
     result = RESULTS.TOO_SHORT;
   } else {
-    closure = extractClosure(session.points, session.sport);
+    closure = extractClosure(session.points, session.sport, deadlineMs);
     if (closure.areaM2 <= 0 || closure.geometry.coordinates.length === 0) {
       result = RESULTS.OPEN;
     } else {
@@ -431,15 +539,100 @@ export async function finishSession({ store, user, sessionId, body = {}, now = n
     return buildFinishResponse(session, session.finish);
   }
 
+  if (deadlineMs !== null && Date.now() > deadlineMs) {
+    throw new ApiError(504, 'SETTLE_TIMEOUT', '结算超时，记录已保留，请重试');
+  }
   const plan = planSettlement({
     store,
     user,
     session,
     geometry: closure.geometry,
     areaM2: closure.areaM2,
-    nowIso
+    nowIso,
+    deadlineMs
   });
+  if (deadlineMs !== null && Date.now() > deadlineMs) {
+    throw new ApiError(504, 'SETTLE_TIMEOUT', '结算超时，记录已保留，请重试');
+  }
   applyPlan(store, plan);
+  store.addChange({
+    userId: user.id,
+    sport: session.sport,
+    type: 'gained',
+    areaM2: closure.areaM2,
+    bbox: bboxOfGeometry(closure.geometry),
+    at: nowIso
+  });
+  for (const change of plan.changes) {
+    store.addChange({
+      userId: change.userId,
+      sport: session.sport,
+      type: change.type,
+      areaM2: change.areaM2,
+      bbox: change.bbox,
+      at: nowIso
+    });
+  }
+  const season = seasonWindow(now);
+  // 夺回：7 天内新圈与失地 bbox 相交 ≥50%，每次失地只记一次。
+  const closureBox = bboxOfGeometry(closure.geometry);
+  const lostItems = store.listNotifications(user.id, 500).filter((item) =>
+    (item.event === 'whole_lost' || item.event === 'partial_lost') &&
+    item.reclaimed !== true &&
+    Array.isArray(item.bbox) && item.bbox.length === 4 &&
+    Date.parse(item.occurredAt) >= now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  for (const lost of lostItems) {
+    const lostBox = lost.bbox;
+    const width = Math.max(0, Math.min(closureBox[2], lostBox[2]) -
+      Math.max(closureBox[0], lostBox[0]));
+    const height = Math.max(0, Math.min(closureBox[3], lostBox[3]) -
+      Math.max(closureBox[1], lostBox[1]));
+    const lostArea = Math.max(1e-12,
+      (lostBox[2] - lostBox[0]) * (lostBox[3] - lostBox[1]));
+    if ((width * height) / lostArea < 0.5) {
+      continue;
+    }
+    lost.reclaimed = true;
+    store.addSeasonPoints({
+      userId: user.id,
+      sport: session.sport,
+      weekId: season.weekId,
+      dayKey: season.dayKey,
+      points: 20,
+      updatedAt: nowIso
+    });
+    store.addLedger({
+      userId: user.id,
+      sport: session.sport,
+      event: 'reclaim',
+      areaM2: lost.areaM2 ?? 0,
+      counterPartyUserId: lost.counterPartyUserId ?? null,
+      sessionId: session.id
+    });
+    store.addNotification({
+      userId: user.id,
+      sport: session.sport,
+      event: 'reclaim',
+      areaM2: lost.areaM2 ?? 0,
+      counterPartyUserId: lost.counterPartyUserId ?? null,
+      territoryId: lost.territoryId ?? null,
+      bbox: lost.bbox
+    });
+  }
+  const seasonPoints = seasonSettlementPoints({
+    areaM2: closure.areaM2,
+    netGainM2: plan.netGainM2,
+    gainedFromOthersM2: plan.gainedFromOthersM2,
+    transferredWholeCount: plan.transferredWholeCount
+  });
+  store.addSeasonPoints({
+    userId: user.id,
+    sport: session.sport,
+    weekId: season.weekId,
+    dayKey: season.dayKey,
+    points: seasonPoints,
+    updatedAt: nowIso
+  });
 
   session.status = 'finished';
   session.result = RESULTS.GRANTED;

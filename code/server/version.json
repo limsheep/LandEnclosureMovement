@@ -1,9 +1,401 @@
 {
-  "versionName": "1.1.3",
-  "versionCode": 1001003,
-  "buildNumber": 4,
-  "updatedAt": "2026-12-03T15:14:40.182Z",
+  "versionName": "1.20.15",
+  "versionCode": 1020015,
+  "buildNumber": 53,
+  "updatedAt": "2026-12-03T18:23:46.811Z",
   "changelog": [
+    {
+      "version": "1.20.15",
+      "versionCode": 1020015,
+      "date": "2026-12-04",
+      "notes": [
+        "P0 读切换：护照/徽记读 PostgreSQL，失败回退 JSON"
+      ]
+    },
+    {
+      "version": "1.20.14",
+      "versionCode": 1020014,
+      "date": "2026-12-04",
+      "notes": [
+        "P0 双写：行级 diff，只 upsert 变化行，删除缺失行"
+      ]
+    },
+    {
+      "version": "1.20.13",
+      "versionCode": 1020013,
+      "date": "2026-12-04",
+      "notes": [
+        "P0 读切换：赛季榜读 PostgreSQL + 区县面，失败回退 JSON"
+      ]
+    },
+    {
+      "version": "1.20.12",
+      "versionCode": 1020012,
+      "date": "2026-12-04",
+      "notes": [
+        "P0 行政区划：/me 与 /me/season 城市归属改用区县面"
+      ]
+    },
+    {
+      "version": "1.20.11",
+      "versionCode": 1020011,
+      "date": "2026-12-04",
+      "notes": [
+        "P0 行政区划：486 个区县面导入 PostGIS，城市榜按区县面判城市"
+      ]
+    },
+    {
+      "version": "1.20.10",
+      "versionCode": 1020010,
+      "date": "2026-12-04",
+      "notes": [
+        "P0 双写改进：全量 TRUNCATE 改为事务 upsert + 删除缺失行"
+      ]
+    },
+    {
+      "version": "1.20.9",
+      "versionCode": 1020009,
+      "date": "2026-12-04",
+      "notes": [
+        "P0 读切换：城市榜读 PostgreSQL（按最大领地块判城市）"
+      ]
+    },
+    {
+      "version": "1.20.8",
+      "versionCode": 1020008,
+      "date": "2026-12-04",
+      "notes": [
+        "P0 读切换：全国榜单读 PostgreSQL，城市榜回退 JSON"
+      ]
+    },
+    {
+      "version": "1.20.7",
+      "versionCode": 1020007,
+      "date": "2026-12-04",
+      "notes": [
+        "P0 读切换：通知/账本读 PostgreSQL，失败回退 JSON"
+      ]
+    },
+    {
+      "version": "1.20.6",
+      "versionCode": 1020006,
+      "date": "2026-12-04",
+      "notes": [
+        "P0 读切换：/sessions 列表与详情读 PostgreSQL，失败回退 JSON"
+      ]
+    },
+    {
+      "version": "1.20.5",
+      "versionCode": 1020005,
+      "date": "2026-12-04",
+      "notes": [
+        "P0 读切换：/me 三层汇总读 PostGIS，失败回退 JSON"
+      ]
+    },
+    {
+      "version": "1.20.4",
+      "versionCode": 1020004,
+      "date": "2026-12-04",
+      "notes": [
+        "P0 读切换：/territories 视口读 PostGIS，失败回退 JSON"
+      ]
+    },
+    {
+      "version": "1.20.3",
+      "versionCode": 1020003,
+      "date": "2026-12-04",
+      "notes": [
+        "P0 行锁：结算叠加 PostgreSQL advisory lock，无 PG 时退回进程内锁"
+      ]
+    },
+    {
+      "version": "1.20.2",
+      "versionCode": 1020002,
+      "date": "2026-12-04",
+      "notes": [
+        "P0 双写：JSON save 镜像到 PostgreSQL/PostGIS（PG_URL 开关）"
+      ]
+    },
+    {
+      "version": "1.20.1",
+      "versionCode": 1020001,
+      "date": "2026-12-04",
+      "notes": [
+        "变化图层开关跨会话持久化"
+      ]
+    },
+    {
+      "version": "1.20.0",
+      "versionCode": 1020000,
+      "date": "2026-12-04",
+      "notes": [
+        "P2 赛季奖励：200/600/1200/2000 领取与已领取状态"
+      ]
+    },
+    {
+      "version": "1.19.0",
+      "versionCode": 1019000,
+      "date": "2026-12-04",
+      "notes": [
+        "P2 夺回：7 天内覆盖失地 ≥50%，+20 赛季分、reclaim 通知、关闭失地卡"
+      ]
+    },
+    {
+      "version": "1.18.0",
+      "versionCode": 1018000,
+      "date": "2026-12-04",
+      "notes": [
+        "P2 失地卡：7 天窗口、面积/对手/倒计时、去看看"
+      ]
+    },
+    {
+      "version": "1.17.0",
+      "versionCode": 1017000,
+      "date": "2026-12-04",
+      "notes": [
+        "P2 变化图层：地图叠加近 7 天获得/失去 bbox，开关切换"
+      ]
+    },
+    {
+      "version": "1.16.0",
+      "versionCode": 1016000,
+      "date": "2026-12-04",
+      "notes": [
+        "P2 变化：近 7 天获得/失去事件列表、看位置"
+      ]
+    },
+    {
+      "version": "1.15.0",
+      "versionCode": 1015000,
+      "date": "2026-12-04",
+      "notes": [
+        "P2 对手雷达：5 km 内前 3 名、看领地、只看公开领地"
+      ]
+    },
+    {
+      "version": "1.14.0",
+      "versionCode": 1014000,
+      "date": "2026-12-04",
+      "notes": [
+        "P2 每日悬赏：3 个行为目标、进度、自动领取赛季分"
+      ]
+    },
+    {
+      "version": "1.13.0",
+      "versionCode": 1013000,
+      "date": "2026-12-04",
+      "notes": [
+        "P2 赛季：自然周积分、三层切换、本城/全国赛季榜"
+      ]
+    },
+    {
+      "version": "1.12.0",
+      "versionCode": 1012000,
+      "date": "2026-12-04",
+      "notes": [
+        "P1 徽记：12 款按印章解锁、领地换徽记、编年史记录"
+      ]
+    },
+    {
+      "version": "1.11.0",
+      "versionCode": 1011000,
+      "date": "2026-12-04",
+      "notes": [
+        "P2 印章护照：16 枚固定印章、称号、行为解锁"
+      ]
+    },
+    {
+      "version": "1.10.1",
+      "versionCode": 1010001,
+      "date": "2026-12-04",
+      "notes": [
+        "P1 完整落印：1.2s 印章+数字滚动+跳过/减少动效"
+      ]
+    },
+    {
+      "version": "1.10.0",
+      "versionCode": 1010000,
+      "date": "2026-12-04",
+      "notes": [
+        "P1 战报卡：领地剪影、面积/主人/日期、保存相册"
+      ]
+    },
+    {
+      "version": "1.9.0",
+      "versionCode": 1009000,
+      "date": "2026-12-04",
+      "notes": [
+        "P1 编年史独立页：完整事件、改名/划转/吸收记录"
+      ]
+    },
+    {
+      "version": "1.8.1",
+      "versionCode": 1008001,
+      "date": "2026-12-04",
+      "notes": [
+        "P0：闭合候选环构建上限与 deadline 检查，2k p90 143ms"
+      ]
+    },
+    {
+      "version": "1.8.0",
+      "versionCode": 1008000,
+      "date": "2026-12-04",
+      "notes": [
+        "P1 我的仪表盘：身份汇总、三层全量指标"
+      ]
+    },
+    {
+      "version": "1.7.0",
+      "versionCode": 1007000,
+      "date": "2026-12-04",
+      "notes": [
+        "P1 记录地图册：筛选、按月分组、缩略轨迹、20 条分页"
+      ]
+    },
+    {
+      "version": "1.6.0",
+      "versionCode": 1006000,
+      "date": "2026-12-04",
+      "notes": [
+        "P1 通知 2.0：按天分组、全部已读、分项过滤、夺回倒计时"
+      ]
+    },
+    {
+      "version": "1.5.0",
+      "versionCode": 1005000,
+      "date": "2026-12-04",
+      "notes": [
+        "P1 设置：触感/减少动效/地图标签/通知分项/缓存清理"
+      ]
+    },
+    {
+      "version": "1.4.5",
+      "versionCode": 1004005,
+      "date": "2026-12-04",
+      "notes": [
+        "P1 地图：领地名称标签、缩放 +/- 控件"
+      ]
+    },
+    {
+      "version": "1.4.4",
+      "versionCode": 1004004,
+      "date": "2026-12-04",
+      "notes": [
+        "收口罗盘起跑态：准备/开始移动后显示收口"
+      ]
+    },
+    {
+      "version": "1.4.3",
+      "versionCode": 1004003,
+      "date": "2026-12-04",
+      "notes": [
+        "2.0 收口罗盘：缺口进度环、可收口与信号状态"
+      ]
+    },
+    {
+      "version": "1.4.2",
+      "versionCode": 1004002,
+      "date": "2026-12-04",
+      "notes": [
+        "2.0 仪式：结算页落印动画"
+      ]
+    },
+    {
+      "version": "1.4.1",
+      "versionCode": 1004001,
+      "date": "2026-12-04",
+      "notes": [
+        "P1：领地命名/编年史收尾，客户端 D8 常量对齐 1 m²"
+      ]
+    },
+    {
+      "version": "1.4.0",
+      "versionCode": 1004000,
+      "date": "2026-12-03",
+      "notes": [
+        "2.0 身份：领地命名、7 天冷却、编年史与领地名片"
+      ]
+    },
+    {
+      "version": "1.3.0",
+      "versionCode": 1003000,
+      "date": "2026-12-03",
+      "notes": [
+        "P0：记录云端分页合并，换机后自动补齐云端记录"
+      ]
+    },
+    {
+      "version": "1.2.5",
+      "versionCode": 1002005,
+      "date": "2026-12-03",
+      "notes": [
+        "P0：闭合 8s 超时覆盖判定，2,000 点结算 p90 123ms"
+      ]
+    },
+    {
+      "version": "1.2.4",
+      "versionCode": 1002004,
+      "date": "2026-12-03",
+      "notes": [
+        "P0：结算计划完成后再次校验 8s 超时"
+      ]
+    },
+    {
+      "version": "1.2.3",
+      "versionCode": 1002003,
+      "date": "2026-12-03",
+      "notes": [
+        "P0：速度/坐标交叉校验、结算 8s 超时"
+      ]
+    },
+    {
+      "version": "1.2.2",
+      "versionCode": 1002002,
+      "date": "2026-12-03",
+      "notes": [
+        "P0：D9 稳定 territoryId/lineageId，整块划转不换 id；吸收编年史"
+      ]
+    },
+    {
+      "version": "1.2.1",
+      "versionCode": 1002001,
+      "date": "2026-12-03",
+      "notes": [
+        "P0 地基：D8 1m² 尘埃与失去面积守门、记录云端分页、结算限流、闭合候选上限 64"
+      ]
+    },
+    {
+      "version": "1.2.0",
+      "versionCode": 1002000,
+      "date": "2026-12-03",
+      "notes": [
+        "2.0.0-alpha1：开场手册 3 屏、地图图例与比例尺"
+      ]
+    },
+    {
+      "version": "1.1.6",
+      "versionCode": 1001006,
+      "date": "2026-12-03",
+      "notes": [
+        "修复反馈进展时间线首条占满高度，后续状态/答复不显示"
+      ]
+    },
+    {
+      "version": "1.1.5",
+      "versionCode": 1001005,
+      "date": "2026-12-03",
+      "notes": [
+        "反馈列表增加查看详情入口，确保进展详情可打开"
+      ]
+    },
+    {
+      "version": "1.1.4",
+      "versionCode": 1001004,
+      "date": "2026-12-03",
+      "notes": [
+        "反馈支持用户查看处理进展、官方答复与时间线"
+      ]
+    },
     {
       "version": "1.1.3",
       "versionCode": 1001003,

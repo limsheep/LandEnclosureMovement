@@ -34,6 +34,11 @@ export struct SettlementPage {
   @State layerTotalM2: number = 0;
   @State slow: boolean = false;
   @State retrying: boolean = false;
+  @State sealScale: number = 0.7;
+  @State sealOpacity: number = 0;
+  @State showSeal: boolean = false;
+  @State showSkip: boolean = false;
+  @State displayNetGain: number = 0;
 
   private localId: string = '';
   private trackPoints: TrackPoint[] = [];
@@ -41,6 +46,10 @@ export struct SettlementPage {
   private bridge: MapBridge | null = null;
   private slowTimer: number = -1;
   private seenFinal: boolean = false;
+  private sealAnimated: boolean = false;
+  private sealShowTimer: number = -1;
+  private sealCountTimer: number = -1;
+  private sealDoneTimer: number = -1;
 
   aboutToAppear(): void {
     this.localId = Nav.params.sessionId;
@@ -53,6 +62,7 @@ export struct SettlementPage {
   }
 
   aboutToDisappear(): void {
+    this.clearSealTimers();
     if (this.slowTimer >= 0) {
       clearTimeout(this.slowTimer);
       this.slowTimer = -1;
@@ -102,7 +112,13 @@ export struct SettlementPage {
     if (session.result !== TerritoryResult.Pending && session.result !== TerritoryResult.Offline) {
       this.seenFinal = true;
     }
+    const becameGranted = session.result === TerritoryResult.Granted &&
+      this.result !== TerritoryResult.Granted;
     this.result = session.result;
+    if (becameGranted && !this.sealAnimated) {
+      this.sealAnimated = true;
+      this.startSeal(session.netGainM2);
+    }
     this.pendingSync = session.pendingSync;
     this.netGainM2 = session.netGainM2;
     this.gainedFromOthersM2 = session.gainedFromOthersM2;
@@ -152,6 +168,62 @@ export struct SettlementPage {
     geometry.type = 'MultiPolygon';
     geometry.coordinates = [[simplified]];
     return geometry;
+  }
+
+  private clearSealTimers(): void {
+    if (this.sealShowTimer >= 0) {
+      clearTimeout(this.sealShowTimer);
+      this.sealShowTimer = -1;
+    }
+    if (this.sealCountTimer >= 0) {
+      clearInterval(this.sealCountTimer);
+      this.sealCountTimer = -1;
+    }
+    if (this.sealDoneTimer >= 0) {
+      clearTimeout(this.sealDoneTimer);
+      this.sealDoneTimer = -1;
+    }
+  }
+
+  private finishSeal(target: number): void {
+    this.clearSealTimers();
+    this.displayNetGain = target;
+    this.showSeal = true;
+    this.showSkip = false;
+    this.sealScale = 1;
+    this.sealOpacity = 1;
+  }
+
+  private startSeal(target: number): void {
+    this.clearSealTimers();
+    this.displayNetGain = 0;
+    this.showSeal = false;
+    this.showSkip = true;
+    if (AppStorage.get<boolean>('settings.reduceMotion') === true) {
+      this.finishSeal(target);
+      return;
+    }
+    this.sealScale = 0.7;
+    this.sealOpacity = 0;
+    const started = Date.now();
+    this.sealShowTimer = setTimeout(() => {
+      this.showSeal = true;
+      animateTo({ duration: 360, curve: Curve.Friction }, () => {
+        this.sealScale = 1;
+        this.sealOpacity = 1;
+      });
+    }, 160);
+    this.sealCountTimer = setInterval(() => {
+      const progress = Math.min(1, (Date.now() - started) / 700);
+      this.displayNetGain = target * progress;
+    }, 33);
+    this.sealDoneTimer = setTimeout(() => {
+      this.finishSeal(target);
+    }, 1200);
+  }
+
+  private skipSeal(): void {
+    this.finishSeal(this.netGainM2);
   }
 
   private parseGeometry(json: string): Geometry | null {
@@ -247,6 +319,40 @@ export struct SettlementPage {
   }
 
   @Builder
+  seal() {
+    Column({ space: 4 }) {
+      Stack({ alignContent: Alignment.Center }) {
+        Circle()
+          .width(88)
+          .height(88)
+          .fill(Palette.layer(this.sport))
+          .opacity(0.12)
+        Circle()
+          .width(76)
+          .height(76)
+          .fill(Color.Transparent)
+          .stroke(Palette.layer(this.sport))
+          .strokeWidth(2)
+        Text('印')
+          .fontSize(36)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(Palette.layer(this.sport))
+      }
+      .width(88)
+      .height(88)
+      .scale({ x: this.sealScale, y: this.sealScale })
+      .opacity(this.sealOpacity)
+      Text('已落印')
+        .fontSize(11)
+        .fontColor(Palette.layer(this.sport))
+        .opacity(this.sealOpacity)
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Center)
+    .margin({ top: Space.S, bottom: Space.XS })
+  }
+
+  @Builder
   resultBody() {
     Column({ space: Space.S }) {
       if (!this.loaded) {
@@ -278,6 +384,25 @@ export struct SettlementPage {
         .width('100%')
         .margin({ top: Space.L })
       } else {
+        if (this.result === TerritoryResult.Granted) {
+          if (this.showSkip) {
+            Row() {
+              Blank()
+              Text('跳过')
+                .fontSize(12)
+                .fontColor($r('app.color.ink_secondary'))
+                .height(28)
+                .padding({ left: 10, right: 10 })
+                .onClick(() => {
+                  this.skipSeal();
+                })
+            }
+            .width('100%')
+          }
+          if (this.showSeal) {
+            this.seal()
+          }
+        }
         Text(this.titleText())
           .fontSize(20)
           .fontWeight(FontWeight.Bold)
@@ -290,7 +415,7 @@ export struct SettlementPage {
             .width('100%')
         }
         if (this.result === TerritoryResult.Granted) {
-          Text(Format.signedArea(this.netGainM2))
+          Text(Format.signedArea(this.displayNetGain))
             .fontSize(32)
             .fontWeight(FontWeight.Bold)
             .fontColor(Palette.layer(this.sport))

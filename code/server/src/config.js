@@ -76,8 +76,8 @@ export const TRACK_POLICY = Object.freeze({
   GAP_DISTANCE_M: 80,
   /** 旧领地 95% 及以上落在新圈内则整块划转。 */
   WHOLE_TRANSFER_RATIO: 0.95,
-  /** 原主被切后小于该值的碎片删除，变为无主。 */
-  FRAGMENT_MIN_M2: 100,
+  /** D8：原主被切后小于该值的数值尘埃删除；其余组件全部保留给原主。 */
+  FRAGMENT_MIN_M2: 1,
   /** 自有领地边界相距在该值内则合并。 */
   MERGE_DISTANCE_M: 3,
   /** Douglas-Peucker 简化容差。 */
@@ -90,6 +90,8 @@ export const TRACK_POLICY = Object.freeze({
   MAX_DURATION_S: 8 * 3600,
   /** 单次点数上限。 */
   MAX_POINTS: 20000,
+  /** PRD 2.0：单次闭合候选环最多 64 个，避免超长轨迹拖垮结算。 */
+  MAX_CLOSURE_CANDIDATES: 64,
   /** 设备时间偏差上限。 */
   DEVICE_TIME_SKEW_MS: 5 * 60 * 1000,
   /** 移动点判定下限（m/s），即 0.5 km/h。 */
@@ -108,6 +110,8 @@ export const TRACK_POLICY = Object.freeze({
   LIST_SIMPLIFY_TOLERANCE_M: 18,
   /** 单次视野最多返回的领地数。 */
   MAX_TERRITORIES: 300,
+  /** D10：领地改名冷却 7 天。 */
+  TERRITORY_RENAME_COOLDOWN_MS: 7 * 24 * 60 * 60 * 1000,
   /** 上传批量：点数。 */
   UPLOAD_BATCH_POINTS: 20,
   /** 上传批量：时间。 */

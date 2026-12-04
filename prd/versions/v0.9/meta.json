@@ -1,0 +1,19 @@
+{
+  "version": "v0.9",
+  "status": "已评审（历史）",
+  "archivedAt": "2026-12-03T16:11:19.546Z",
+  "source": "git:611de03",
+  "sourceCommit": "611de03",
+  "dirty": false,
+  "note": "v1 规范：三层领地、闭合、覆盖、榜单；2026-12-04 补录归档",
+  "files": {
+    "PRD.md": {
+      "sha256": "45eceae4bc28116e64dd28f51be29bbb1cfc95fc01d92e11755dc1af22a03864",
+      "bytes": 23841
+    },
+    "UX.md": {
+      "sha256": "37d22d827941febbdb836744f6a14873b1e0fd11472c5463927bfd96cb56a0d5",
+      "bytes": 20764
+    }
+  }
+}

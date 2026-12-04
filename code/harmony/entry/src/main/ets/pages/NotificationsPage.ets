@@ -13,6 +13,11 @@ import { Logger } from '../utils/Logger';
 const TAG: string = 'NotificationsPage';
 const FETCH_LIMIT: number = 50;
 
+class NotificationGroup {
+  label: string = '';
+  items: NotificationItem[] = [];
+}
+
 /**
  * 通知（UX 5.11 / FR-8）。点一条标记已读，然后回地图并框住相关范围。
  *
@@ -26,8 +31,12 @@ const FETCH_LIMIT: number = 50;
 @Component
 export struct NotificationsPage {
   @State items: NotificationItem[] = [];
+  @State groups: NotificationGroup[] = [];
   @State loaded: boolean = false;
   @State failed: boolean = false;
+  @StorageLink('settings.notifyRetake') notifyRetake: boolean = true;
+  @StorageLink('settings.notifySeason') notifySeason: boolean = true;
+  @StorageLink('settings.notifyBounty') notifyBounty: boolean = true;
 
   aboutToAppear(): void {
     EventBus.on(Events.NOTIFICATIONS, this.onNotificationsChanged);
@@ -50,7 +59,8 @@ export struct NotificationsPage {
     const run = async (): Promise<void> => {
       try {
         const response = await ApiClient.get().notifications(FETCH_LIMIT);
-        this.items = response.notifications;
+        this.items = this.applySettings(response.notifications);
+        this.groups = this.groupByDay(this.items);
         this.failed = false;
         AppStore.get().setUnread(response.unread);
       } catch (error) {
@@ -62,7 +72,97 @@ export struct NotificationsPage {
     run();
   }
 
+  private applySettings(list: NotificationItem[]): NotificationItem[] {
+    const out: NotificationItem[] = [];
+    for (const item of list) {
+      if ((item.event === 'retake' || item.event === 'reclaim') && !this.notifyRetake) {
+        continue;
+      }
+      if (item.event === 'season' && !this.notifySeason) {
+        continue;
+      }
+      if (item.event === 'bounty' && !this.notifyBounty) {
+        continue;
+      }
+      out.push(item);
+    }
+    return out;
+  }
+
+  private dayLabel(iso: string): string {
+    const time = Date.parse(iso);
+    if (!Number.isFinite(time)) {
+      return '更早';
+    }
+    const date = new Date(time);
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    if (time >= start) {
+      return '今天';
+    }
+    if (time >= start - 24 * 60 * 60 * 1000) {
+      return '昨天';
+    }
+    return (date.getMonth() + 1).toString() + ' 月 ' + date.getDate().toString() + ' 日';
+  }
+
+  private groupByDay(list: NotificationItem[]): NotificationGroup[] {
+    const groups: NotificationGroup[] = [];
+    for (const item of list) {
+      const label = this.dayLabel(item.occurredAt);
+      let group: NotificationGroup | null = null;
+      for (const candidate of groups) {
+        if (candidate.label === label) {
+          group = candidate;
+          break;
+        }
+      }
+      if (group === null) {
+        group = new NotificationGroup();
+        group.label = label;
+        groups.push(group);
+      }
+      group.items.push(item);
+    }
+    return groups;
+  }
+
+  private lostDaysLeft(item: NotificationItem): number {
+    if (item.event !== 'whole_lost' && item.event !== 'partial_lost') {
+      return -1;
+    }
+    const start = Date.parse(item.occurredAt);
+    if (!Number.isFinite(start)) {
+      return -1;
+    }
+    const left = Math.ceil((start + 7 * 24 * 60 * 60 * 1000 - Date.now()) /
+      (24 * 60 * 60 * 1000));
+    return Math.max(0, left);
+  }
+
+  private markAllRead(): void {
+    const run = async (): Promise<void> => {
+      try {
+        await ApiClient.get().readAllNotifications();
+      } catch (error) {
+        Logger.warn(TAG, 'read all failed ' + JSON.stringify(error));
+        this.toast('没有全部标记，请稍后再试');
+        return;
+      }
+      for (const item of this.items) {
+        item.read = true;
+      }
+      this.items = this.items.slice();
+      this.groups = this.groupByDay(this.items);
+      AppStore.get().setUnread(0);
+    };
+    run();
+  }
+
   private bodyOf(item: NotificationItem): string {
+    if (item.event === 'reclaim') {
+      return '你夺回了 ' + Format.area(item.areaM2) + ' 领地';
+    }
     if (item.event === 'whole_lost') {
       return Copy.lostWhole(item.counterPartyNickname, item.areaM2, item.sport);
     }
@@ -153,6 +253,16 @@ export struct NotificationsPage {
         .fontColor($r('app.color.ink'))
         .margin({ left: 4 })
       Blank()
+      if (AppStore.get().unreadNotifications > 0) {
+        Text('全部已读')
+          .fontSize(13)
+          .fontColor($r('app.color.ink_secondary'))
+          .height(40)
+          .padding({ left: 8, right: 8 })
+          .onClick(() => {
+            this.markAllRead();
+          })
+      }
     }
     .width('100%')
     .height(52)
@@ -176,6 +286,11 @@ export struct NotificationsPage {
         Text(Format.recordTime(item.occurredAt))
           .fontSize(12)
           .fontColor($r('app.color.ink_secondary'))
+        if (this.lostDaysLeft(item) >= 0) {
+          Text('剩 ' + this.lostDaysLeft(item).toString() + ' 天可夺回 · 去看看')
+            .fontSize(11)
+            .fontColor(Palette.PENDING)
+        }
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
@@ -219,17 +334,29 @@ export struct NotificationsPage {
         }
 
         if (this.items.length > 0) {
-          List() {
-            ForEach(this.items, (item: NotificationItem) => {
-              ListItem() {
-                this.noticeRow(item)
-              }
-            }, (item: NotificationItem) => item.id + (item.read ? ':r' : ':u'))
+          Scroll() {
+            Column() {
+              ForEach(this.groups, (group: NotificationGroup) => {
+                Text(group.label)
+                  .fontSize(12)
+                  .fontColor($r('app.color.ink_secondary'))
+                  .width('100%')
+                  .padding({ left: 16, top: 16, bottom: 6 })
+                ForEach(group.items, (item: NotificationItem) => {
+                  this.noticeRow(item)
+                  Divider()
+                    .color($r('app.color.line'))
+                    .strokeWidth(1)
+                    .margin({ left: 36, right: 16 })
+                }, (item: NotificationItem) => item.id + (item.read ? ':r' : ':u'))
+              }, (group: NotificationGroup) => group.label)
+            }
+            .width('100%')
+            .padding({ bottom: 24 })
           }
           .width('100%')
           .layoutWeight(1)
           .scrollBar(BarState.Off)
-          .divider({ strokeWidth: 1, color: $r('app.color.line'), startMargin: 36, endMargin: 16 })
         } else if (this.loaded && !this.failed) {
           Column() {
             EmptyState({

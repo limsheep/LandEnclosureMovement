@@ -63,12 +63,21 @@ export function createApi(base) {
   return api;
 }
 
-/** 进程内真实 HTTP 服务。 */
-export async function startServer({ allowDevAuth = true, huaweiAuth = null } = {}) {
-  const store = createStore({ filePath: null });
+/** 进程内真实 HTTP 服务。头像写到 test/.tmp 下的临时目录，close 时清理。 */
+export async function startServer({
+  allowDevAuth = true,
+  huaweiAuth = null,
+  adminToken = '',
+  avatarDir = null
+} = {}) {
+  fs.mkdirSync(TMP_DIR, { recursive: true });
+  const workDir = fs.mkdtempSync(path.join(TMP_DIR, 'server-'));
+  const resolvedAvatarDir = avatarDir ?? path.join(workDir, 'avatars');
+  const store = createStore({ filePath: null, avatarDir: resolvedAvatarDir });
   const app = createApp({
     store,
     allowDevAuth,
+    adminToken,
     ...(huaweiAuth === null ? {} : { huaweiAuth })
   });
   const server = http.createServer(app);
@@ -81,9 +90,11 @@ export async function startServer({ allowDevAuth = true, huaweiAuth = null } = {
     store,
     server,
     base: api.base,
+    avatarDir: resolvedAvatarDir,
     async close() {
       server.closeAllConnections?.();
       await new Promise((resolve) => server.close(resolve));
+      fs.rmSync(workDir, { recursive: true, force: true });
     }
   };
 }

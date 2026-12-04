@@ -7,6 +7,7 @@ import { Copy } from '../common/Copy';
 import { Format } from '../common/Format';
 import { Geo } from '../common/Geo';
 import { Palette, Metrics as Metric, Space } from '../common/Theme';
+import { sportConfig } from '../common/SportConfig';
 import { Sport } from '../common/Types';
 import { Events, EventBus } from '../utils/EventBus';
 import { Logger } from '../utils/Logger';
@@ -347,19 +348,93 @@ export struct WorkoutPage {
     .backgroundColor($r('app.color.paper'))
   }
 
+  private closePercent(): number {
+    const threshold = sportConfig(this.sport).closeThresholdM;
+    if (this.snap.canClose || this.snap.closeButSmall) {
+      return 100;
+    }
+    if (this.snap.needCloserM <= 0 || threshold <= 0) {
+      return 0;
+    }
+    return Math.max(0, Math.min(100, (1 - this.snap.needCloserM / threshold) * 100));
+  }
+
+  private closeGapLabel(): string {
+    if (this.snap.pointCount === 0) {
+      return '准备';
+    }
+    if (this.snap.canClose) {
+      return '可收口';
+    }
+    if (this.snap.closeButSmall) {
+      return '圈还小';
+    }
+    return Math.ceil(this.snap.needCloserM) + ' m';
+  }
+
+  private compassText(): string {
+    const text = this.statusText();
+    if (text.length > 0) {
+      return text;
+    }
+    return this.snap.pointCount === 0 ? '开始移动后显示收口' : '继续沿路走';
+  }
+
+  private closeColor(): string {
+    if (this.snap.closeButSmall) {
+      return Palette.PENDING;
+    }
+    if (this.snap.canClose) {
+      return Palette.layer(this.sport);
+    }
+    return Palette.INK_SECONDARY;
+  }
+
   @Builder
-  infoPanel() {
-    Column({ space: Space.XS }) {
-      if (this.statusText().length > 0) {
-        Text(this.statusText())
+  closureCompass() {
+    Row({ space: Space.M }) {
+      Stack({ alignContent: Alignment.Center }) {
+        Progress({ value: this.closePercent(), total: 100, type: ProgressType.Ring })
+          .width(52)
+          .height(52)
+          .color(this.closeColor())
+          .backgroundColor($r('app.color.line'))
+          .style({ strokeWidth: 5 })
+        Text(this.closeGapLabel())
+          .fontSize(10)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(this.closeColor())
+          .textAlign(TextAlign.Center)
+          .width(42)
+          .maxLines(2)
+      }
+      .width(52)
+      .height(52)
+
+      Column({ space: 2 }) {
+        Text(this.compassText())
           .fontSize(13)
           .fontColor(this.snap.signalWeak ? $r('app.color.pending') : $r('app.color.ink'))
           .width('100%')
-          .height(22)
-          .textAlign(TextAlign.Center)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
+        Text('收口罗盘')
+          .fontSize(10)
+          .fontColor($r('app.color.ink_secondary'))
+          .width('100%')
       }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+    }
+    .width('100%')
+    .height(56)
+    .alignItems(VerticalAlign.Center)
+  }
+
+  @Builder
+  infoPanel() {
+    Column({ space: Space.XS }) {
+      this.closureCompass()
       Text(Format.clock(this.snap.durationS))
         .fontSize(32)
         .fontWeight(FontWeight.Bold)

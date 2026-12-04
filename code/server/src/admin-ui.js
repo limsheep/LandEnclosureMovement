@@ -183,6 +183,17 @@ export function adminHtml() {
       var data = await api('/admin/feedback/' + encodeURIComponent(id));
       var item = data.feedback;
       var logs = item.logText ? '<pre class="logs">' + esc(item.logText) + '</pre>' : '<div class="empty">没有附带日志</div>';
+      var history = (item.history || []).slice().reverse().map(function (event) {
+        var title = event.reply !== undefined
+          ? '公开答复'
+          : ('状态：' + (statusLabel[event.status] || event.status || '更新'));
+        var body = event.reply !== undefined
+          ? '<div class="content" style="margin:6px 0">' + esc(event.reply || '（空）') + '</div>'
+          : '';
+        return '<div style="border-left:2px solid var(--line);padding:2px 0 10px 10px;margin-left:4px">' +
+          '<div style="font-size:12px;color:var(--muted)">' + esc(event.at) + ' · ' + esc(title) + '</div>' +
+          body + '</div>';
+      }).join('');
       document.getElementById('detail').innerHTML =
         '<h2>' + esc(typeLabel[item.type] || item.type) + ' · ' + esc(categoryLabel[item.category] || item.category) + '</h2>' +
         '<div class="kv"><span>用户</span><b>' + esc(item.nicknameSnapshot || '-') + '</b>' +
@@ -197,10 +208,17 @@ export function adminHtml() {
         '<button class="primary" id="saveStatus">保存状态</button>' +
         '<button id="copyLogs">复制日志</button>' +
         '<button class="danger" id="deleteFb">删除</button></div>' +
-        '<textarea id="note" placeholder="内部备注（用户不可见）">' + esc(item.adminNote || '') + '</textarea>' +
+        '<h3 style="font-size:14px;margin:16px 0 6px">公开答复（用户可见）</h3>' +
+        '<textarea id="reply" placeholder="写给用户的答复，会显示在用户反馈详情里">' + esc(item.reply || '') + '</textarea>' +
+        '<div style="height:8px"></div><button class="primary" id="saveReply">保存答复</button>' +
+        '<h3 style="font-size:14px;margin:16px 0 6px">内部备注（用户不可见）</h3>' +
+        '<textarea id="note" placeholder="内部备注">' + esc(item.adminNote || '') + '</textarea>' +
         '<div style="height:8px"></div><button id="saveNote">保存备注</button>' +
+        '<h3 style="font-size:14px;margin:16px 0 6px">处理进展</h3>' +
+        '<div>' + (history || '<div class="empty">暂无进展</div>') + '</div>' +
         '<h3 style="font-size:14px;margin:16px 0 6px">应用日志</h3>' + logs;
       document.getElementById('saveStatus').onclick = function () { savePatch({status: document.getElementById('dstatus').value}); };
+      document.getElementById('saveReply').onclick = function () { savePatch({reply: document.getElementById('reply').value}); };
       document.getElementById('saveNote').onclick = function () { savePatch({adminNote: document.getElementById('note').value}); };
       document.getElementById('copyLogs').onclick = async function () {
         try { await navigator.clipboard.writeText(item.logText || ''); this.textContent = '已复制'; } catch (e) { /* ignore */ }

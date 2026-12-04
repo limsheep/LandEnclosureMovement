@@ -42,6 +42,13 @@ test('步行速度带 2–8 km/h：骑行速度全部落带外', () => {
   assert.equal(result.ratio, 1);
 });
 
+test('上报速度明显快于坐标推算：交叉校验拒绝', () => {
+  // 每个点约 1 m/s 的坐标位移，上报 4 m/s，超过 30% 偏差。
+  const result = checkSpeed(pointsWithSpeeds(new Array(20).fill(4)), 'run');
+  assert.equal(result.crossCheckFailed, true);
+  assert.equal(result.ok, false);
+});
+
 test('没有移动点时速度校验通过（静止点不计入分母）', () => {
   const speeds = new Array(20).fill(0);
   const result = checkSpeed(pointsWithSpeeds(speeds), 'run');

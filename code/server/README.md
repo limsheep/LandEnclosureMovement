@@ -110,8 +110,10 @@ test/*.test.js       规则与接口测试
 | POST | `/me/nickname` | 改昵称别名（HarmonyOS 没有 PATCH），与 `PATCH /me` 完全一致 |
 | GET | `/version` | 版本号与 changelog（来自 version.json） |
 | POST | `/feedback` | 提交问题/建议，可带应用日志；同一用户每小时最多 5 条 |
+| GET | `/me/feedback` | 本人反馈列表与最新公开答复 |
+| GET | `/me/feedback/{id}` | 本人反馈详情、状态时间线与公开答复 |
 | GET | `/admin/ui` | 单文件反馈管理后台；数据接口需 `x-admin-token` |
-| GET/PATCH/DELETE | `/admin/feedback` | 反馈列表 / 状态与内部备注 / 删除 |
+| GET/PATCH/DELETE | `/admin/feedback` | 反馈列表 / 状态、公开答复与内部备注 / 删除 |
 | POST | `/me/avatar` | 上传头像，`{ data: base64, mimeType }`，原图 ≤ 2 MB |
 | GET | `/avatars/{name}` | 公开读取头像文件（immutable 缓存） |
 | POST / GET | `/sessions` | 开始运动 / 本人运动列表 |
@@ -172,7 +174,7 @@ test/*.test.js       规则与接口测试
 4. 速度校验失败 → `speed`。
 5. `G.area > 单次上限` → `too_big`。
 6. `G.area < 最小面积` → `too_small`。
-7. 覆盖结算：
+7. 覆盖结算（D8：差集组件 ≥1 m² 全部保留给原主；失去面积不得超过实际相交面积 +1%，否则保留全部剩余组件）：
    - 他人领地 T 与 G 相交；`T ∩ G / T ≥ 95%` → 整块 T 划给当前用户，删除原记录；
    - 否则计算 `T − G`，剩余每个 polygon 组件 `≥ 100 m²` 保留给原主，更小的碎片删除变无主；
    - 当前用户在该层与 G 相交、或边界距离 `≤ 3 m` 的领地和 G、整块划转的 T 做并集；
@@ -187,6 +189,19 @@ test/*.test.js       规则与接口测试
 不再先按 20 点一批串行补传。
 
 同一运动层的 `finish` 由进程内 async mutex 串行化，后提交基于已更新的几何计算。
+单账号结算限流：6 次/小时、10 次/24 小时；已结束会话的幂等重放不计入。
+结算硬上限 8 秒：超时在写库前返回 `504 SETTLE_TIMEOUT`，记录保留可重试。
+
+2,000 点性能冒烟（内存测试服）：
+
+```bash
+node scripts/bench-settle.mjs 10
+# p90 123 ms（开发机，目标 ≤1500 ms）
+```
+速度交叉校验：上报速度明显快于坐标推算的移动点 >20% 时判 `speed`。
+
+记录列表支持云端分页：`GET /v1/sessions?limit=50&before=<ISO>`，返回 `hasMore` 与
+`nextBefore`；客户端可用本地缓存合并，换机不再只依赖本机数据库。
 注意：这只在单进程内有效，多实例部署必须换数据库锁。
 
 ### 几何输出
@@ -222,6 +237,24 @@ test/*.test.js       规则与接口测试
 7. HarmonyOS 的 http 模块没有 PATCH，改昵称请用 `POST /v1/me/nickname`；
    服务端同时保留 `PATCH /v1/me`。
 
+## P0 数据库（2.0）
+
+生产已安装 PostgreSQL 16.16 + PostGIS 3.4，库名 `land_enclosure`。结构与 GiST 索引见
+[schema.sql](schema.sql)。JSON 快照一次性迁移：
+
+```bash
+node scripts/migrate-pg.mjs /var/lib/land-enclosure/db.json /tmp/land-enclosure-migrate.sql
+sudo -u postgres /usr/pgsql-16/bin/psql -d land_enclosure -f /tmp/land-enclosure-migrate.sql
+```
+
+双写：设置 `PG_URL` 后，每次 JSON save 会与上一份快照做行级 diff，仅 upsert 变化行，
+并删除快照中已不存在的领地/会话/账本/通知/token。diff 仍是内存比较，不是业务脏页标记，
+主写仍是 JSON。结算已叠加 PG advisory lock。
+设置 `PG_READ_TERRITORIES=1` 后，`/territories` 视口查询走 PostGIS；设置 `PG_READ_ME=1`
+后 `/me` 三层汇总走 PG；`PG_READ_SESSIONS=1` 记录列表/详情；`PG_READ_NOTIFICATIONS=1`
+通知；`PG_READ_LEDGER=1` 账本；`PG_READ_LEADERBOARD=1` 全国榜 + 城市榜。护照/徽记/赛季等仍读 JSON。
+迁移脚本只完成结构与一次性数据导入。
+
 ## JSON 快照与 PostGIS 的生产差异
 
 当前实现适合单机演示、规则测试和 v1 客户端联调：
@@ -239,6 +272,16 @@ test/*.test.js       规则与接口测试
 - 用 GiST 空间索引做视野查询；用数据库事务 + 行锁 / 串行化隔离级别按提交顺序裁决。
 - 原始轨迹点可继续按会话批量写入，但 `finish` 的结算与领地更新必须在同一事务。
 - 城市归属用行政区面查询，而不是最近城市中心点。
+
+## 行政区划面（2.0）
+
+`districts` 表存 44 城市 486 个区县面（来自 DataV 公开 GeoJSON），GiST 索引；城市榜在
+`PG_READ_LEADERBOARD=1` 时优先用 `ST_Contains(geom, point)` 判城市，失败回退中心点。
+生成脚本见 `scripts/build-districts.mjs`。
+
+`PG_READ_CITY=1` 时，`/me` 与 `/me/season` 当前用户城市按区县面 `ST_Contains` 判定；
+`PG_READ_SEASON=1` 时赛季榜从 `season_scores` 读并同样走区县面；`PG_READ_PASSPORT=1`
+时护照/徽记从 PG 读。未命中回退城市中心点/JSON。
 
 ## 城市归属的 v1 近似
 
@@ -298,7 +341,8 @@ JSON 快照重载、注销后历史通知昵称显示“已注销用户”、错
 时用 code 换 token、华为接口不可用返回 503。`test/avatar.test.js` 覆盖头像上传、
 公开读取、换格式清旧图、非法类型/超大文件拒绝、注销删头像。
 `test/feedback.test.js` 覆盖版本接口、反馈提交/列表/详情/状态/备注/鉴权/参数校验。
-当前共 **42 个测试**。
+`test/p0.test.js` 覆盖 D8/候选上限常量、D9 稳定 id、云端分页、结算限流与幂等重放。
+当前共 **57 个测试**。
 
 测试使用 `node --test --test-concurrency=1`，避免 300 块领地等用例相互抢 CPU。
 

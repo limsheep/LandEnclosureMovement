@@ -4,14 +4,22 @@ import { Format } from '../common/Format';
 import { Palette } from '../common/Theme';
 import { TerritoryResult } from '../common/Types';
 import { EmptyState } from '../components/EmptyState';
-import { AppConfig } from '../services/Config';
-import { LocalSession } from '../services/LocalSession';
+import { LocalSession, SessionCodec } from '../services/LocalSession';
 import { Nav } from '../services/Nav';
 import { RecordsService } from '../services/RecordsService';
 import { EventBus, Events } from '../utils/EventBus';
 import { Logger } from '../utils/Logger';
 
 const TAG: string = 'RecordsPage';
+const PAGE_SIZE: number = 20;
+
+class RecordGroup {
+  label: string = '';
+  count: number = 0;
+  distanceM: number = 0;
+  netGainM2: number = 0;
+  items: LocalSession[] = [];
+}
 
 /**
  * 记录列表（UX 5.7 / FR-6）。
@@ -22,7 +30,12 @@ const TAG: string = 'RecordsPage';
 export struct RecordsPage {
   @Prop @Watch('onVisibleChanged') visible: boolean = true;
   @State sessions: LocalSession[] = [];
+  @State filtered: LocalSession[] = [];
+  @State groups: RecordGroup[] = [];
+  @State filter: string = 'all';
   @State loaded: boolean = false;
+  @State visibleCount: number = PAGE_SIZE;
+  @State refreshing: boolean = false;
 
   aboutToAppear(): void {
     EventBus.on(Events.SESSIONS, this.onSessionsChanged);
@@ -46,14 +59,113 @@ export struct RecordsPage {
   private load(): void {
     const run = async (): Promise<void> => {
       try {
-        const list = await RecordsService.get().list(AppConfig.RECORD_PAGE_SIZE);
+        // 多取一些供筛选与按月汇总；界面仍按 20 条分页。
+        const list = await RecordsService.get().list(200);
         this.sessions = list;
+        this.applyFilter();
       } catch (error) {
         Logger.error(TAG, 'list failed ' + JSON.stringify(error));
       }
       this.loaded = true;
+      this.refreshing = false;
     };
     run();
+  }
+
+  private matches(item: LocalSession): boolean {
+    if (this.filter === 'all') {
+      return true;
+    }
+    if (this.filter === 'run' || this.filter === 'ride' || this.filter === 'walk') {
+      return item.sport === this.filter;
+    }
+    if (this.filter === 'granted') {
+      return item.result === TerritoryResult.Granted;
+    }
+    if (this.filter === 'pending') {
+      return item.pendingSync || item.result === TerritoryResult.Pending ||
+        item.result === TerritoryResult.Offline;
+    }
+    return item.result !== TerritoryResult.Granted && !item.pendingSync;
+  }
+
+  private applyFilter(): void {
+    const list: LocalSession[] = [];
+    for (const item of this.sessions) {
+      if (this.matches(item)) {
+        list.push(item);
+      }
+    }
+    this.filtered = list;
+    this.visibleCount = PAGE_SIZE;
+    this.rebuildGroups();
+  }
+
+  private monthLabel(ms: number): string {
+    const date = new Date(ms);
+    return date.getFullYear().toString() + ' 年 ' + (date.getMonth() + 1).toString() + ' 月';
+  }
+
+  private rebuildGroups(): void {
+    const groups: RecordGroup[] = [];
+    const visible = this.filtered.slice(0, this.visibleCount);
+    for (const item of visible) {
+      const label = this.monthLabel(item.startedAtMs);
+      let group: RecordGroup | null = null;
+      for (const candidate of groups) {
+        if (candidate.label === label) {
+          group = candidate;
+          break;
+        }
+      }
+      if (group === null) {
+        group = new RecordGroup();
+        group.label = label;
+        groups.push(group);
+      }
+      group.items.push(item);
+      group.count += 1;
+      group.distanceM += item.distanceM;
+      group.netGainM2 += item.netGainM2;
+    }
+    this.groups = groups;
+  }
+
+  private selectFilter(key: string): void {
+    this.filter = key;
+    this.applyFilter();
+  }
+
+  private loadMore(): void {
+    this.visibleCount += PAGE_SIZE;
+    this.rebuildGroups();
+  }
+
+  private thumbPoints(item: LocalSession): number[][] {
+    const points = SessionCodec.decodePoints(item.pointsJson);
+    if (points.length < 2) {
+      return [];
+    }
+    let minLat = points[0].lat;
+    let maxLat = points[0].lat;
+    let minLng = points[0].lng;
+    let maxLng = points[0].lng;
+    for (const point of points) {
+      minLat = Math.min(minLat, point.lat);
+      maxLat = Math.max(maxLat, point.lat);
+      minLng = Math.min(minLng, point.lng);
+      maxLng = Math.max(maxLng, point.lng);
+    }
+    const spanLat = Math.max(1e-6, maxLat - minLat);
+    const spanLng = Math.max(1e-6, maxLng - minLng);
+    const scale = 48 / Math.max(spanLat, spanLng);
+    const out: number[][] = [];
+    for (const point of points) {
+      const x = 4 + (point.lng - minLng) * scale;
+      const y = 52 - (point.lat - minLat) * scale;
+      out.push([x, y]);
+    }
+    return out;
   }
 
   private toast(message: string): void {
@@ -141,11 +253,46 @@ export struct RecordsPage {
   }
 
   @Builder
+  thumbnail(item: LocalSession) {
+    Stack({ alignContent: Alignment.Center }) {
+      if (this.thumbPoints(item).length >= 2) {
+        Polyline({ width: 52, height: 52 })
+          .points(this.thumbPoints(item))
+          .stroke(Palette.layer(item.sport))
+          .strokeWidth(2)
+          .fill(Color.Transparent)
+      } else {
+        Circle({ width: 8, height: 8 })
+          .fill(Palette.layer(item.sport))
+      }
+    }
+    .width(56)
+    .height(56)
+    .borderRadius(10)
+    .backgroundColor('#F0ECE3')
+    .borderWidth(1)
+    .borderColor($r('app.color.line'))
+    .clip(true)
+  }
+
+  @Builder
+  filterChip(key: string, label: string) {
+    Text(label)
+      .fontSize(12)
+      .fontColor(this.filter === key ? Palette.WHITE : $r('app.color.ink_secondary'))
+      .height(30)
+      .padding({ left: 12, right: 12 })
+      .borderRadius(15)
+      .backgroundColor(this.filter === key ? Palette.INK : $r('app.color.sheet'))
+      .onClick(() => {
+        this.selectFilter(key);
+      })
+  }
+
+  @Builder
   recordCell(item: LocalSession) {
     Row({ space: 12 }) {
-      Circle({ width: 8, height: 8 })
-        .fill(Palette.layer(item.sport))
-        .margin({ top: 7 })
+      this.thumbnail(item)
       Column({ space: 4 }) {
         Row() {
           Text(Format.sportName(item.sport))
@@ -207,29 +354,76 @@ export struct RecordsPage {
     .padding({ left: 8, right: 16, top: 8, bottom: 8 })
   }
 
+  @Builder
+  groupHeader(group: RecordGroup) {
+    Row() {
+      Text(group.label)
+        .fontSize(13)
+        .fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.ink'))
+      Blank()
+      Text(group.count.toString() + ' 次 · ' + Format.distance(group.distanceM))
+        .fontSize(11)
+        .fontColor($r('app.color.ink_secondary'))
+    }
+    .width('100%')
+    .height(38)
+    .padding({ left: 16, right: 16 })
+    .backgroundColor($r('app.color.paper'))
+  }
+
   build() {
     Column() {
       this.pageTitle()
 
-      if (this.sessions.length > 0) {
-        List() {
-          ForEach(this.sessions, (item: LocalSession) => {
-            ListItem() {
-              this.recordCell(item)
+      Scroll() {
+        Row({ space: 8 }) {
+          this.filterChip('all', '全部')
+          this.filterChip('run', '跑步')
+          this.filterChip('ride', '骑行')
+          this.filterChip('walk', '步行')
+          this.filterChip('granted', '已圈地')
+          this.filterChip('pending', '待确认')
+          this.filterChip('other', '未发放')
+        }
+        .padding({ left: 16, right: 16, bottom: 10 })
+      }
+      .scrollable(ScrollDirection.Horizontal)
+      .scrollBar(BarState.Off)
+      .width('100%')
+
+      if (this.groups.length > 0) {
+        Scroll() {
+          Column() {
+            ForEach(this.groups, (group: RecordGroup) => {
+              this.groupHeader(group)
+              ForEach(group.items, (item: LocalSession) => {
+                this.recordCell(item)
+                Divider()
+                  .color($r('app.color.line'))
+                  .strokeWidth(1)
+                  .margin({ left: 84, right: 16 })
+              }, (item: LocalSession) => item.id + ':' + item.result + ':' + (item.pendingSync ? 'p' : 'd'))
+            }, (group: RecordGroup) => group.label)
+
+            if (this.visibleCount < this.filtered.length) {
+              Text('加载更多')
+                .fontSize(14)
+                .fontColor($r('app.color.ink'))
+                .width('100%')
+                .height(48)
+                .textAlign(TextAlign.Center)
+                .onClick(() => {
+                  this.loadMore();
+                })
             }
-            .swipeAction({
-              end: {
-                builder: () => {
-                  this.deleteAction(item)
-                }
-              }
-            })
-          }, (item: LocalSession) => item.id + ':' + item.result + ':' + (item.pendingSync ? 'p' : 'd'))
+          }
+          .width('100%')
+          .padding({ bottom: 24 })
         }
         .width('100%')
         .layoutWeight(1)
         .scrollBar(BarState.Off)
-        .divider({ strokeWidth: 1, color: $r('app.color.line'), startMargin: 36, endMargin: 16 })
       } else if (this.loaded) {
         Column() {
           EmptyState({

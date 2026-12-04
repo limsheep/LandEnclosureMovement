@@ -142,6 +142,42 @@ export struct MinePage {
     return AppStore.get().selectedSport;
   }
 
+  private totalAreaM2(): number {
+    return layerOf(this.layers, Sport.Run).areaM2 +
+      layerOf(this.layers, Sport.Ride).areaM2 +
+      layerOf(this.layers, Sport.Walk).areaM2;
+  }
+
+  private totalTerritories(): number {
+    return layerOf(this.layers, Sport.Run).territoryCount +
+      layerOf(this.layers, Sport.Ride).territoryCount +
+      layerOf(this.layers, Sport.Walk).territoryCount;
+  }
+
+  private totalDistanceM(): number {
+    return layerOf(this.layers, Sport.Run).distanceM +
+      layerOf(this.layers, Sport.Ride).distanceM +
+      layerOf(this.layers, Sport.Walk).distanceM;
+  }
+
+  private totalSessions(): number {
+    return layerOf(this.layers, Sport.Run).sessionCount +
+      layerOf(this.layers, Sport.Ride).sessionCount +
+      layerOf(this.layers, Sport.Walk).sessionCount;
+  }
+
+  private joinedDays(): number {
+    const user = this.user;
+    if (user === null || user.createdAt.length === 0) {
+      return 0;
+    }
+    const start = Date.parse(user.createdAt);
+    if (!Number.isFinite(start)) {
+      return 0;
+    }
+    return Math.max(1, Math.ceil((Date.now() - start) / (24 * 60 * 60 * 1000)));
+  }
+
   private toast(message: string): void {
     try {
       const options: promptAction.ShowToastOptions = { message: message };
@@ -398,6 +434,15 @@ export struct MinePage {
         Text(this.shortCodeLine())
           .fontSize(13)
           .fontColor($r('app.color.ink_secondary'))
+        if (this.joinedDays() > 0) {
+          Text('加入第 ' + this.joinedDays().toString() + ' 天 · 总领地 ' +
+            Format.area(this.totalAreaM2()) + ' · ' + this.totalTerritories().toString() + ' 块')
+            .fontSize(11)
+            .fontColor($r('app.color.ink_secondary'))
+            .width('100%')
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        }
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
@@ -406,7 +451,55 @@ export struct MinePage {
       })
     }
     .width('100%')
-    .height(56)
+    .height(72)
+  }
+
+  @Builder
+  layerRow(sport: Sport) {
+    Row({ space: 12 }) {
+      Column({ space: 3 }) {
+        Text(Format.sportName(sport))
+          .fontSize(12)
+          .fontColor(Palette.layer(sport))
+        Text(this.layerArea(sport))
+          .fontSize(18)
+          .fontWeight(FontWeight.Bold)
+          .fontColor($r('app.color.ink'))
+        Text(this.layerSub(sport))
+          .fontSize(11)
+          .fontColor($r('app.color.ink_secondary'))
+      }
+      .alignItems(HorizontalAlign.Start)
+      .width(96)
+
+      Column({ space: 3 }) {
+        Text('得 ' + Format.area(layerOf(this.layers, sport).gainedTotalM2) +
+          ' · 失 ' + Format.area(layerOf(this.layers, sport).lostTotalM2))
+          .fontSize(11)
+          .fontColor($r('app.color.ink'))
+          .width('100%')
+        Text(layerOf(this.layers, sport).sessionCount.toString() + ' 次运动 · 闭合 ' +
+          layerOf(this.layers, sport).closedCount.toString())
+          .fontSize(11)
+          .fontColor($r('app.color.ink_secondary'))
+          .width('100%')
+        Text('总距离 ' + Format.distance(layerOf(this.layers, sport).distanceM))
+          .fontSize(11)
+          .fontColor($r('app.color.ink_secondary'))
+          .width('100%')
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+    }
+    .width('100%')
+    .padding(12)
+    .borderRadius(12)
+    .backgroundColor($r('app.color.sheet'))
+    .borderWidth(1)
+    .borderColor($r('app.color.line'))
+    .onClick(() => {
+      this.openLeaderboard(sport);
+    })
   }
 
   @Builder
@@ -445,8 +538,24 @@ export struct MinePage {
       this.openLeaderboardDefault();
       return;
     }
+    if (key === 'lost') {
+      Nav.push(Nav.LOST);
+      return;
+    }
+    if (key === 'season') {
+      Nav.push(Nav.SEASON);
+      return;
+    }
+    if (key === 'passport') {
+      Nav.push(Nav.PASSPORT);
+      return;
+    }
     if (key === 'notifications') {
       this.openNotifications();
+      return;
+    }
+    if (key === 'settings') {
+      Nav.push(Nav.SETTINGS);
       return;
     }
     if (key === 'feedback') {
@@ -567,20 +676,39 @@ export struct MinePage {
           Column({ space: 16 }) {
             this.profileRow()
 
-            Row({ space: 8 }) {
-              this.layerCard(Sport.Run)
-              this.layerCard(Sport.Ride)
-              this.layerCard(Sport.Walk)
+            Text('三层仪表盘')
+              .fontSize(12)
+              .fontColor($r('app.color.ink_secondary'))
+              .width('100%')
+            Column({ space: 8 }) {
+              this.layerRow(Sport.Run)
+              this.layerRow(Sport.Ride)
+              this.layerRow(Sport.Walk)
             }
             .width('100%')
-            .alignItems(VerticalAlign.Top)
 
             Column() {
               this.entryRow('leaderboard', '排行榜', false, false)
               Divider()
                 .color($r('app.color.line'))
                 .strokeWidth(1)
+              this.entryRow('lost', '失地', false, false)
+              Divider()
+                .color($r('app.color.line'))
+                .strokeWidth(1)
+              this.entryRow('season', '赛季', false, false)
+              Divider()
+                .color($r('app.color.line'))
+                .strokeWidth(1)
+              this.entryRow('passport', '印章护照', false, false)
+              Divider()
+                .color($r('app.color.line'))
+                .strokeWidth(1)
               this.entryRow('notifications', '通知', false, true)
+              Divider()
+                .color($r('app.color.line'))
+                .strokeWidth(1)
+              this.entryRow('settings', '设置', false, false)
               Divider()
                 .color($r('app.color.line'))
                 .strokeWidth(1)

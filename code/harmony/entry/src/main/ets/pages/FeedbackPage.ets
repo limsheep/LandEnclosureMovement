@@ -103,6 +103,14 @@ export struct FeedbackPage {
         .fontColor($r('app.color.ink'))
         .margin({ left: 4 })
       Blank()
+      Text('我的反馈')
+        .fontSize(13)
+        .fontColor($r('app.color.ink_secondary'))
+        .height(40)
+        .padding({ left: 8, right: 8 })
+        .onClick(() => {
+          Nav.push(Nav.FEEDBACK_HISTORY);
+        })
     }
     .width('100%')
     .height(52)
@@ -317,6 +325,13 @@ export struct FeedbackPage {
       Text('反馈编号 ' + this.submittedId.substring(0, 8))
         .fontSize(12)
         .fontColor($r('app.color.ink_secondary'))
+      Text('查看处理进展')
+        .fontSize(14)
+        .fontColor($r('app.color.ink'))
+        .height(40)
+        .onClick(() => {
+          Nav.push(Nav.FEEDBACK_HISTORY);
+        })
       PrimaryButton({
         label: '返回',
         fillColor: Palette.INK,

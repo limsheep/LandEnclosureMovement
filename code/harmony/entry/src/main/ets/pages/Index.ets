@@ -11,6 +11,17 @@ import { NotificationsPage } from './NotificationsPage';
 import { PrivacyPage } from './PrivacyPage';
 import { DeleteAccountPage } from './DeleteAccountPage';
 import { FeedbackPage } from './FeedbackPage';
+import { FeedbackHistoryPage } from './FeedbackHistoryPage';
+import { FeedbackDetailPage } from './FeedbackDetailPage';
+import { OnboardingPage } from './OnboardingPage';
+import { SettingsPage } from './SettingsPage';
+import { ChroniclePage } from './ChroniclePage';
+import { BattleReportPage } from './BattleReportPage';
+import { PassportPage } from './PassportPage';
+import { SeasonPage } from './SeasonPage';
+import { OpponentsPage } from './OpponentsPage';
+import { ChangesPage } from './ChangesPage';
+import { LostPage } from './LostPage';
 
 /**
  * 唯一 @Entry 页面。登录页与三段主框架是导航根，其余页面压栈。
@@ -21,8 +32,18 @@ import { FeedbackPage } from './FeedbackPage';
 struct Index {
   private stack: NavPathStack = new NavPathStack();
   @State loggedIn: boolean = false;
+  @StorageLink('onboardingDone') onboarded: boolean = false;
 
   aboutToAppear(): void {
+    PersistentStorage.persistProp<boolean>('onboardingDone', false);
+    PersistentStorage.persistProp<boolean>('settings.sound', false);
+    PersistentStorage.persistProp<boolean>('settings.haptics', true);
+    PersistentStorage.persistProp<boolean>('settings.reduceMotion', false);
+    PersistentStorage.persistProp<boolean>('settings.mapLabels', true);
+    PersistentStorage.persistProp<boolean>('settings.changeLayer', false);
+    PersistentStorage.persistProp<boolean>('settings.notifyRetake', true);
+    PersistentStorage.persistProp<boolean>('settings.notifySeason', true);
+    PersistentStorage.persistProp<boolean>('settings.notifyBounty', true);
     Nav.bind(this.stack);
     this.loggedIn = AppStore.get().isLoggedIn();
     EventBus.on(Events.AUTH, this.onAuthChanged);
@@ -86,6 +107,26 @@ struct Index {
       DeleteAccountPage()
     } else if (name === Nav.FEEDBACK) {
       FeedbackPage()
+    } else if (name === Nav.FEEDBACK_HISTORY) {
+      FeedbackHistoryPage()
+    } else if (name === Nav.FEEDBACK_DETAIL) {
+      FeedbackDetailPage()
+    } else if (name === Nav.SETTINGS) {
+      SettingsPage()
+    } else if (name === Nav.CHRONICLE) {
+      ChroniclePage()
+    } else if (name === Nav.BATTLE_REPORT) {
+      BattleReportPage()
+    } else if (name === Nav.PASSPORT) {
+      PassportPage()
+    } else if (name === Nav.SEASON) {
+      SeasonPage()
+    } else if (name === Nav.OPPONENTS) {
+      OpponentsPage()
+    } else if (name === Nav.CHANGES) {
+      ChangesPage()
+    } else if (name === Nav.LOST) {
+      LostPage()
     }
   }
 
@@ -93,6 +134,8 @@ struct Index {
     Navigation(this.stack) {
       if (this.loggedIn) {
         HomePage()
+      } else if (!this.onboarded) {
+        OnboardingPage()
       } else {
         LoginPage()
       }

@@ -3,10 +3,24 @@ import { AppConfig } from './Config';
 import {
   AuthResponse,
   FeedbackCreated,
+  FeedbackDetail,
+  FeedbackDetailResponse,
+  FeedbackItem,
+  FeedbackListResponse,
   FeedbackResponse,
   NotificationListResponse,
+  BountyResponse,
+  ChangesResponse,
+  LostResponse,
+  OpponentResponse,
+  PassportResponse,
   PointsUploadResponse,
-  SessionCreateResponse
+  SeasonLeaderboard,
+  SeasonSummary,
+  ReadAllNotificationsResponse,
+  SessionCreateResponse,
+  SessionDetailResponse,
+  SessionListResponse
 } from './ApiModels';
 import {
   ApiErrorBody,
@@ -121,6 +135,19 @@ class UserResponse {
 }
 
 /** GET /territories/{id} 的响应。 */
+class RenameTerritoryBody {
+  name: string = '';
+}
+
+class EmblemBody {
+  emblem: string = '';
+}
+
+class SeasonRewardBody {
+  sport: string = 'run';
+  threshold: number = 200;
+}
+
 class TerritoryResponse {
   territory: Territory = new Territory();
 }
@@ -264,6 +291,30 @@ export class ApiClient {
     }
   }
 
+  async myFeedback(): Promise<FeedbackItem[]> {
+    try {
+      const text = await this.request(http.RequestMethod.GET, '/me/feedback', '');
+      const parsed = JSON.parse(text) as FeedbackListResponse;
+      return parsed === null ? [] : parsed.items;
+    } catch (error) {
+      throw this.fail(error, 'myFeedback');
+    }
+  }
+
+  async feedbackDetail(id: string): Promise<FeedbackDetail> {
+    try {
+      const text = await this.request(http.RequestMethod.GET,
+        '/me/feedback/' + encodeURIComponent(id), '');
+      const parsed = JSON.parse(text) as FeedbackDetailResponse;
+      if (parsed === null || parsed.feedback === undefined) {
+        throw new AppError('PARSE', '服务返回的数据无法识别');
+      }
+      return parsed.feedback;
+    } catch (error) {
+      throw this.fail(error, 'feedbackDetail');
+    }
+  }
+
   async deleteAccount(): Promise<void> {
     try {
       await this.request(http.RequestMethod.DELETE, '/me', '');
@@ -284,6 +335,37 @@ export class ApiClient {
       return parsed.session;
     } catch (error) {
       throw this.fail(error, 'createSession');
+    }
+  }
+
+  async listSessions(limit: number, before: string = ''): Promise<SessionListResponse> {
+    try {
+      let path = '/sessions?limit=' + limit;
+      if (before.length > 0) {
+        path += '&before=' + encodeURIComponent(before);
+      }
+      const text = await this.request(http.RequestMethod.GET, path, '');
+      const parsed = JSON.parse(text) as SessionListResponse;
+      if (parsed === null) {
+        return new SessionListResponse();
+      }
+      return parsed;
+    } catch (error) {
+      throw this.fail(error, 'listSessions');
+    }
+  }
+
+  async sessionDetail(sessionId: string): Promise<SessionDetailResponse> {
+    try {
+      const text = await this.request(http.RequestMethod.GET,
+        '/sessions/' + encodeURIComponent(sessionId), '');
+      const parsed = JSON.parse(text) as SessionDetailResponse;
+      if (parsed === null || parsed.session === undefined) {
+        throw new AppError('PARSE', '服务返回的数据无法识别');
+      }
+      return parsed;
+    } catch (error) {
+      throw this.fail(error, 'sessionDetail');
     }
   }
 
@@ -385,6 +467,40 @@ export class ApiClient {
     }
   }
 
+  async renameTerritory(id: string, name: string): Promise<Territory> {
+    try {
+      const body = new RenameTerritoryBody();
+      body.name = name;
+      const path = '/territories/' + encodeURIComponent(id) + '/name';
+      const text = await this.request(http.RequestMethod.POST, path, JSON.stringify(body));
+      const parsed = JSON.parse(text) as TerritoryResponse;
+      if (parsed === null || parsed.territory === undefined) {
+        throw new AppError('PARSE', '服务返回的数据无法识别');
+      }
+      parsed.territory.geometry = this.normalizeGeometry(parsed.territory.geometry);
+      return parsed.territory;
+    } catch (error) {
+      throw this.fail(error, 'renameTerritory');
+    }
+  }
+
+  async setTerritoryEmblem(id: string, emblem: string): Promise<Territory> {
+    try {
+      const body = new EmblemBody();
+      body.emblem = emblem;
+      const path = '/territories/' + encodeURIComponent(id) + '/emblem';
+      const text = await this.request(http.RequestMethod.POST, path, JSON.stringify(body));
+      const parsed = JSON.parse(text) as TerritoryResponse;
+      if (parsed === null || parsed.territory === undefined) {
+        throw new AppError('PARSE', '服务返回的数据无法识别');
+      }
+      parsed.territory.geometry = this.normalizeGeometry(parsed.territory.geometry);
+      return parsed.territory;
+    } catch (error) {
+      throw this.fail(error, 'setTerritoryEmblem');
+    }
+  }
+
   async abandonTerritory(id: string): Promise<void> {
     try {
       const path = '/territories/' + encodeURIComponent(id);
@@ -437,6 +553,96 @@ export class ApiClient {
       return parsed;
     } catch (error) {
       throw this.fail(error, 'notifications');
+    }
+  }
+
+  async lost(): Promise<LostResponse> {
+    try {
+      const text = await this.request(http.RequestMethod.GET, '/me/lost', '');
+      return JSON.parse(text) as LostResponse;
+    } catch (error) {
+      throw this.fail(error, 'lost');
+    }
+  }
+
+  async changes(sport: Sport): Promise<ChangesResponse> {
+    try {
+      const text = await this.request(http.RequestMethod.GET,
+        '/changes?sport=' + encodeURIComponent(sport) + '&days=7', '');
+      return JSON.parse(text) as ChangesResponse;
+    } catch (error) {
+      throw this.fail(error, 'changes');
+    }
+  }
+
+  async opponents(sport: Sport, bbox: number[]): Promise<OpponentResponse> {
+    try {
+      const path = '/opponents?sport=' + encodeURIComponent(sport) +
+        '&bbox=' + encodeURIComponent(bbox.join(','));
+      const text = await this.request(http.RequestMethod.GET, path, '');
+      return JSON.parse(text) as OpponentResponse;
+    } catch (error) {
+      throw this.fail(error, 'opponents');
+    }
+  }
+
+  async bounties(sport: Sport): Promise<BountyResponse> {
+    try {
+      const text = await this.request(http.RequestMethod.GET,
+        '/me/bounties?sport=' + encodeURIComponent(sport), '');
+      return JSON.parse(text) as BountyResponse;
+    } catch (error) {
+      throw this.fail(error, 'bounties');
+    }
+  }
+
+  async season(sport: Sport): Promise<SeasonSummary> {
+    try {
+      const text = await this.request(http.RequestMethod.GET,
+        '/me/season?sport=' + encodeURIComponent(sport), '');
+      return JSON.parse(text) as SeasonSummary;
+    } catch (error) {
+      throw this.fail(error, 'season');
+    }
+  }
+
+  async claimSeasonReward(sport: Sport, threshold: number): Promise<void> {
+    try {
+      const body = new SeasonRewardBody();
+      body.sport = sport;
+      body.threshold = threshold;
+      await this.request(http.RequestMethod.POST, '/me/season/reward', JSON.stringify(body));
+    } catch (error) {
+      throw this.fail(error, 'claimSeasonReward');
+    }
+  }
+
+  async seasonLeaderboard(sport: Sport, scope: string): Promise<SeasonLeaderboard> {
+    try {
+      const text = await this.request(http.RequestMethod.GET,
+        '/season/leaderboard?sport=' + encodeURIComponent(sport) +
+        '&scope=' + encodeURIComponent(scope), '');
+      return JSON.parse(text) as SeasonLeaderboard;
+    } catch (error) {
+      throw this.fail(error, 'seasonLeaderboard');
+    }
+  }
+
+  async passport(): Promise<PassportResponse> {
+    try {
+      const text = await this.request(http.RequestMethod.GET, '/me/passport', '');
+      return JSON.parse(text) as PassportResponse;
+    } catch (error) {
+      throw this.fail(error, 'passport');
+    }
+  }
+
+  async readAllNotifications(): Promise<ReadAllNotificationsResponse> {
+    try {
+      const text = await this.request(http.RequestMethod.POST, '/notifications/read-all', '');
+      return JSON.parse(text) as ReadAllNotificationsResponse;
+    } catch (error) {
+      throw this.fail(error, 'readAllNotifications');
     }
   }
 

@@ -52,6 +52,9 @@ npm start         # http://localhost:8787/v1
 | --- | --- |
 | 华为账号登录、昵称、注销 | `AuthService`、`LoginPage`、`MinePage`、`DeleteAccountPage` |
 | 三层地图与视野查询、领地详情、放弃 | `MapPage`、`MapCanvas`、`TerritorySheet`、`TerritoryService` |
+| 2.0 开场手册 3 屏（登录前，可跳过） | `OnboardingPage`、`Index` |
+| 2.0 地图图例、比例尺、领地命名/编年史 | `MapPage.mapOverlay`、`MapCanvas.metersPerPixel`、`TerritorySheet` |
+| 2.0 P0：D8 碎片 1 m²、D9 稳定 territoryId/lineageId、结算限流、8s 超时、速度交叉校验、云端记录分页 | `server/src/{settlement,config,speed,store,api}.js` |
 | 地图默认定位当前位置、定位按钮 | `MapPage`、`MapCanvas`、`LocationService` |
 | 开始确认、权限说明、后台记录说明 | `MapPage`、`LocationService`、`NotificationService` |
 | 轨迹记录、暂停/继续、自动暂停、进程恢复 | `Tracker`、`LocalDb`、`WorkoutPage` |
@@ -62,6 +65,7 @@ npm start         # http://localhost:8787/v1
 | 记录列表、详情、删除 | `RecordsPage`、`RecordDetailPage`、`RecordsService` |
 | 我的、三层统计、编辑昵称、上传头像 | `MinePage` |
 | 问题与建议、应用日志附件、版本/设备信息 | `FeedbackPage`、`FeedbackService`、`Logger` |
+| 我的反馈、处理进展、官方答复 | `FeedbackHistoryPage`、`FeedbackDetailPage` |
 | 版本管理、changelog、`GET /v1/version` | `version.json`、`scripts/version.mjs`、`Version.ets` |
 | 反馈管理后台、状态/备注/日志/删除 | `/v1/admin/ui`、`admin-ui.js` |
 | 城市榜 / 全国榜 | `LeaderboardPage`、`server/src/leaderboard.js` |
@@ -72,7 +76,10 @@ npm start         # http://localhost:8787/v1
 
 - 三层常量、速度带、面积上下限：`harmony/entry/src/main/ets/common/SportConfig.ets` 与 `server/src/config.js` 两处，数值必须一致。
 - 闭合判定：客户端 `Closure.ets`（预览）+ 服务端 `closure.js`（裁决）。
-- 覆盖结算：服务端 `settlement.js`，严格按 PRD 7.4：95% 整块划转、差集碎片 100 m²、3 m 合并、净增面积。
+- 覆盖结算：服务端 `settlement.js`，严格按 PRD 2.0 §8.4：95% 整块划转（保留 territoryId/lineageId）、
+  D8 差集碎片 1 m²、3 m 合并、净增面积、8 秒结算超时。
+- 领地身份：`territoryId` 稳定，`lineageId` 记录血脉，`revision` 供客户端乐观更新；
+  整块划转只换主人，合并保留与 G 相交最大的存续领地。
 - 几何：WGS84 存储，华为地图绘制前转 GCJ-02（`common/Coord.ets`）。
 
 ## 部署
@@ -90,11 +97,11 @@ node code\tools\verify-service.mjs --base http://127.0.0.1:8787/v1   # 部署后
 
 | 验证 | 结果 |
 | --- | --- |
-| 服务端规则测试（PRD 13 节 1–12） | `npm test` **42/42 通过**（含华为验签、头像、反馈/后台、版本） |
-| 客户端体验逻辑（Format / Copy / Closure / Geo / Coord / Theme） | **57/57 通过** |
-| 体验链路（登录→地图→开始→运动→结算→记录→榜单→通知→账号→网络→启动） | **73/73 通过** |
-| 源码契约（权限 / 导航 / 文案集中 / 无障碍 / 关键接线） | **19/19 通过** |
-| 用例映射（CASES.md ↔ 测试 ↔ 发布清单） | **152 条自动化用例（含 3 条真机 UI 冒烟），完整** |
+| 服务端规则测试（PRD 13 节 1–12 + P0） | `npm test` **57/57 通过**（含华为验签、头像、反馈/后台、版本、分页/限流、D9 稳定 id、速度交叉校验、领地命名、通知全部已读、护照、徽记、赛季、悬赏、对手、变化、夺回、赛季奖励） |
+| 客户端体验逻辑（Format / Copy / Closure / Geo / Coord / Theme / FeedbackLabels / Version） | **63/63 通过** |
+| 体验链路（登录→开场→地图→开始→运动→结算→2.0 P0→记录→榜单→通知→反馈/版本/头像/命名→账号→网络→启动） | **102/102 通过** |
+| 源码契约（权限 / 导航 / 文案集中 / 无障碍 / 关键接线 / 2.0 新页面） | **31/31 通过** |
+| 用例映射（CASES.md ↔ 测试 ↔ 发布清单） | **201 条自动化用例（含 5 条真机 UI 冒烟），完整** |
 | 华为登录验签（RS256 / PS256 + JWKS、iss/aud/exp） | 单元测试通过，线上已发布 |
 | 服务端接口端到端冒烟（登录→开始→上传点→结算→视野→榜单→三层隔离→幂等） | **通过** |
 | 服务端真实进程验收（`verify-service.mjs`：结算 / 覆盖 / 通知 / 账本 / 幂等 / 重启持久化） | **通过**，部署实例 `--base` 复验通过 |
@@ -113,7 +120,7 @@ node test\run-all.mjs --device     # 额外跑真机 UI 冒烟
 node test\run-all.mjs --list       # 列出套件
 ```
 
-- 用例目录：`test/cases/CASES.md`（152 条自动化 + 15 条真机人工）
+- 用例目录：`test/cases/CASES.md`（201 条自动化 + 21 条真机人工）
 - 发布清单：`test/cases/RELEASE-CHECKLIST.md`
 - 维护规则：体验改动必须同步更新用例；纯问题修复必须补回归用例；
   每次发布 / 部署前全量通过（`deploy/start.ps1` 与 `deploy/prod/deploy.ps1` 已默认接入）。

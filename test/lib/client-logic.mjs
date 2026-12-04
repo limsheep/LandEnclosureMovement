@@ -27,7 +27,9 @@ export const COMMON_MODULES = Object.freeze([
   'Closure',
   'Geo',
   'Coord',
-  'Theme'
+  'Theme',
+  'FeedbackLabels',
+  'Version'
 ]);
 
 export function clientLogicDir() {

@@ -75,7 +75,7 @@ export class TrackPolicy {
   /** 旧领地 95% 及以上落在新圈内则整块划转。 */
   static readonly WHOLE_TRANSFER_RATIO: number = 0.95;
   /** 原主被切后小于该值的碎片删除。 */
-  static readonly FRAGMENT_MIN_M2: number = 100;
+  static readonly FRAGMENT_MIN_M2: number = 1;
   /** 自有领地边界相距在该值内则合并。 */
   static readonly MERGE_DISTANCE_M: number = 3;
   /** 最短运动时长。 */

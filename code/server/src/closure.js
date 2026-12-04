@@ -25,6 +25,7 @@ import {
   emptyMultiPolygon
 } from './geo.js';
 import { SPORT_CONFIG, TRACK_POLICY, sportConfig } from './config.js';
+import { ApiError } from './errors.js';
 
 const SPLIT_MAX_DEPTH = 64;
 
@@ -110,7 +111,7 @@ function cellKey(lng, lat, cellDeg) {
  * 找出一个连续段内所有“收口事件”的候选环。
  * 每个当前点只取满足条件的最早匹配点，让环尽量完整。
  */
-export function findSegmentLoops(segment, sport) {
+export function findSegmentLoops(segment, sport, deadlineMs = null) {
   const cfg = sportConfig(sport);
   const points = segment.points;
   if (points.length < 4) {
@@ -130,6 +131,9 @@ export function findSegmentLoops(segment, sport) {
   const loops = [];
 
   for (let j = 0; j < points.length; j++) {
+    if (deadlineMs !== null && j % 256 === 0 && Date.now() > deadlineMs) {
+      throw new ApiError(504, 'SETTLE_TIMEOUT', '结算超时，记录已保留，请重试');
+    }
     const current = points[j];
     if (prefix[j] >= cfg.minLoopPathM) {
       const cx = Math.floor(current.lng / cellDeg);
@@ -159,7 +163,7 @@ export function findSegmentLoops(segment, sport) {
           }
         }
       }
-      if (earliest !== -1) {
+      if (earliest !== -1 && loops.length < TRACK_POLICY.MAX_CLOSURE_CANDIDATES) {
         const ring = [];
         for (let i = earliest; i <= j; i++) {
           ring.push([points[i].lng, points[i].lat]);
@@ -187,7 +191,7 @@ export function findSegmentLoops(segment, sport) {
       cells.set(key, [j]);
     }
   }
-  return loops;
+  return loops.slice(0, TRACK_POLICY.MAX_CLOSURE_CANDIDATES);
 }
 
 function sameVertex(a, b) {
@@ -267,7 +271,7 @@ function ringKey(ring) {
  *
  * @returns {{geometry: object, areaM2: number, segments: object[], rings: number[][][]}}
  */
-export function extractClosure(points, sport) {
+export function extractClosure(points, sport, deadlineMs = null) {
   const cfg = sportConfig(sport);
   const segments = buildSegments(points, sport);
   const rings = [];
@@ -275,9 +279,15 @@ export function extractClosure(points, sport) {
   let candidateCount = 0;
 
   for (const segment of segments) {
-    const loops = findSegmentLoops(segment, sport);
+    if (deadlineMs !== null && Date.now() > deadlineMs) {
+      throw new ApiError(504, 'SETTLE_TIMEOUT', '结算超时，记录已保留，请重试');
+    }
+    const loops = findSegmentLoops(segment, sport, deadlineMs);
     candidateCount += loops.length;
     for (const loop of loops) {
+      if (deadlineMs !== null && Date.now() > deadlineMs) {
+        throw new ApiError(504, 'SETTLE_TIMEOUT', '结算超时，记录已保留，请重试');
+      }
       const simpleRings = splitSelfIntersectingRing(loop.ring);
       for (const simple of simpleRings) {
         const ring = cleanRing(simple);

@@ -12,8 +12,8 @@
 
 | 层级 | 目录 | 能证明什么 |
 | --- | --- | --- |
-| 客户端逻辑 | `test/client-logic/` | 直接执行 `common/Format.ets`、`Copy.ets`、`Closure.ets`、`Geo.ets`、`Coord.ets`、`Theme.ets`：文案、数字格式、收口提示、坐标与视觉 token 与 UX 一致 |
-| 体验链路 | `test/experience/` | 真实 HTTP 服务端 + 真实结算：登录、地图、开始、运动、结算、记录、榜单、通知、账号、网络、启动 |
+| 客户端逻辑 | `test/client-logic/` | 直接执行 `common/Format.ets`、`Copy.ets`、`Closure.ets`、`Geo.ets`、`Coord.ets`、`Theme.ets`、`FeedbackLabels.ets`、`Version.ets`：文案、数字格式、收口提示、坐标、反馈标签与版本号 |
+| 体验链路 | `test/experience/` | 真实 HTTP 服务端 + 真实结算：登录、开场、地图、开始、运动、结算、2.0 P0、记录、榜单、通知、反馈、版本、头像、账号、网络、启动 |
 | 源码契约 | `test/contract/` | 权限、隐私说明、页面注册、底部导航、文案集中、无障碍旁白、起终点标记、离线重试等结构约束 |
 | 真机冒烟 | `test/device/` | 通过 hdc 启动 App，dump 布局，断言登录页 / 地图页关键文案与进程存活（可选，默认跳过） |
 
@@ -48,6 +48,29 @@
 | EXP-MAP-10 | 同一范围三层 | 跑步/骑行/步行可各有一位主人，互不影响 | 是 |
 | EXP-MAP-11 | 领地请求失败 | 先画缓存；顶部“领地没有更新 + 重试”，不遮地图 | 是（contract/source） |
 | MAN-09 | 真机地图渲染 | 三层颜色、自己 0.32/他人 0.16 填充、自己的“我”字标记、轨迹 4vp、绿起点红终点 | 人工 |
+
+## 2.0 开场与地图（2.0.0-alpha1）
+
+| ID | 场景 / 操作 | 预期 | 自动化 |
+| --- | --- | --- | --- |
+| EXP-ONBOARD-01 | 开场手册 3 屏 | 三屏文案、步骤点、“跳过”、最后一步“开始制图” | 是（contract/two-oh） |
+| EXP-ONBOARD-02 | 开场手册展示时机 | 仅登录前展示；完成/跳过写入 onboardingDone 并持久化；已登录用户不拦截 | 是 |
+| EXP-MAP-12 | 地图图例 | 我的 / 他人 / 待确认三项，颜色与层色、次墨、待确认色一致 | 是 |
+| EXP-MAP-13 | 地图比例尺 | 相机就绪与 idle 时更新；nice 距离 10 m–10 km；线长 = 距离 / 米每像素 | 是 |
+| MAN-16 | 真机开场手册 | 新安装/清数据后出现 3 屏；跳过与完成都持久化；再次打开不再出现 | 人工 |
+| MAN-17 | 真机图例与比例尺 | 图例三项可读；缩放后比例尺距离与线长变化；深色模式仍可读 | 人工 |
+
+## 2.0 领地名片与编年史
+
+| ID | 场景 / 操作 | 预期 | 自动化 |
+| --- | --- | --- | --- |
+| EXP-NAME-01 | 领地命名 | 2–8 字保存成功；territoryId/lineage 不变；revision 递增；写入 renamed 编年史 | 是（experience/naming） |
+| EXP-NAME-02 | 命名校验 | 1 字/9 字/空白/非字符串 400；2 字与 8 字边界可保存；首尾空格被 trim | 是 |
+| EXP-NAME-03 | 命名权限 | 非本人 403「只能给自己的领地命名」；不存在 404；未登录 401 | 是 |
+| EXP-NAME-04 | 改名冷却 | 7 天内再次改名 429 RENAME_COOLDOWN；同名保存幂等；7 天后可再改 | 是 |
+| EXP-NAME-05 | 名字与编年史公开 | 整块划转保留名字；新主人与公众都能看到 name / renamedAt / lineageEvents | 是 |
+| EXP-NAME-06 | 领地名片接线 | 未命名领地/命名/改名、2–8 字提示、编年史事件、ApiClient 改名接口 | 是（contract/two-oh） |
+| MAN-21 | 真机领地名片 | 点选领地可命名/改名；2–8 字校验；编年史显示改名/划转；整块被夺后名字保留 | 人工 |
 
 ## 4. 开始运动
 
@@ -99,6 +122,19 @@
 | CL-COPY-08~10 | 结算页标题与补充句 | 确认中/已发放/未发放/等待同步标题；来自他人、合并、当前总值 | 是（client-logic/copy） |
 | MAN-14 | 真机飞行模式结束再恢复 | 结算页“网络恢复后确认领地”；联网后自动补结算一次 | 人工 |
 
+## 2.0 P0 地基（1.2.1–1.2.5）
+
+| ID | 场景 / 操作 | 预期 | 自动化 |
+| --- | --- | --- | --- |
+| EXP-P0-01 | D8 碎片 1 m² | 被切出的 50 m² 碎片仍归原主；失去面积不超过实际相交面积 | 是（experience/p0） |
+| EXP-P0-02 | D9 部分失去 | territoryId / lineageId 不变，revision 递增，acquiredAt 不变 | 是 |
+| EXP-P0-03 | D9 整块划转 | 只换主人，id / lineage 保留，revision 递增；原主账本 whole_lost | 是 |
+| EXP-P0-04 | D9 合并 | 存续领地 id / lineage 保留，revision 递增，只保留一条领地 | 是 |
+| EXP-P0-05 | 结算限流 | 第 7 次 429 SETTLE_RATE_LIMIT；已结束会话幂等重放不消耗额度 | 是 |
+| EXP-P0-06 | 速度/坐标交叉校验 | 上报速度明显快于坐标推算 → 不发放，reason=速度不符合跑步 | 是 |
+| EXP-P0-07 | 结算 8 秒超时 | 504 SETTLE_TIMEOUT「结算超时，记录已保留，请重试」；恢复后重试可发放 | 是 |
+| EXP-P0-08 | P0 常量与接线 | 碎片 1 m²、候选 ≤64、8s deadline、revision 递增、交叉校验阈值 | 是（contract/two-oh） |
+
 ## 7. 记录
 
 | ID | 场景 / 操作 | 预期 | 自动化 |
@@ -108,6 +144,8 @@
 | EXP-REC-03 | 删除记录 | 列表消失；地图领地、统计、账本不变 | 是 |
 | EXP-REC-04 | 重复删除 | 404 NOT_FOUND | 是 |
 | EXP-REC-05 | 读/删他人记录 | 403 FORBIDDEN，原记录仍在 | 是 |
+| EXP-REC-06 | 云端记录分页 | limit / before / hasMore / nextBefore 翻页不重复；非法 before/limit 400 | 是（experience/records-cloud） |
+| EXP-REC-07 | 记录云端合并 | 分页拉取、按 serverId 去重、按开始时间倒序，换机后补齐 | 是（contract/two-oh） |
 | CL-FMT-11~13 | 记录时间/原因短句 | 今天/昨天/月日/跨年；未发放短句；领地待确认 | 是（client-logic/format） |
 
 ## 8. 我的与排行榜
@@ -135,6 +173,37 @@
 | EXP-NOTI-07 | 点通知 | 标已读、切到对应层、框住 bbox；范围失效提示“这块领地后来又变化了” | 是（contract/source） |
 | CL-COPY-16 | 通知正文 | 部分/整块两句话与 UX 一致 | 是（client-logic/copy） |
 | MAN-08 | 真机被覆盖系统通知 | 可点按进入对应地图范围 | 人工 |
+
+## 2.0 反馈、版本与头像（1.1+）
+
+| ID | 场景 / 操作 | 预期 | 自动化 |
+| --- | --- | --- | --- |
+| EXP-FEEDBACK-01 | 提交问题 | 保存类型/分类/内容/联系方式/版本/设备/日志；我的反馈可见，hasLogs=true | 是（experience/feedback） |
+| EXP-FEEDBACK-02 | 提交建议 | 类型/分类正确；不附日志时 hasLogs=false | 是 |
+| EXP-FEEDBACK-03 | 反馈校验 | 类型/分类/内容 5–2000/联系方式 200/日志 64KB/未登录均有明确错误 | 是 |
+| EXP-FEEDBACK-04 | 反馈限流 | 每小时 5 条，第 6 条 429 FEEDBACK_RATE_LIMIT | 是 |
+| EXP-FEEDBACK-05 | 我的反馈 | 按时间倒序；用户之间隔离；他人详情 404 | 是 |
+| EXP-FEEDBACK-06 | 反馈后台 | 令牌鉴权、统计、状态/类型/关键词筛选；列表不下发大段日志 | 是 |
+| EXP-FEEDBACK-07 | 后台处理 | 状态与答复写入时间线；用户可见答复；adminNote 不外泄；非法更新 400 | 是 |
+| EXP-FEEDBACK-08 | 后台页面 | /v1/admin/ui 可打开；未配置 ADMIN_TOKEN 时接口 404 | 是 |
+| EXP-FEEDBACK-09 | 删除反馈 | 用户列表与详情同步消失 | 是 |
+| EXP-FEEDBACK-10 | 反馈入口与导航 | 「我的」有“问题与建议”；三个反馈页面都注册 | 是（contract/two-oh） |
+| EXP-FEEDBACK-11 | 反馈页面文案 | 提交/成功/我的反馈/详情/时间线/错误空态完整 | 是 |
+| EXP-VERSION-01 | 版本接口 | versionName/versionCode/buildNumber/updatedAt/changelog 齐全 | 是（experience/version） |
+| EXP-VERSION-02 | changelog 一致性 | 最新条目与当前版本一致，含日期与说明 | 是 |
+| EXP-VERSION-03 | 客户端版本展示 | 「我的」底部、反馈页、反馈详情都显示版本 | 是（contract/two-oh） |
+| EXP-REL-06 | 版本单一来源 | version.json / Version.ets / app.json5 / 服务端版本 / CHANGELOG 一致 | 是 |
+| EXP-AVATAR-01 | 上传头像 | PNG 上传成功；公开可访问；URL 带缓存戳 | 是（experience/avatar） |
+| EXP-AVATAR-02 | 头像校验 | 格式/魔数/base64/2 MB/空数据均 400 | 是 |
+| EXP-AVATAR-03 | 更换头像 | 新 URL 生效；旧 URL 不再被引用 | 是 |
+| EXP-AVATAR-04 | 头像文件名 | 非法文件名与路径穿越 404 | 是 |
+| EXP-AVATAR-05 | 注销清理 | 注销后头像文件 404 | 是 |
+| EXP-AVATAR-06 | 客户端头像入口 | 相册选择、2 MB 限制、上传/失败提示；ApiClient 走 /me/avatar | 是（contract/two-oh） |
+| CL-FBL-01~05 | 反馈文案映射 | 状态/状态色/类型/分类/时间与页面一致 | 是（client-logic/feedback-labels） |
+| CL-VER-01 | 客户端版本号 | semver、versionCode 公式、buildNumber、更新时间合法 | 是 |
+| MAN-18 | 真机反馈全链路 | 我的→问题与建议→提交→我的反馈→详情时间线；后台答复可见 | 人工 |
+| MAN-19 | 真机头像 | 相册选择、2 MB 限制、成功/失败提示、重进仍显示 | 人工 |
+| MAN-20 | 真机版本展示 | 我的底部、反馈页与 /v1/version 一致 | 人工 |
 
 ## 10. 首次旅程与闭环
 
@@ -214,8 +283,10 @@
 | ID | 场景 / 操作 | 预期 | 自动化 |
 | --- | --- | --- | --- |
 | DEV-01 | 未登录冷启动 | 登录页出现“使用华为账号登录”与登录说明 | 是（device/ui-smoke） |
-| DEV-02 | 已登录冷启动 | 地图页出现标题、三个 Tab、“跑步领地/绕完一圈后出现在这里”、通知/定位旁白 | 是 |
+| DEV-02 | 已登录冷启动 | 地图页出现标题、三个 Tab、“跑步领地/绕完一圈后出现在这里”、通知/定位旁白，以及 2.0 图例（我的/他人/待确认）与比例尺 | 是 |
 | DEV-03 | 启动稳定性 | App 进程存活，布局 dump 有可读文本 | 是 |
+| DEV-04 | 真机「我的」页 | 点击底部“我的”，出现版本号与“问题与建议”入口 | 是 |
+| DEV-05 | 真机反馈页 | 点击“问题与建议”，反馈页可打开，含提交、我的反馈、日志开关 | 是 |
 
 ## 16. 需要人工确认的体验项
 
@@ -223,9 +294,9 @@
 列入 [RELEASE-CHECKLIST.md](./RELEASE-CHECKLIST.md)，每次发布前在真机确认：
 
 MAN-01、MAN-02、MAN-03、MAN-04、MAN-05、MAN-06、MAN-07、MAN-08、MAN-09、MAN-10、
-MAN-11、MAN-12、MAN-13、MAN-14、MAN-15。
+MAN-11、MAN-12、MAN-13、MAN-14、MAN-15、MAN-16、MAN-17、MAN-18、MAN-19、MAN-20、MAN-21。
 
-## 17. 明确不在 v1 自动化范围
+## 17. 明确不在自动化范围
 
 - 华为账号真实登录（需要 AGC + 真机账号）。
 - 系统定位/后台定位授权弹窗与锁屏后台采集。

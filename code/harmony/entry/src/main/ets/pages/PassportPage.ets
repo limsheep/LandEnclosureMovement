@@ -1,0 +1,180 @@
+import { Palette } from '../common/Theme';
+import { PassportResponse, StampItem } from '../services/ApiModels';
+import { ApiClient } from '../services/ApiClient';
+import { Nav } from '../services/Nav';
+import { Logger } from '../utils/Logger';
+
+const TAG: string = 'PassportPage';
+
+/** FR-16：16 枚固定印章与称号。 */
+@Component
+export struct PassportPage {
+  @State passport: PassportResponse = new PassportResponse();
+  @State loading: boolean = true;
+  @State failed: boolean = false;
+
+  aboutToAppear(): void {
+    this.load();
+  }
+
+  private load(): void {
+    const run = async (): Promise<void> => {
+      this.loading = true;
+      this.failed = false;
+      try {
+        this.passport = await ApiClient.get().passport();
+      } catch (error) {
+        Logger.warn(TAG, 'load failed ' + JSON.stringify(error));
+        this.failed = true;
+      } finally {
+        this.loading = false;
+      }
+    };
+    run();
+  }
+
+  @Builder
+  titleBar() {
+    Row() {
+      Text('‹')
+        .fontSize(26)
+        .fontColor($r('app.color.ink'))
+        .width(40)
+        .height(40)
+        .textAlign(TextAlign.Center)
+        .onClick(() => {
+          Nav.pop();
+        })
+      Text('印章护照')
+        .fontSize(20)
+        .fontWeight(FontWeight.Bold)
+        .fontColor($r('app.color.ink'))
+        .margin({ left: 4 })
+      Blank()
+    }
+    .width('100%')
+    .height(52)
+    .padding({ left: 8, right: 16 })
+  }
+
+  @Builder
+  stampCell(stamp: StampItem) {
+    Column({ space: 5 }) {
+      Stack({ alignContent: Alignment.Center }) {
+        Circle()
+          .width(46)
+          .height(46)
+          .fill(stamp.earned ? Palette.PENDING : Color.Transparent)
+          .stroke(stamp.earned ? Palette.PENDING : $r('app.color.line'))
+          .strokeWidth(1)
+          .opacity(stamp.earned ? 0.18 : 1)
+        Circle()
+          .width(38)
+          .height(38)
+          .fill(Color.Transparent)
+          .stroke(stamp.earned ? Palette.PENDING : $r('app.color.line'))
+          .strokeWidth(1)
+        Text(stamp.earned ? stamp.name.substring(0, 1) : '？')
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(stamp.earned ? Palette.PENDING : $r('app.color.ink_secondary'))
+      }
+      .width(46)
+      .height(46)
+
+      Text(stamp.name)
+        .fontSize(11)
+        .fontColor(stamp.earned ? $r('app.color.ink') : $r('app.color.ink_secondary'))
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .width('100%')
+        .textAlign(TextAlign.Center)
+      Text(stamp.earned ? '已获得' : '未解锁')
+        .fontSize(9)
+        .fontColor(stamp.earned ? Palette.PENDING : $r('app.color.ink_secondary'))
+        .width('100%')
+        .textAlign(TextAlign.Center)
+    }
+    .width('100%')
+    .padding({ top: 6, bottom: 6 })
+  }
+
+  build() {
+    NavDestination() {
+      Column() {
+        this.titleBar()
+        if (this.loading) {
+          Column() {
+            LoadingProgress()
+              .width(32)
+              .height(32)
+              .color($r('app.color.ink_secondary'))
+          }
+          .width('100%')
+          .layoutWeight(1)
+          .justifyContent(FlexAlign.Center)
+        } else if (this.failed) {
+          Column({ space: 12 }) {
+            Text('印章护照暂时打不开')
+              .fontSize(15)
+              .fontColor($r('app.color.ink'))
+            Text('重新加载')
+              .fontSize(14)
+              .fontColor($r('app.color.ink'))
+              .height(40)
+              .padding({ left: 16, right: 16 })
+              .borderRadius(20)
+              .borderWidth(1)
+              .borderColor($r('app.color.line'))
+              .onClick(() => {
+                this.load();
+              })
+          }
+          .width('100%')
+          .layoutWeight(1)
+          .justifyContent(FlexAlign.Center)
+        } else {
+          Column({ space: 6 }) {
+            Text(this.passport.title)
+              .fontSize(26)
+              .fontWeight(FontWeight.Bold)
+              .fontColor($r('app.color.ink'))
+              .width('100%')
+            Text(this.passport.earnedCount.toString() + ' / ' +
+              this.passport.total.toString() + ' 枚固定印章')
+              .fontSize(13)
+              .fontColor($r('app.color.ink_secondary'))
+              .width('100%')
+            Text('城市印章将在后续版本开放。固定印章只靠行为解锁，不可购买。')
+              .fontSize(11)
+              .fontColor($r('app.color.ink_secondary'))
+              .width('100%')
+          }
+          .alignItems(HorizontalAlign.Start)
+          .width('100%')
+          .padding({ left: 16, right: 16, top: 8, bottom: 12 })
+
+          Grid() {
+            ForEach(this.passport.stamps, (stamp: StampItem) => {
+              GridItem() {
+                this.stampCell(stamp)
+              }
+            }, (stamp: StampItem) => stamp.id)
+          }
+          .columnsTemplate('1fr 1fr 1fr 1fr')
+          .columnsGap(8)
+          .rowsGap(8)
+          .width('100%')
+          .layoutWeight(1)
+          .padding({ left: 12, right: 12 })
+          .scrollBar(BarState.Off)
+        }
+      }
+      .width('100%')
+      .height('100%')
+      .backgroundColor($r('app.color.paper'))
+    }
+    .hideTitleBar(true)
+    .backgroundColor($r('app.color.paper'))
+  }
+}

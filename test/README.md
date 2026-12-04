@@ -16,7 +16,7 @@ cd E:\yang\2026\dsh\LandEnclosureMovement
 
 node test/run-all.mjs              # 全部自动化用例（默认不含真机）
 node test/run-all.mjs --gate       # 发布门禁（等价；LE_TEST_DEVICE=1 时含真机）
-node test/run-all.mjs --device     # 额外跑真机 UI 冒烟（DEV-01~03）
+node test/run-all.mjs --device     # 额外跑真机 UI 冒烟（DEV-01~05）
 node test/run-all.mjs --only=experience,contract
 node test/run-all.mjs --list
 ```
@@ -44,10 +44,10 @@ test/
 ├── cases/
 │   ├── CASES.md            用例目录（CL-* / EXP-* / DEV-* / MAN-*）
 │   └── RELEASE-CHECKLIST.md 发布前人工验收清单
-├── client-logic/           客户端纯逻辑：format / copy / closure / geometry / theme
-├── experience/             体验链路：journey / map / start / workout / settlement /
-│                            records / leaderboard / notifications / account /
-│                            network / boot
+├── client-logic/           客户端纯逻辑：format / copy / closure / geometry / theme / feedback-labels
+├── experience/             体验链路：journey / map / start / workout / settlement / p0 /
+│                            records / records-cloud / leaderboard / notifications /
+│                            feedback / version / avatar / naming / account / network / boot
 ├── contract/               源码契约：权限、隐私、导航、文案、无障碍、关键接线
 ├── device/                 真机 UI 冒烟（hdc）
 ├── lib/                    测试夹具（服务端、轨迹、.ets 转译、源码读取）
@@ -62,8 +62,8 @@ test/
 | 套件 | 命令 | 证明 |
 | --- | --- | --- |
 | server | `node --test code/server/test/*.test.js` | PRD 13 节规则、接口、华为验签 |
-| client-logic | `node --experimental-transform-types --test test/client-logic/*.test.mjs` | 文案与格式逐字一致、收口提示、几何 |
-| experience | `node --test test/experience/*.test.mjs` | 真实用户旅程端到端 |
+| client-logic | `node --experimental-transform-types --test test/client-logic/*.test.mjs` | 文案与格式逐字一致、收口提示、几何、反馈标签、版本号 |
+| experience | `node --test test/experience/*.test.mjs` | 真实用户旅程端到端（含 2.0 P0、反馈、版本、头像） |
 | contract | `node --test test/contract/*.test.mjs` | 权限/导航/文案集中/旁白/接线 |
 | cases | `node test/tools/check-cases.mjs` | CASES.md ↔ 测试 ↔ 发布清单一致 |
 
@@ -99,13 +99,17 @@ node test/device/ui-smoke.mjs --require-device --screenshot
 
 hdc 查找顺序：`$env:HDC_PATH` → PATH → DevEco Studio 默认安装目录。
 脚本只冷启动 App、dump 布局、断言文案，不点击、不产生领地数据。
-DEV-01（未登录登录页）与 DEV-02（已登录地图页）按当前登录态二选一执行，另一条显示 SKIP。
+DEV-01（未登录登录页）、DEV-02（已登录地图页 + 2.0 图例/比例尺）按当前登录态二选一执行；
+已登录时继续点击「我的」与「问题与建议」，验证 DEV-04/DEV-05；DEV-03 检查进程存活。
+脚本结束时会 force-stop App。
 
 ## 用例覆盖概览
 
-- 152 条自动化用例（含 3 条真机 UI 冒烟）+ 15 条真机人工用例，覆盖 UX 第 8 节全部文案、PRD 13 节
-  验收 1–12、三层隔离、覆盖/整块划转/合并、五种未发放原因、通知、榜单、
-  注销、断网补传、启动持久化、权限与无障碍结构。
+- 201 条自动化用例（含 5 条真机 UI 冒烟）+ 21 条真机人工用例，覆盖 UX 2.0 开场手册、
+  地图图例/比例尺、领地命名/编年史、反馈（提交/我的反馈/详情/后台）、版本、头像、
+  2.0 P0 地基（D8/D9、结算限流、速度交叉校验、8s 超时、记录云端分页），以及 v1 的
+  UX 第 8 节全部文案、PRD 13 节验收 1–12、三层隔离、覆盖/整块划转/合并、
+  五种未发放原因、通知、榜单、注销、断网补传、启动持久化、权限与无障碍结构。
 - 无法自动化的部分（真实华为账号、系统授权弹窗、锁屏后台、华为地图渲染、
   深色模式/大字号观感）在 `RELEASE-CHECKLIST.md` 里逐项确认。
 

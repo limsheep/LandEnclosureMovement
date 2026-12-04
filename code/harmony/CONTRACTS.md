@@ -246,8 +246,8 @@ class TerritoryService {
 
 class RecordsService {
   static get(): RecordsService
-  async list(limit: number): Promise<LocalSession[]>
-  async detail(localId: string): Promise<LocalSession | null>
+  async list(limit: number): Promise<LocalSession[]>        // 本地 + 云端按 serverId 合并
+  async detail(localId: string): Promise<LocalSession | null> // 云端记录按需补 points
   async delete(localId: string): Promise<void>              // 本地删；有 serverId 时通知服务端删记录（不撤领地）
 }
 ```
@@ -259,12 +259,14 @@ class RecordsService {
 | `pages/LoginPage.ets` | `LoginPage` | 华为账号登录、取消提示、错误提示 |
 | `pages/HomePage.ets` | `HomePage` | 底部分段（地图 / 记录 / 我的），内含三个 Tab |
 | `pages/MapPage.ets` | `MapPage` | 运动分段、地图、摘要卡、开始/继续按钮、进行中条、领地详情弹层、开始确认、权限说明；首次进入有权限时定位到当前位置，地图右下角有常驻「定位」按钮 |
-| `pages/WorkoutPage.ets` | `WorkoutPage` | 全屏运动中：地图轨迹（绿色起点、红色终点，终点跟随最新定位）、状态条、时长距离配速、预计面积、暂停/继续/结束、结束确认 |
-| `pages/SettlementPage.ets` | `SettlementPage` | 全屏结算：确认中 / 已发放 / 未发放 / 等待同步；轨迹带绿起/红终标记 |
+| `pages/WorkoutPage.ets` | `WorkoutPage` | 全屏运动中：地图轨迹（绿色起点、红色终点，终点跟随最新定位）、收口罗盘、时长距离配速、预计面积、暂停/继续/结束、结束确认 |
+| `pages/SettlementPage.ets` | `SettlementPage` | 全屏结算：确认中 / 已发放 / 未发放 / 等待同步；已发放有落印动画；轨迹带绿起/红终标记 |
 | `pages/RecordsPage.ets` | `RecordsPage` | 记录列表、空状态、左滑删除 |
 | `pages/RecordDetailPage.ets` | `RecordDetailPage` | 记录详情、轨迹（绿起/红终标记）、四格摘要、删除 |
 | `pages/MinePage.ets` | `MinePage` | 三层卡片、入口列表（含问题与建议）、编辑昵称、底部版本号 |
 | `pages/FeedbackPage.ets` | `FeedbackPage` | 问题/建议、分类、描述、联系方式、附带日志、版本/设备信息、提交成功 |
+| `pages/FeedbackHistoryPage.ets` | `FeedbackHistoryPage` | 我的反馈列表、状态、最新答复、刷新 |
+| `pages/FeedbackDetailPage.ets` | `FeedbackDetailPage` | 反馈详情、官方答复、状态时间线、版本信息 |
 | `pages/LeaderboardPage.ets` | `LeaderboardPage` | 运动分段 + 城市/全国 + 榜单 + 本人行 |
 | `pages/NotificationsPage.ets` | `NotificationsPage` | 通知列表、已读、点按回地图 |
 | `pages/PrivacyPage.ets` | `PrivacyPage` | 隐私说明静态页 |
@@ -279,11 +281,14 @@ class FeedbackService {
   deviceLabel(): string
   logLineCount(): number
   logPreview(): string
+  async history(): Promise<FeedbackItem[]>
+  async detail(id: string): Promise<FeedbackDetail>
   async submit(type: string, category: string, content: string, contact: string,
     includeLogs: boolean): Promise<FeedbackCreated>
 }
 ```
 
+- 用户可见 `status / reply / history`；`adminNote` 仅后台可见，客户端不请求；
 - `Logger` 维护最近 400 行进程内日志；`snapshot()` 脱敏 `Bearer` / token / secret / authorizationCode；
 - 反馈日志是**快照**，不读取系统 hilog，因此不需要 `READ_LOGS` 权限；
 - `common/Version.ets` 由 `scripts/version.mjs` 生成，展示 `AppVersion.NAME/CODE`。

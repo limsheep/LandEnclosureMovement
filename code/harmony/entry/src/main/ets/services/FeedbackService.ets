@@ -2,7 +2,7 @@ import { deviceInfo } from '@kit.BasicServicesKit';
 import { AppVersion } from '../common/Version';
 import { AppError, Logger } from '../utils/Logger';
 import { ApiClient } from './ApiClient';
-import { FeedbackCreated } from './ApiModels';
+import { FeedbackCreated, FeedbackDetail, FeedbackItem } from './ApiModels';
 
 const TAG: string = 'FeedbackService';
 
@@ -34,6 +34,28 @@ export class FeedbackService {
 
   logPreview(): string {
     return Logger.snapshot();
+  }
+
+  async history(): Promise<FeedbackItem[]> {
+    try {
+      return await ApiClient.get().myFeedback();
+    } catch (error) {
+      if (error instanceof AppError) {
+        throw error;
+      }
+      throw new AppError('NETWORK', '网络不可用，暂时看不到反馈');
+    }
+  }
+
+  async detail(id: string): Promise<FeedbackDetail> {
+    try {
+      return await ApiClient.get().feedbackDetail(id);
+    } catch (error) {
+      if (error instanceof AppError) {
+        throw error;
+      }
+      throw new AppError('NETWORK', '网络不可用，暂时看不到反馈');
+    }
   }
 
   async submit(type: string, category: string, content: string, contact: string,

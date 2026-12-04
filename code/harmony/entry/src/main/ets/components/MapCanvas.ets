@@ -5,6 +5,7 @@ import { Palette } from '../common/Theme';
 import { Coord } from '../common/Coord';
 import { Geo } from '../common/Geo';
 import { AppConfig } from '../services/Config';
+import { ChangeItem } from '../services/ApiModels';
 import { Logger } from '../utils/Logger';
 
 const TAG: string = 'MapBridge';
@@ -32,6 +33,8 @@ export class MapBridge {
   private eventManager: map.MapEventManager | null = null;
   private territories: TerritoryOverlay[] = [];
   private ownMarkers: map.Marker[] = [];
+  private labelMarkers: map.Marker[] = [];
+  private changePolygons: map.MapPolygon[] = [];
   private trackOverlays: TrackOverlay[] = [];
   private trackSeq: number = 0;
   private meMarker: map.Marker | null = null;
@@ -71,6 +74,21 @@ export class MapBridge {
 
   isReady(): boolean {
     return this.ready;
+  }
+
+  /** 当前相机纬度/缩放下的米/像素，用于比例尺。 */
+  metersPerPixel(): number {
+    if (this.controller === null) {
+      return 1;
+    }
+    try {
+      const camera = this.controller.getCameraPosition();
+      const lat = camera.target.latitude;
+      return 156543.03392 * Math.cos(lat * Math.PI / 180) /
+        Math.pow(2, camera.zoom);
+    } catch (error) {
+      return 1;
+    }
   }
 
   setViewportSize(widthVp: number, heightVp: number): void {
@@ -167,6 +185,79 @@ export class MapBridge {
     }
   }
 
+  /** 近 7 天变化图层：用 bbox 矩形近似，获得为绿、失去为红。 */
+  drawChanges(list: ChangeItem[]): void {
+    if (this.controller === null) {
+      return;
+    }
+    this.clearChanges();
+    for (const item of list) {
+      if (item.bbox.length !== 4) {
+        continue;
+      }
+      const ring: number[][] = [
+        [item.bbox[0], item.bbox[1]],
+        [item.bbox[2], item.bbox[1]],
+        [item.bbox[2], item.bbox[3]],
+        [item.bbox[0], item.bbox[3]],
+        [item.bbox[0], item.bbox[1]]
+      ];
+      const points: mapCommon.LatLng[] = [];
+      for (const pair of ring) {
+        const gcj = Coord.wgs84ToGcj02(pair[1], pair[0]);
+        points.push({ latitude: gcj[0], longitude: gcj[1] });
+      }
+      const color = item.type === 'gained' ? Palette.RIDE : Palette.DANGER;
+      const options: mapCommon.MapPolygonOptions = {
+        points: points,
+        clickable: false,
+        fillColor: Palette.argb(color, 0.18),
+        strokeColor: Palette.argb(color, 0.75),
+        strokeWidth: vp2px(1.5),
+        geodesic: false,
+        jointType: mapCommon.JointType.DEFAULT,
+        visible: true,
+        zIndex: 5
+      };
+      this.controller.addPolygon(options).then((polygon: map.MapPolygon) => {
+        this.changePolygons.push(polygon);
+      }).catch((error: BusinessError) => {
+        Logger.warn(TAG, 'add change polygon failed ' + JSON.stringify(error));
+      });
+    }
+  }
+
+  clearChanges(): void {
+    for (const polygon of this.changePolygons) {
+      try {
+        polygon.remove();
+      } catch (error) {
+        Logger.warn(TAG, 'remove change polygon failed');
+      }
+    }
+    this.changePolygons = [];
+  }
+
+  /** 地图 +/− 控件：保持相机中心，只改缩放。 */
+  zoomBy(delta: number): void {
+    if (this.controller === null) {
+      return;
+    }
+    try {
+      const camera = this.controller.getCameraPosition();
+      const zoom = Math.max(3, Math.min(20, camera.zoom + delta));
+      const position: mapCommon.CameraPosition = {
+        target: camera.target,
+        zoom: zoom
+      };
+      this.programmaticMoveUntilMs = Date.now() + 400;
+      this.controller.animateCamera(map.newCameraPosition(position), 180);
+      this.lastZoom = zoom;
+    } catch (error) {
+      Logger.warn(TAG, 'zoomBy failed ' + JSON.stringify(error));
+    }
+  }
+
   /** 把几何框进屏幕。底部留白给信息板。 */
   fitGeometry(geometry: Geometry, bottomPaddingVp: number): void {
     const box = Geo.bboxOfGeometry(geometry);
@@ -217,15 +308,23 @@ export class MapBridge {
     this.clearTerritories();
     const seq = ++this.renderSeq;
     let markersLeft = 50;
+    let labelsLeft = 12;
+    const labelsEnabled = AppStorage.get<boolean>('settings.mapLabels') !== false;
     for (const territory of list) {
       const own = territory.owner.id === ownUserId;
       this.addTerritoryPolygons(territory.geometry, territory.id, sport, own, false, seq);
-      if (own && markersLeft > 0 && this.lastZoom >= 12) {
-        const ring = MapBridge.outerRing(territory.geometry);
-        if (ring.length > 2) {
-          const center = Geo.centroidOfRing(ring);
+      const ring = MapBridge.outerRing(territory.geometry);
+      if (ring.length > 2) {
+        const center = Geo.centroidOfRing(ring);
+        if (own && markersLeft > 0 && this.lastZoom >= 12) {
           this.addOwnMarker(center.latitude, center.longitude, seq);
           markersLeft--;
+        }
+        // UX 2.0：自己的/他人的命名领地在足够缩放时显示名字；最多 12 个。
+        if (labelsEnabled && labelsLeft > 0 && territory.name.length > 0 &&
+          this.lastZoom >= (own ? 12 : 15)) {
+          this.addNameMarker(center.latitude, center.longitude, territory.name, own, seq);
+          labelsLeft--;
         }
       }
     }
@@ -293,6 +392,40 @@ export class MapBridge {
       }
     }
     this.territories = kept;
+  }
+
+  private addNameMarker(lat: number, lng: number, name: string, own: boolean,
+    seq: number): void {
+    if (this.controller === null) {
+      return;
+    }
+    const gcj = Coord.wgs84ToGcj02(lat, lng);
+    const options: mapCommon.MarkerOptions = {
+      position: { latitude: gcj[0], longitude: gcj[1] },
+      showIcon: false,
+      clickable: false,
+      visible: true,
+      annotations: [{
+        content: name,
+        color: own ? 0xFF17211B : 0xFF5E6A62,
+        fontSize: 12,
+        strokeColor: 0xFFFFFFFF,
+        strokeWidth: 2
+      }]
+    };
+    this.controller.addMarker(options).then((marker: map.Marker) => {
+      if (seq !== this.renderSeq) {
+        try {
+          marker.remove();
+        } catch (error) {
+          Logger.warn(TAG, 'remove stale label failed');
+        }
+        return;
+      }
+      this.labelMarkers.push(marker);
+    }).catch((error: BusinessError) => {
+      Logger.warn(TAG, 'add name label failed ' + JSON.stringify(error));
+    });
   }
 
   private addTerritoryPolygons(geometry: Geometry, territoryId: string, sport: Sport, own: boolean,
@@ -666,6 +799,14 @@ export class MapBridge {
       }
     }
     this.ownMarkers = [];
+    for (const marker of this.labelMarkers) {
+      try {
+        marker.remove();
+      } catch (error) {
+        Logger.warn(TAG, 'remove label marker failed');
+      }
+    }
+    this.labelMarkers = [];
   }
 
   /** 自己的位置标记（“我”）。不依赖系统蓝点，避免和领地混淆。 */
@@ -724,6 +865,7 @@ export class MapBridge {
 
   clearAll(): void {
     this.clearTerritories();
+    this.clearChanges();
     this.clearTrack();
     this.hideMe();
   }

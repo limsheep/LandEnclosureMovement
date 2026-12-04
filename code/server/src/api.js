@@ -14,8 +14,19 @@ import { ApiError, badRequest, conflict, forbidden, notFound, unauthorized } fro
 import { createHuaweiAuth, huaweiConfigFromEnv } from './huawei.js';
 import { appendPointBatch } from './points.js';
 import { withLock } from './mutex.js';
-import { buildLeaderboard, cityForUser } from './leaderboard.js';
+import { withPgAdvisoryLock } from './pg-lock.js';
+import { buildLeaderboard, cityForUser, cityForUserSport } from './leaderboard.js';
 import { finishSession } from './settlement.js';
+import { buildPassport } from './passport.js';
+import { seasonWindow } from './season.js';
+import { buildBounties } from './bounties.js';
+import { buildOpponents } from './opponents.js';
+import {
+  cityForUserPg, layerSummariesPg, leaderboardCityPg, leaderboardNationalPg, listLedgerPg, listNotificationsPg, listSessionsPg,
+  passportPg, seasonLeaderboardPg,
+  listTerritoriesPg, pgReadEnabled, sessionDetailPg, unreadNotificationCountPg
+} from './pg-read.js';
+import { emblemById } from './emblems.js';
 import { publicUser, sessionSummary } from './store.js';
 import { bboxOfGeometry, simplifyGeometry } from './geo.js';
 
@@ -159,6 +170,7 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
   huaweiAuth = null, adminToken = '' }) {
   const app = express();
   const effectiveAdminToken = String(adminToken ?? '').trim();
+  const settleAttempts = new Map();
   const verifier = huaweiAuth ?? createHuaweiAuth(huaweiConfigFromEnv());
   app.set('trust proxy', true);
   app.disable('x-powered-by');
@@ -243,6 +255,12 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
         throw badRequest('status 必须是 new / in_progress / resolved / closed');
       }
       patch.status = body.status;
+    }
+    if (body.reply !== undefined) {
+      if (typeof body.reply !== 'string' || body.reply.length > 2000) {
+        throw badRequest('reply 必须是不超过 2000 字的字符串');
+      }
+      patch.reply = body.reply.trim();
     }
     if (body.adminNote !== undefined) {
       if (typeof body.adminNote !== 'string' || body.adminNote.length > 4000) {
@@ -343,13 +361,37 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
     res.status(204).end();
   }));
 
-  router.get('/me', (req, res) => {
+  router.get('/me', asyncHandler(async (req, res) => {
+    let layers = store.layerSummaries(req.user.id);
+    if (process.env.PG_READ_ME === '1') {
+      try {
+        const pgLayers = await layerSummariesPg(req.user.id);
+        if (pgLayers !== null) {
+          layers = pgLayers;
+        }
+      } catch (error) {
+        console.error('[pg-read] me layers failed, fallback JSON: ' +
+          String(error?.message ?? error));
+      }
+    }
+    let city = cityForUser(store, req.user.id);
+    if (process.env.PG_READ_CITY === '1') {
+      try {
+        const pgCity = await cityForUserPg(req.user.id);
+        if (pgCity !== null) {
+          city = pgCity;
+        }
+      } catch (error) {
+        console.error('[pg-read] city failed, fallback JSON: ' +
+          String(error?.message ?? error));
+      }
+    }
     res.json({
       user: publicUser(req.user),
-      layers: store.layerSummaries(req.user.id),
-      city: cityForUser(store, req.user.id)
+      layers,
+      city
     });
-  });
+  }));
 
   const updateNickname = asyncHandler(async (req, res) => {
     const body = req.body ?? {};
@@ -362,6 +404,60 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
   router.patch('/me', updateNickname);
   // HarmonyOS http 模块的 RequestMethod 没有 PATCH，提供语义完全相同的别名。
   router.post('/me/nickname', updateNickname);
+
+  router.get('/me/passport', asyncHandler(async (req, res) => {
+    if (process.env.PG_READ_PASSPORT === '1') {
+      try {
+        const pgPassport = await passportPg(req.user.id);
+        if (pgPassport !== null) {
+          res.json(pgPassport);
+          return;
+        }
+      } catch (error) {
+        console.error('[pg-read] passport failed, fallback JSON: ' +
+          String(error?.message ?? error));
+      }
+    }
+    res.json(buildPassport(store, req.user.id));
+  }));
+
+  router.get('/me/feedback', (req, res) => {
+    const items = store.listFeedbackByUser(req.user.id).slice(0, 100).map((item) => ({
+      id: item.id,
+      type: item.type,
+      category: item.category,
+      content: item.content,
+      status: item.status,
+      reply: item.reply ?? '',
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+      hasLogs: typeof item.logText === 'string' && item.logText.length > 0
+    }));
+    res.json({ items });
+  });
+
+  router.get('/me/feedback/:id', (req, res) => {
+    const item = store.getFeedback(req.params.id);
+    if (item === null || item.userId !== req.user.id) {
+      throw notFound('反馈不存在');
+    }
+    res.json({
+      feedback: {
+        id: item.id,
+        type: item.type,
+        category: item.category,
+        content: item.content,
+        status: item.status,
+        reply: item.reply ?? '',
+        history: Array.isArray(item.history) ? item.history : [],
+        createdAt: item.createdAt,
+        updatedAt: item.updatedAt,
+        appVersion: item.appVersion,
+        versionCode: item.versionCode,
+        hasLogs: typeof item.logText === 'string' && item.logText.length > 0
+      }
+    });
+  });
 
   router.post('/feedback', asyncHandler(async (req, res) => {
     const body = req.body ?? {};
@@ -485,14 +581,52 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
     res.json({ session: sessionSummary(session) });
   }));
 
-  router.get('/sessions', (req, res) => {
+  router.get('/sessions', asyncHandler(async (req, res) => {
     const limit = parseLimit(req.query.limit, 50, 200);
-    const sessions = store.listSessionsForUser(req.user.id, limit)
-      .map((session) => sessionSummary(session));
-    res.json({ sessions });
-  });
+    const before = typeof req.query.before === 'string' && req.query.before.length > 0
+      ? req.query.before : null;
+    if (before !== null && !Number.isFinite(Date.parse(before))) {
+      throw badRequest('before 必须是 ISO 8601 时间');
+    }
+    if (process.env.PG_READ_SESSIONS === '1') {
+      try {
+        const pgPage = await listSessionsPg(req.user.id, limit, before);
+        if (pgPage !== null) {
+          res.json(pgPage);
+          return;
+        }
+      } catch (error) {
+        console.error('[pg-read] sessions failed, fallback JSON: ' +
+          String(error?.message ?? error));
+      }
+    }
+    // 多取一条判断是否还有下一页；客户端用 nextBefore 继续翻。
+    const page = store.listSessionsForUser(req.user.id, limit + 1, before);
+    const hasMore = page.length > limit;
+    const sessions = page.slice(0, limit).map((session) => sessionSummary(session));
+    res.json({
+      sessions,
+      hasMore,
+      nextBefore: sessions.length > 0 ? sessions[sessions.length - 1].startedAt : null
+    });
+  }));
 
-  router.get('/sessions/:id', (req, res) => {
+  router.get('/sessions/:id', asyncHandler(async (req, res) => {
+    if (process.env.PG_READ_SESSIONS === '1') {
+      try {
+        const pgDetail = await sessionDetailPg(req.params.id, req.user.id);
+        if (pgDetail !== null) {
+          res.json({
+            session: pgDetail.session,
+            points: pgDetail.points.map(pointView)
+          });
+          return;
+        }
+      } catch (error) {
+        console.error('[pg-read] session detail failed, fallback JSON: ' +
+          String(error?.message ?? error));
+      }
+    }
     const session = store.getSession(req.params.id);
     if (!session) {
       throw notFound('运动会话不存在');
@@ -504,7 +638,7 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
       session: sessionSummary(session),
       points: session.points.map(pointView)
     });
-  });
+  }));
 
   router.delete('/sessions/:id', asyncHandler(async (req, res) => {
     const session = store.getSession(req.params.id);
@@ -590,10 +724,26 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
     if (session.userId !== req.user.id) {
       throw forbidden('只能结束自己的运动');
     }
+    // P0 限流：单账号 6 次/小时、10 次/24 小时；幂等重放不计入。
+    const terminal = session.status === 'finished' && session.finish;
+    if (!terminal) {
+      const nowMs = Date.now();
+      const attempts = (settleAttempts.get(req.user.id) ?? [])
+        .filter((time) => nowMs - time <= 24 * 60 * 60 * 1000);
+      if (attempts.filter((time) => nowMs - time <= 60 * 60 * 1000).length >= 6 ||
+        attempts.length >= 10) {
+        throw new ApiError(429, 'SETTLE_RATE_LIMIT', '结算太频繁，请稍后再试');
+      }
+      attempts.push(nowMs);
+      settleAttempts.set(req.user.id, attempts);
+    }
+
     const body = req.body ?? {};
     const startedAt = Date.now();
     const response = await withLock(`sport:${session.sport}`, () =>
-      finishSession({ store, user: req.user, sessionId: session.id, body, now: now() })
+      withPgAdvisoryLock(`land-enclosure:sport:${session.sport}`, () =>
+        finishSession({ store, user: req.user, sessionId: session.id, body, now: now() })
+      )
     );
     const elapsed = Date.now() - startedAt;
     console.log(`[settle] ${session.id} points=${session.points.length} ms=${elapsed}` +
@@ -601,7 +751,7 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
     res.json(response);
   }));
 
-  router.get('/territories', (req, res) => {
+  router.get('/territories', asyncHandler(async (req, res) => {
     const { sport } = req.query;
     if (!isSport(sport)) {
       throw badRequest('sport 必须是 run / ride / walk');
@@ -609,6 +759,19 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
     const bbox = parseBbox(req.query.bbox);
     const zoom = parseZoom(req.query.zoom);
     const simplified = zoom < TRACK_POLICY.SIMPLIFY_ZOOM;
+
+    if (pgReadEnabled()) {
+      try {
+        const pgResult = await listTerritoriesPg(sport, bbox, zoom);
+        if (pgResult !== null) {
+          res.json(pgResult);
+          return;
+        }
+      } catch (error) {
+        console.error('[pg-read] territories failed, fallback JSON: ' +
+          String(error?.message ?? error));
+      }
+    }
 
     let territories = store.territoriesForSport(sport)
       .filter((territory) => {
@@ -639,6 +802,48 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
     });
 
     res.json({ territories: views, truncated });
+  }));
+
+  router.get('/me/lost', (req, res) => {
+    const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const items = store.listNotifications(req.user.id, 500)
+      .filter((item) => item.event === 'whole_lost' || item.event === 'partial_lost')
+      .filter((item) => item.reclaimed !== true)
+      .filter((item) => Date.parse(item.occurredAt) >= cutoff)
+      .map((item) => ({
+        ...store.notificationView(item),
+        daysLeft: Math.max(0, Math.ceil(
+          (Date.parse(item.occurredAt) + 7 * 24 * 60 * 60 * 1000 - Date.now()) /
+          (24 * 60 * 60 * 1000)))
+      }));
+    res.json({ items });
+  });
+
+  router.get('/changes', (req, res) => {
+    const { sport } = req.query;
+    if (!isSport(sport)) {
+      throw badRequest('sport 必须是 run / ride / walk');
+    }
+    const days = Math.max(1, Math.min(7, Number(req.query.days ?? 7)));
+    const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+    const items = store.listChanges(sport, since, 300).map((item) => ({
+      id: item.id,
+      type: item.type,
+      areaM2: item.areaM2,
+      bbox: item.bbox,
+      at: item.at,
+      user: publicUser(store.getUser(item.userId))
+    }));
+    res.json({ sport, since, items });
+  });
+
+  router.get('/opponents', (req, res) => {
+    const { sport } = req.query;
+    if (!isSport(sport)) {
+      throw badRequest('sport 必须是 run / ride / walk');
+    }
+    const bbox = parseBbox(req.query.bbox);
+    res.json({ sport, ...buildOpponents(store, req.user, sport, bbox) });
   });
 
   router.get('/territories/:id', (req, res) => {
@@ -647,6 +852,100 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
       throw notFound('领地不存在');
     }
     res.json({ territory: store.territoryView(territory) });
+  });
+
+  router.post('/territories/:id/emblem', (req, res) => {
+    const territory = store.getTerritory(req.params.id);
+    if (!territory) {
+      throw notFound('领地不存在');
+    }
+    if (territory.userId !== req.user.id) {
+      throw forbidden('只能给自己的领地换徽记');
+    }
+    const emblemId = req.body?.emblem;
+    if (typeof emblemId !== 'string') {
+      throw badRequest('emblem 必须是字符串');
+    }
+    if (emblemId.length === 0) {
+      const updated = store.updateTerritory(territory.id, {
+        emblem: '',
+        revision: (territory.revision ?? 1) + 1,
+        updatedAt: new Date().toISOString()
+      });
+      res.json({ territory: store.territoryView(updated) });
+      return;
+    }
+    const emblem = emblemById(emblemId);
+    if (emblem === null) {
+      throw badRequest('未知的徽记');
+    }
+    const earned = buildPassport(store, req.user.id).earnedCount;
+    if (earned < emblem.threshold) {
+      throw new ApiError(403, 'EMBLEM_LOCKED', '印章不足，徽记尚未解锁');
+    }
+    const nowIso = new Date().toISOString();
+    const events = Array.isArray(territory.lineageEvents) ? territory.lineageEvents.slice() : [];
+    events.push({
+      at: nowIso,
+      type: 'emblem_changed',
+      from: territory.emblem ?? '',
+      to: emblem.id,
+      userId: req.user.id
+    });
+    const updated = store.updateTerritory(territory.id, {
+      emblem: emblem.id,
+      revision: (territory.revision ?? 1) + 1,
+      lineageEvents: events,
+      updatedAt: nowIso
+    });
+    res.json({ territory: store.territoryView(updated) });
+  });
+
+  router.post('/territories/:id/name', (req, res) => {
+    const territory = store.getTerritory(req.params.id);
+    if (!territory) {
+      throw notFound('领地不存在');
+    }
+    if (territory.userId !== req.user.id) {
+      throw forbidden('只能给自己的领地命名');
+    }
+    const raw = req.body?.name;
+    if (typeof raw !== 'string') {
+      throw badRequest('name 必须是字符串');
+    }
+    const name = raw.trim();
+    const length = Array.from(name).length;
+    if (length < 2 || length > 8) {
+      throw badRequest('领地名需要 2–8 个字符');
+    }
+    if (name === (territory.name ?? '')) {
+      res.json({ territory: store.territoryView(territory) });
+      return;
+    }
+    const now = Date.now();
+    if (territory.renamedAt) {
+      const last = Date.parse(territory.renamedAt);
+      if (Number.isFinite(last) && now - last < TRACK_POLICY.TERRITORY_RENAME_COOLDOWN_MS) {
+        throw new ApiError(429, 'RENAME_COOLDOWN', '领地改名冷却中，7 天后可再改');
+      }
+    }
+    const nowIso = new Date(now).toISOString();
+    const events = Array.isArray(territory.lineageEvents) ? territory.lineageEvents.slice() : [];
+    events.push({
+      at: nowIso,
+      type: 'renamed',
+      from: territory.name ?? '',
+      to: name,
+      userId: req.user.id
+    });
+    const updated = store.updateTerritory(territory.id, {
+      name,
+      renamedAt: nowIso,
+      revision: (territory.revision ?? 1) + 1,
+      lineageEvents: events,
+      updatedAt: nowIso
+    });
+    res.json({ territory: store.territoryView(updated) });
   });
 
   router.delete('/territories/:id', asyncHandler(async (req, res) => {
@@ -671,20 +970,32 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
     res.status(204).end();
   }));
 
-  router.get('/ledger', (req, res) => {
+  router.get('/ledger', asyncHandler(async (req, res) => {
     const sport = req.query.sport;
     if (sport !== undefined && !isSport(sport)) {
       throw badRequest('sport 必须是 run / ride / walk');
     }
     const limit = parseLimit(req.query.limit, 100, 500);
+    if (process.env.PG_READ_LEDGER === '1') {
+      try {
+        const pgEntries = await listLedgerPg(req.user.id, sport ?? null, limit);
+        if (pgEntries !== null) {
+          res.json({ entries: pgEntries.map((entry) => store.ledgerView(entry)) });
+          return;
+        }
+      } catch (error) {
+        console.error('[pg-read] ledger failed, fallback JSON: ' +
+          String(error?.message ?? error));
+      }
+    }
     const entries = store.listLedger(req.user.id, {
       sport: sport ?? null,
       limit
     }).map((entry) => store.ledgerView(entry));
     res.json({ entries });
-  });
+  }));
 
-  router.get('/leaderboard', (req, res) => {
+  router.get('/leaderboard', asyncHandler(async (req, res) => {
     const { sport, scope, city } = req.query;
     if (!isSport(sport)) {
       throw badRequest('sport 必须是 run / ride / walk');
@@ -699,22 +1010,222 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
       }
       cityName = city.trim();
     }
+    if (process.env.PG_READ_LEADERBOARD === '1') {
+      try {
+        const pgBoard = scope === 'national'
+          ? await leaderboardNationalPg(sport, req.user.id)
+          : await leaderboardCityPg(store, sport, cityName, req.user.id);
+        if (pgBoard !== null) {
+          res.json(pgBoard);
+          return;
+        }
+      } catch (error) {
+        console.error('[pg-read] leaderboard failed, fallback JSON: ' +
+          String(error?.message ?? error));
+      }
+    }
     res.json(buildLeaderboard(store, {
       sport,
       scope,
       city: cityName,
       currentUser: req.user
     }));
-  });
+  }));
 
-  router.get('/notifications', (req, res) => {
+  router.get('/me/season', asyncHandler(async (req, res) => {
+    const sport = req.query.sport;
+    if (!isSport(sport)) {
+      throw badRequest('sport 必须是 run / ride / walk');
+    }
+    const window = seasonWindow(new Date());
+    const row = store.seasonScore(req.user.id, sport, window.weekId);
+    const all = store.listSeasonScores(window.weekId, sport);
+    const index = all.findIndex((item) => item.userId === req.user.id);
+    let city = cityForUserSport(store, req.user.id, sport);
+    if (process.env.PG_READ_CITY === '1') {
+      try {
+        const pgCity = await cityForUserPg(req.user.id, sport);
+        if (pgCity !== null) {
+          city = pgCity;
+        }
+      } catch (error) {
+        console.error('[pg-read] season city failed, fallback JSON: ' +
+          String(error?.message ?? error));
+      }
+    }
+    const cityRows = city === null ? [] : all.filter((item) =>
+      cityForUserSport(store, item.userId, sport) === city);
+    const cityIndex = cityRows.findIndex((item) => item.userId === req.user.id);
+    const milestones = [200, 600, 1200, 2000];
+    res.json({
+      sport,
+      weekId: window.weekId,
+      startAt: window.startAt,
+      endAt: window.endAt,
+      points: row?.points ?? 0,
+      nationalRank: index >= 0 ? index + 1 : null,
+      cityRank: cityIndex >= 0 ? cityIndex + 1 : null,
+      city,
+      milestones,
+      claimedRewards: milestones.filter((value) =>
+        store.hasSeasonReward(req.user.id, sport, window.weekId, value))
+    });
+  }));
+
+  router.post('/me/season/reward', asyncHandler(async (req, res) => {
+    const { sport, threshold } = req.body ?? {};
+    if (!isSport(sport)) {
+      throw badRequest('sport 必须是 run / ride / walk');
+    }
+    const milestones = [200, 600, 1200, 2000];
+    if (!milestones.includes(threshold)) {
+      throw badRequest('threshold 必须是 200 / 600 / 1200 / 2000');
+    }
+    const window = seasonWindow(new Date());
+    const row = store.seasonScore(req.user.id, sport, window.weekId);
+    if ((row?.points ?? 0) < threshold) {
+      throw new ApiError(403, 'REWARD_LOCKED', '赛季分不足，奖励尚未解锁');
+    }
+    if (store.hasSeasonReward(req.user.id, sport, window.weekId, threshold)) {
+      return res.json({ threshold, claimed: true });
+    }
+    store.addSeasonReward({
+      userId: req.user.id,
+      sport,
+      weekId: window.weekId,
+      threshold
+    });
+    await store.save();
+    res.json({ threshold, claimed: true });
+  }));
+
+  router.get('/me/bounties', asyncHandler(async (req, res) => {
+    const sport = req.query.sport;
+    if (!isSport(sport)) {
+      throw badRequest('sport 必须是 run / ride / walk');
+    }
+    const window = seasonWindow(new Date());
+    const bounties = buildBounties(store, req.user.id, sport, window.dayKey);
+    let awarded = 0;
+    for (const bounty of bounties) {
+      if (!bounty.completed) {
+        continue;
+      }
+      if (store.hasBountyAward(req.user.id, sport, window.dayKey, bounty.id)) {
+        continue;
+      }
+      store.addBountyAward({
+        userId: req.user.id,
+        sport,
+        dayKey: window.dayKey,
+        bountyId: bounty.id
+      });
+      store.addSeasonPoints({
+        userId: req.user.id,
+        sport,
+        weekId: window.weekId,
+        dayKey: window.dayKey,
+        points: bounty.points
+      });
+      awarded += bounty.points;
+    }
+    if (awarded > 0) {
+      await store.save();
+    }
+    res.json({
+      sport,
+      dayKey: window.dayKey,
+      awarded,
+      bounties
+    });
+  }));
+
+  router.get('/season/leaderboard', asyncHandler(async (req, res) => {
+    const { sport, scope } = req.query;
+    if (!isSport(sport)) {
+      throw badRequest('sport 必须是 run / ride / walk');
+    }
+    if (scope !== 'city' && scope !== 'national') {
+      throw badRequest('scope 必须是 city 或 national');
+    }
+    const window = seasonWindow(new Date());
+    if (process.env.PG_READ_SEASON === '1') {
+      try {
+        const pgBoard = await seasonLeaderboardPg(
+          store, sport, scope, window.weekId, req.user.id
+        );
+        if (pgBoard !== null) {
+          res.json({ ...pgBoard, startAt: window.startAt, endAt: window.endAt });
+          return;
+        }
+      } catch (error) {
+        console.error('[pg-read] season leaderboard failed, fallback JSON: ' +
+          String(error?.message ?? error));
+      }
+    }
+    const userCity = cityForUserSport(store, req.user.id, sport);
+    const rows = store.listSeasonScores(window.weekId, sport)
+      .map((row) => ({
+        row,
+        user: publicUser(store.getUser(row.userId)),
+        city: cityForUserSport(store, row.userId, sport)
+      }))
+      .filter((item) => item.user !== null)
+      .filter((item) => scope === 'national' || (userCity !== null && item.city === userCity));
+    const entries = rows.slice(0, 100).map((item, index) => ({
+      rank: index + 1,
+      points: item.row.points,
+      user: item.user,
+      city: item.city
+    }));
+    const selfIndex = rows.findIndex((item) => item.user.id === req.user.id);
+    res.json({
+      sport,
+      scope,
+      weekId: window.weekId,
+      startAt: window.startAt,
+      endAt: window.endAt,
+      city: userCity,
+      entries,
+      self: selfIndex >= 0 ? {
+        rank: selfIndex + 1,
+        points: rows[selfIndex].row.points,
+        user: rows[selfIndex].user,
+        city: rows[selfIndex].city
+      } : null
+    });
+  }));
+
+  router.get('/notifications', asyncHandler(async (req, res) => {
     const limit = parseLimit(req.query.limit, 100, 500);
+    if (process.env.PG_READ_NOTIFICATIONS === '1') {
+      try {
+        const items = await listNotificationsPg(req.user.id, limit);
+        const unread = await unreadNotificationCountPg(req.user.id);
+        if (items !== null && unread !== null) {
+          res.json({
+            notifications: items.map((item) => store.notificationView(item)),
+            unread
+          });
+          return;
+        }
+      } catch (error) {
+        console.error('[pg-read] notifications failed, fallback JSON: ' +
+          String(error?.message ?? error));
+      }
+    }
     res.json({
       notifications: store.listNotifications(req.user.id, limit)
         .map((item) => store.notificationView(item)),
       unread: store.unreadNotificationCount(req.user.id)
     });
-  });
+  }));
+
+  router.post('/notifications/read-all', asyncHandler(async (req, res) => {
+    const read = store.markAllNotificationsRead(req.user.id);
+    await store.save();
+    res.json({ read, unread: 0 });
+  }));
 
   router.post('/notifications/:id/read', asyncHandler(async (req, res) => {
     const notification = store.getNotification(req.params.id);

@@ -123,6 +123,28 @@ export class TerritoryService {
   }
 
   /** 放弃自己的领地：成功后该层缓存失效并刷新 /me。 */
+  async rename(id: string, name: string): Promise<Territory> {
+    try {
+      return await ApiClient.get().renameTerritory(id, name);
+    } catch (error) {
+      if (error instanceof AppError) {
+        throw error;
+      }
+      throw new AppError('NETWORK', '网络不可用');
+    }
+  }
+
+  async setEmblem(id: string, emblem: string): Promise<Territory> {
+    try {
+      return await ApiClient.get().setTerritoryEmblem(id, emblem);
+    } catch (error) {
+      if (error instanceof AppError) {
+        throw error;
+      }
+      throw new AppError('NETWORK', '网络不可用');
+    }
+  }
+
   async abandon(id: string): Promise<void> {
     try {
       const sport = await this.resolveSport(id);

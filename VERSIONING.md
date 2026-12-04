@@ -58,3 +58,12 @@ node scripts\version.mjs bump --major --note "..."
 - 不要手改 `Version.ets`、`app.json5` 的版本字段或 `server/version.json`，以 `version.json` 为准；
 - `CHANGELOG.md` 由脚本重写，手写内容会被下一次 bump 覆盖；
 - 版本号变更后需要重新构建/安装客户端；服务端 `version.json` 随部署包一起发布。
+
+## 产品文档版本（PRD / UX）
+
+App 版本与 PRD/UX 版本是两套编号：PRD v2.0 可以由 App 1.2.x–1.4.x 分批实现。
+
+- 版本策略、历史归档与操作方式见 [prd/README.md](prd/README.md)；
+- 当前 PRD/UX 在 [prd/PRD.md](prd/PRD.md)、[prd/UX.md](prd/UX.md)；
+- 历史版本在 `prd/versions/`，每个快照包含 `PRD.md`、`UX.md`、`meta.json`；
+- 归档命令：`node prd/tools/archive-version.mjs <version> --status "已评审" --note "..."`。

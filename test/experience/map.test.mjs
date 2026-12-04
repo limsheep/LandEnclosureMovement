@@ -143,6 +143,9 @@ test('EXP-MAP-06 领地详情包含层、主人、面积与成为主人的时间
   assert.equal(territory.owner.nickname, '领地主人');
   assert.match(territory.owner.shortCode, /^[A-Z0-9]{6}$/);
   assertAreaClose(territory.areaM2, 30000, 0.03);
+  assert.equal(territory.lineageId, territory.id, '新领地 lineageId 等于 territoryId');
+  assert.equal(territory.revision, 1);
+  assert.equal(territory.name, '');
   assert.ok(Date.parse(territory.acquiredAt) > 0);
   assert.ok(Date.parse(territory.updatedAt) >= Date.parse(territory.acquiredAt));
   assert.equal(territory.geometry.type, 'MultiPolygon');

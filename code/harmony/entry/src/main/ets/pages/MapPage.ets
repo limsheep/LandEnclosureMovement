@@ -5,6 +5,7 @@ import { AppConfig } from '../services/Config';
 import { GeoFix, LocationService } from '../services/LocationService';
 import { Nav } from '../services/Nav';
 import { TerritoryService } from '../services/TerritoryService';
+import { EmblemItem } from '../services/ApiModels';
 import { Tracker } from '../services/Tracker';
 import { Copy } from '../common/Copy';
 import { Format } from '../common/Format';
@@ -50,8 +51,12 @@ export struct MapPage {
   @State signalWeak: boolean = false;
   @State starting: boolean = false;
   @State locating: boolean = false;
+  @State scaleLabel: string = '200 m';
+  @State scaleWidthVp: number = 64;
   @State sheetVisible: boolean = false;
   @State sheetTerritory: Territory = new Territory();
+  @State emblems: EmblemItem[] = [];
+  @StorageLink('settings.changeLayer') changesOn: boolean = false;
 
   private bridge: MapBridge | null = null;
   private loadTimer: number = -1;
@@ -79,6 +84,7 @@ export struct MapPage {
     this.hintClosed = this.readHintClosed();
     this.syncFromStore();
     this.refreshRank();
+    this.loadEmblems();
     EventBus.on(Events.ME, this.onMeChanged);
     EventBus.on(Events.LAYERS, this.onLayersChanged);
     EventBus.on(Events.WORKOUT, this.onWorkoutChanged);
@@ -367,7 +373,11 @@ export struct MapPage {
 
   private handleMapReady(bridge: MapBridge): void {
     this.bridge = bridge;
+    this.updateScale();
     this.redrawTerritories();
+    if (this.changesOn) {
+      this.loadChangeLayer();
+    }
     const box = bridge.viewport();
     if (box !== null) {
       this.lastBbox = box;
@@ -430,7 +440,32 @@ export struct MapPage {
   private onCameraIdle(bbox: number[], zoom: number): void {
     this.zoom = zoom;
     this.lastBbox = bbox;
+    this.updateScale();
     this.scheduleLoad(bbox, zoom);
+  }
+
+  /** 选一个好看的比例尺距离，并按当前米/像素算线长。 */
+  private updateScale(): void {
+    const bridge = this.bridge;
+    if (bridge === null) {
+      return;
+    }
+    const mpp = bridge.metersPerPixel();
+    if (!(mpp > 0)) {
+      return;
+    }
+    const targetM = mpp * vp2px(64);
+    const choices: number[] = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
+    let chosen = choices[0];
+    for (const value of choices) {
+      if (value <= targetM) {
+        chosen = value;
+      } else {
+        break;
+      }
+    }
+    this.scaleLabel = Format.distance(chosen);
+    this.scaleWidthVp = px2vp(chosen / mpp);
   }
 
   private scheduleLoad(bbox: number[], zoom: number): void {
@@ -807,6 +842,84 @@ export struct MapPage {
     });
   }
 
+  private loadChangeLayer(): void {
+    const run = async (): Promise<void> => {
+      try {
+        const response = await ApiClient.get().changes(this.sport);
+        if (this.bridge !== null) {
+          this.bridge.drawChanges(response.items);
+        }
+      } catch (error) {
+        Logger.warn(TAG, 'load changes failed ' + JSON.stringify(error));
+        this.toast('变化图层没有加载');
+      }
+    };
+    run();
+  }
+
+  private toggleChanges(): void {
+    if (this.bridge === null) {
+      return;
+    }
+    if (this.changesOn) {
+      this.bridge.clearChanges();
+      this.changesOn = false;
+      return;
+    }
+    this.changesOn = true;
+    this.loadChangeLayer();
+  }
+
+  private loadEmblems(): void {
+    const run = async (): Promise<void> => {
+      try {
+        const passport = await ApiClient.get().passport();
+        this.emblems = passport.emblems;
+      } catch (error) {
+        Logger.warn(TAG, 'load emblems failed ' + JSON.stringify(error));
+      }
+    };
+    run();
+  }
+
+  private async setEmblem(id: string, emblem: string): Promise<Territory> {
+    const updated = await TerritoryService.get().setEmblem(id, emblem);
+    this.sheetTerritory = updated;
+    const list = AppStore.get().territories;
+    for (let i = 0; i < list.length; i += 1) {
+      if (list[i].id === updated.id) {
+        list[i] = updated;
+      }
+    }
+    AppStore.get().setTerritories(list, AppStore.get().territoriesTruncated);
+    this.redrawTerritories();
+    return updated;
+  }
+
+  private openChronicle(id: string): void {
+    Nav.params.territoryId = id;
+    Nav.push(Nav.CHRONICLE);
+  }
+
+  private openBattleReport(id: string): void {
+    Nav.params.territoryId = id;
+    Nav.push(Nav.BATTLE_REPORT);
+  }
+
+  private async renameTerritory(id: string, name: string): Promise<Territory> {
+    const updated = await TerritoryService.get().rename(id, name);
+    this.sheetTerritory = updated;
+    const list = AppStore.get().territories;
+    for (let i = 0; i < list.length; i += 1) {
+      if (list[i].id === updated.id) {
+        list[i] = updated;
+      }
+    }
+    AppStore.get().setTerritories(list, AppStore.get().territoriesTruncated);
+    this.redrawTerritories();
+    return updated;
+  }
+
   private async doAbandon(id: string): Promise<void> {
     try {
       await TerritoryService.get().abandon(id);
@@ -839,6 +952,25 @@ export struct MapPage {
           .color(Palette.layer(this.sport))
           .margin({ right: Space.S })
       }
+      Text('变化')
+        .fontSize(13)
+        .fontColor($r('app.color.ink_secondary'))
+        .height(Metric.TOUCH_MIN)
+        .padding({ left: 8, right: 8 })
+        .onClick(() => {
+          Nav.params.sport = this.sport;
+          Nav.push(Nav.CHANGES);
+        })
+      Text('对手')
+        .fontSize(13)
+        .fontColor($r('app.color.ink_secondary'))
+        .height(Metric.TOUCH_MIN)
+        .padding({ left: 8, right: 8 })
+        .onClick(() => {
+          Nav.params.sport = this.sport;
+          Nav.params.bbox = this.lastBbox;
+          Nav.push(Nav.OPPONENTS);
+        })
       Stack({ alignContent: Alignment.TopEnd }) {
         Text('通知')
           .fontSize(13)
@@ -1072,6 +1204,99 @@ export struct MapPage {
   }
 
   @Builder
+  mapOverlay() {
+    Column({ space: 8 }) {
+      Row({ space: 8 }) {
+        Row({ space: 4 }) {
+          Column()
+            .width(8)
+            .height(8)
+            .borderRadius(4)
+            .backgroundColor(Palette.layer(this.sport))
+          Text('我的')
+            .fontSize(10)
+            .fontColor($r('app.color.ink_secondary'))
+        }
+        Row({ space: 4 }) {
+          Column()
+            .width(8)
+            .height(8)
+            .borderRadius(4)
+            .backgroundColor(Palette.INK_SECONDARY)
+          Text('他人')
+            .fontSize(10)
+            .fontColor($r('app.color.ink_secondary'))
+        }
+        Row({ space: 4 }) {
+          Column()
+            .width(8)
+            .height(8)
+            .borderRadius(4)
+            .backgroundColor(Palette.PENDING)
+          Text('待确认')
+            .fontSize(10)
+            .fontColor($r('app.color.ink_secondary'))
+        }
+      }
+      .padding({ left: 8, right: 8, top: 5, bottom: 5 })
+      .borderRadius(8)
+      .backgroundColor('#E6F4F1EA')
+
+      Row({ space: 6 }) {
+        Column()
+          .width(this.scaleWidthVp)
+          .height(2)
+          .backgroundColor($r('app.color.ink'))
+        Text(this.scaleLabel)
+          .fontSize(10)
+          .fontColor($r('app.color.ink_secondary'))
+      }
+      .alignItems(VerticalAlign.Center)
+
+      Row({ space: 6 }) {
+        Text('−')
+          .fontSize(18)
+          .fontColor($r('app.color.ink'))
+          .width(32)
+          .height(32)
+          .textAlign(TextAlign.Center)
+          .borderRadius(16)
+          .backgroundColor($r('app.color.paper'))
+          .onClick(() => {
+            if (this.bridge !== null) {
+              this.bridge.zoomBy(-1);
+            }
+          })
+        Text('+')
+          .fontSize(18)
+          .fontColor($r('app.color.ink'))
+          .width(32)
+          .height(32)
+          .textAlign(TextAlign.Center)
+          .borderRadius(16)
+          .backgroundColor($r('app.color.paper'))
+          .onClick(() => {
+            if (this.bridge !== null) {
+              this.bridge.zoomBy(1);
+            }
+          })
+        Text(this.changesOn ? '变化层 开' : '变化层')
+          .fontSize(10)
+          .fontColor(this.changesOn ? Palette.WHITE : $r('app.color.ink'))
+          .height(32)
+          .padding({ left: 8, right: 8 })
+          .borderRadius(16)
+          .backgroundColor(this.changesOn ? Palette.INK : $r('app.color.paper'))
+          .onClick(() => {
+            this.toggleChanges();
+          })
+      }
+    }
+    .alignItems(HorizontalAlign.Start)
+    .position({ x: 16, y: 64 })
+  }
+
+  @Builder
   mapArea() {
     Stack({ alignContent: Alignment.Bottom }) {
       Stack({ alignContent: Alignment.TopStart }) {
@@ -1093,6 +1318,7 @@ export struct MapPage {
             this.onUserDrag();
           }
         })
+        this.mapOverlay()
         Column({ space: Space.S }) {
           if (this.hasActive) {
             this.workoutBanner()
@@ -1331,6 +1557,19 @@ export struct MapPage {
           },
           onAbandon: (id: string) => {
             this.requestAbandon(id);
+          },
+          onChronicle: (id: string) => {
+            this.openChronicle(id);
+          },
+          onBattleReport: (id: string) => {
+            this.openBattleReport(id);
+          },
+          emblems: this.emblems,
+          onEmblem: (id: string, emblem: string): Promise<Territory> => {
+            return this.setEmblem(id, emblem);
+          },
+          onRename: (id: string, name: string): Promise<Territory> => {
+            return this.renameTerritory(id, name);
           }
         })
       }

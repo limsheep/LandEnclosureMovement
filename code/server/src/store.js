@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { SPORTS, RESULTS } from './config.js';
 import { normalizeMultiPolygon } from './geo.js';
+import { mirrorSnapshot } from './pg-mirror.js';
 
 const DEFAULT_DB = () => ({
   version: 1,
@@ -21,6 +22,10 @@ const DEFAULT_DB = () => ({
   territories: {},
   ledger: [],
   notifications: [],
+  seasonScores: [],
+  seasonRewardClaims: [],
+  bountyAwards: [],
+  changes: [],
   feedback: []
 });
 
@@ -132,6 +137,11 @@ export function createStore({ filePath = null, avatarDir = null } = {}) {
         territories: parsed.territories ?? {},
         ledger: Array.isArray(parsed.ledger) ? parsed.ledger : [],
         notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
+        seasonScores: Array.isArray(parsed.seasonScores) ? parsed.seasonScores : [],
+        seasonRewardClaims: Array.isArray(parsed.seasonRewardClaims)
+          ? parsed.seasonRewardClaims : [],
+        bountyAwards: Array.isArray(parsed.bountyAwards) ? parsed.bountyAwards : [],
+        changes: Array.isArray(parsed.changes) ? parsed.changes : [],
         feedback: Array.isArray(parsed.feedback) ? parsed.feedback : []
       };
       // 旧快照可能没有 finish 字段，补默认值。
@@ -144,6 +154,24 @@ export function createStore({ filePath = null, avatarDir = null } = {}) {
         }
         if (!Array.isArray(session.pauses)) {
           session.pauses = [];
+        }
+      }
+      // D9 兼容旧快照：老领地补 lineageId / revision / lineageEvents。
+      for (const territory of Object.values(db.territories)) {
+        if (typeof territory.lineageId !== 'string' || territory.lineageId.length === 0) {
+          territory.lineageId = territory.id;
+        }
+        if (!Number.isInteger(territory.revision) || territory.revision < 1) {
+          territory.revision = 1;
+        }
+        if (typeof territory.name !== 'string') {
+          territory.name = '';
+        }
+        if (typeof territory.emblem !== 'string') {
+          territory.emblem = '';
+        }
+        if (!Array.isArray(territory.lineageEvents)) {
+          territory.lineageEvents = [];
         }
       }
     } catch (error) {
@@ -172,6 +200,11 @@ export function createStore({ filePath = null, avatarDir = null } = {}) {
           await fs.promises.rm(tmp, { force: true });
           throw error;
         }
+      }
+      try {
+        await mirrorSnapshot(db);
+      } catch (error) {
+        console.error('[pg-mirror] save failed: ' + String(error?.message ?? error));
       }
     }, async () => {
       const dir = path.dirname(filePath);
@@ -355,9 +388,10 @@ export function createStore({ filePath = null, avatarDir = null } = {}) {
       ) ?? null;
     },
 
-    listSessionsForUser(userId, limit = 50) {
+    listSessionsForUser(userId, limit = 50, before = null) {
       return Object.values(db.sessions)
         .filter((session) => session.userId === userId)
+        .filter((session) => before === null || session.startedAt < before)
         .sort((a, b) => {
           if (a.startedAt !== b.startedAt) {
             return a.startedAt < b.startedAt ? 1 : -1;
@@ -377,9 +411,17 @@ export function createStore({ filePath = null, avatarDir = null } = {}) {
 
     /* ---------------------------------- 领地 ---------------------------------- */
 
-    addTerritory({ userId, sport, geometry, areaM2, acquiredAt = nowIso(), updatedAt = nowIso() }) {
+    addTerritory({ id = null, lineageId = null, name = '', emblem = '', revision = 1,
+      lineageEvents = [], userId, sport, geometry, areaM2,
+      acquiredAt = nowIso(), updatedAt = nowIso() }) {
+      const territoryId = id ?? randomUUID();
       const territory = {
-        id: randomUUID(),
+        id: territoryId,
+        lineageId: lineageId ?? territoryId,
+        name,
+        emblem,
+        revision,
+        lineageEvents: Array.isArray(lineageEvents) ? lineageEvents : [],
         userId,
         sport,
         geometry: normalizeMultiPolygon(geometry),
@@ -495,6 +537,106 @@ export function createStore({ filePath = null, avatarDir = null } = {}) {
       return item;
     },
 
+    addSeasonPoints({ userId, sport, weekId, dayKey, points, updatedAt = nowIso() }) {
+      if (points <= 0) {
+        return null;
+      }
+      let row = db.seasonScores.find((item) =>
+        item.userId === userId && item.sport === sport && item.weekId === weekId);
+      if (!row) {
+        row = {
+          userId,
+          sport,
+          weekId,
+          points: 0,
+          dailyPoints: 0,
+          dayKey,
+          updatedAt
+        };
+        db.seasonScores.push(row);
+      }
+      if (row.dayKey !== dayKey) {
+        row.dayKey = dayKey;
+        row.dailyPoints = 0;
+      }
+      const award = Math.max(0, Math.min(points, 300 - row.dailyPoints, 2000 - row.points));
+      row.points += award;
+      row.dailyPoints += award;
+      row.updatedAt = updatedAt;
+      return { row, award };
+    },
+
+    hasBountyAward(userId, sport, dayKey, bountyId) {
+      return db.bountyAwards.some((item) =>
+        item.userId === userId && item.sport === sport &&
+        item.dayKey === dayKey && item.bountyId === bountyId);
+    },
+
+    addBountyAward({ userId, sport, dayKey, bountyId, awardedAt = nowIso() }) {
+      db.bountyAwards.push({ userId, sport, dayKey, bountyId, awardedAt });
+    },
+
+    addChange({ userId, sport, type, areaM2, bbox, at = nowIso() }) {
+      const change = {
+        id: randomUUID(),
+        userId,
+        sport,
+        type,
+        areaM2,
+        bbox,
+        at
+      };
+      db.changes.push(change);
+      // 变化图层只保留最近 7 天，防止快照无限增长。
+      const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      db.changes = db.changes.filter((item) => Date.parse(item.at) >= cutoff);
+      return change;
+    },
+
+    listChanges(sport, sinceIso, limit = 300) {
+      return db.changes
+        .filter((item) => item.sport === sport && item.at >= sinceIso)
+        .sort((a, b) => (a.at < b.at ? 1 : -1))
+        .slice(0, limit);
+    },
+
+    hasSeasonReward(userId, sport, weekId, threshold) {
+      return db.seasonRewardClaims.some((item) =>
+        item.userId === userId && item.sport === sport &&
+        item.weekId === weekId && item.threshold === threshold);
+    },
+
+    addSeasonReward({ userId, sport, weekId, threshold, claimedAt = nowIso() }) {
+      db.seasonRewardClaims.push({ userId, sport, weekId, threshold, claimedAt });
+    },
+
+    seasonScore(userId, sport, weekId) {
+      return db.seasonScores.find((item) =>
+        item.userId === userId && item.sport === sport && item.weekId === weekId) ?? null;
+    },
+
+    listSeasonScores(weekId, sport) {
+      return db.seasonScores
+        .filter((item) => item.weekId === weekId && item.sport === sport && item.points > 0)
+        .sort((a, b) => {
+          if (b.points !== a.points) {
+            return b.points - a.points;
+          }
+          return a.updatedAt < b.updatedAt ? -1 : 1;
+        });
+    },
+
+    markAllNotificationsRead(userId) {
+      let count = 0;
+      for (const item of db.notifications) {
+        if (item.userId === userId && !item.read) {
+          item.read = true;
+          count += 1;
+        }
+      }
+      return count;
+    },
+
     /* ---------------------------------- 反馈 ---------------------------------- */
 
     createFeedback({ userId, nickname, type, category, content, contact, appVersion,
@@ -515,7 +657,9 @@ export function createStore({ filePath = null, avatarDir = null } = {}) {
         osVersion,
         logText,
         status: 'new',
+        reply: '',
         adminNote: '',
+        history: [{ at: now, status: 'new' }],
         createdAt: now,
         updatedAt: now
       };
@@ -548,18 +692,33 @@ export function createStore({ filePath = null, avatarDir = null } = {}) {
       return db.feedback.find((item) => item.id === id) ?? null;
     },
 
+    listFeedbackByUser(userId) {
+      return db.feedback
+        .filter((item) => item.userId === userId)
+        .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+    },
+
     updateFeedback(id, patch) {
       const item = db.feedback.find((feedback) => feedback.id === id);
       if (!item) {
         return null;
       }
-      if (patch.status !== undefined) {
+      const now = nowIso();
+      if (item.history === undefined) {
+        item.history = [{ at: item.createdAt, status: item.status ?? 'new' }];
+      }
+      if (patch.status !== undefined && patch.status !== item.status) {
         item.status = patch.status;
+        item.history.push({ at: now, status: patch.status });
+      }
+      if (patch.reply !== undefined) {
+        item.reply = patch.reply;
+        item.history.push({ at: now, reply: patch.reply });
       }
       if (patch.adminNote !== undefined) {
         item.adminNote = patch.adminNote;
       }
-      item.updatedAt = nowIso();
+      item.updatedAt = now;
       return item;
     },
 
@@ -606,6 +765,12 @@ export function createStore({ filePath = null, avatarDir = null } = {}) {
     territoryView(territory) {
       return {
         id: territory.id,
+        lineageId: territory.lineageId ?? territory.id,
+        name: territory.name ?? '',
+        emblem: territory.emblem ?? '',
+        renamedAt: territory.renamedAt ?? null,
+        revision: territory.revision ?? 1,
+        lineageEvents: clone(Array.isArray(territory.lineageEvents) ? territory.lineageEvents : []),
         sport: territory.sport,
         owner: publicUser(db.users[territory.userId]),
         areaM2: round(territory.areaM2),

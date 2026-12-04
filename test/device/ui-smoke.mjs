@@ -127,7 +127,8 @@ if (started.status !== 0 || /error|fail/i.test(started.stdout)) {
     } else if (pidAfter.length === 0) {
       report('DEV-03', 'FAIL', 'dump 后进程已退出（疑似崩溃）');
     } else {
-      const texts = collectTexts(JSON.parse(fs.readFileSync(local, 'utf8')));
+      const layout = JSON.parse(fs.readFileSync(local, 'utf8'));
+      const texts = collectTexts(layout);
       report('DEV-03', 'PASS', `进程 ${pidAfter} 存活，界面文本 ${texts.length} 条`);
 
       const joined = texts.join('\n');
@@ -138,6 +139,8 @@ if (started.status !== 0 || /error|fail/i.test(started.stdout)) {
         report('DEV-01', loginOk ? 'PASS' : 'FAIL',
           loginOk ? '冷启动停在登录页' : '登录页关键文案缺失');
         report('DEV-02', 'SKIP', '当前未登录，地图页冒烟需登录后执行');
+        report('DEV-04', 'SKIP', '当前未登录，无法进入「我的」');
+        report('DEV-05', 'SKIP', '当前未登录，无法进入反馈页');
       } else {
         const mapOk = joined.includes('圈地运动')
           && joined.includes('地图')
@@ -145,9 +148,16 @@ if (started.status !== 0 || /error|fail/i.test(started.stdout)) {
           && joined.includes('我的')
           && (joined.includes('跑步领地') || joined.includes('绕完一圈后出现在这里'))
           && (joined.includes('通知') || joined.includes('定位'));
-        report('DEV-02', mapOk ? 'PASS' : 'FAIL',
-          mapOk ? '已登录冷启动进入地图' : '地图页关键文案缺失');
+        const legendOk = joined.includes('我的')
+          && joined.includes('他人')
+          && joined.includes('待确认')
+          && /\b\d+(\.\d+)?\s?(m|km)\b/.test(joined);
+        report('DEV-02', mapOk && legendOk ? 'PASS' : 'FAIL',
+          mapOk && legendOk
+            ? '已登录冷启动进入地图（含 2.0 图例/比例尺）'
+            : `地图页关键文案缺失${legendOk ? '' : '（图例/比例尺）'}`);
         report('DEV-01', 'SKIP', '当前已登录，未执行登录页冒烟');
+        checkMineAndFeedback(layout);
       }
 
       if (takeScreenshot) {
@@ -159,8 +169,121 @@ if (started.status !== 0 || /error|fail/i.test(started.stdout)) {
           console.log(`  截图：${localPng}`);
         }
       }
+      shell(`aa force-stop ${BUNDLE}`);
     }
   }
+}
+
+/** 从当前布局点「我的」→「问题与建议」，验证 2.0 新入口与版本号。 */
+function checkMineAndFeedback(layout) {
+  const mine = findNode(layout, '我的', { lowest: true });
+  if (mine === null) {
+    report('DEV-04', 'FAIL', '找不到底部「我的」Tab');
+    report('DEV-05', 'FAIL', '没有进入「我的」，无法打开反馈页');
+    return;
+  }
+  tap(mine);
+  const mineLayout = dumpLayout();
+  if (mineLayout === null) {
+    report('DEV-04', 'FAIL', '点击「我的」后布局 dump 失败');
+    report('DEV-05', 'FAIL', '没有进入「我的」，无法打开反馈页');
+    return;
+  }
+  const mineText = collectTexts(mineLayout).join('\n');
+  const versionOk = /圈地运动\s+\d+\.\d+\.\d+\s+\(\d+\)/.test(mineText);
+  const entryOk = mineText.includes('问题与建议');
+  report('DEV-04', versionOk && entryOk ? 'PASS' : 'FAIL',
+    versionOk && entryOk
+      ? '「我的」显示版本号与反馈入口'
+      : `「我的」缺少${versionOk ? '' : '版本号'}${entryOk ? '' : '反馈入口'}`);
+
+  const feedback = findNode(mineLayout, '问题与建议', { lowest: true });
+  if (feedback === null) {
+    report('DEV-05', 'FAIL', '找不到「问题与建议」入口');
+    return;
+  }
+  tap(feedback);
+  const feedbackLayout = dumpLayout();
+  if (feedbackLayout === null) {
+    report('DEV-05', 'FAIL', '打开反馈页后布局 dump 失败');
+    return;
+  }
+  const feedbackText = collectTexts(feedbackLayout).join('\n');
+  const ok = feedbackText.includes('提交反馈')
+    && feedbackText.includes('我的反馈')
+    && feedbackText.includes('附带最近应用日志');
+  report('DEV-05', ok ? 'PASS' : 'FAIL',
+    ok ? '反馈页可打开且关键控件完整' : '反馈页关键文案缺失');
+}
+
+function dumpLayout() {
+  const dump = shell(`uitest dumpLayout -p ${REMOTE_LAYOUT}`, { timeout: 30000 });
+  if (dump.status !== 0) {
+    return null;
+  }
+  const local = path.join(TMP_DIR, 'device-ui-layout.json');
+  const pull = hdc(['-t', target, 'file', 'recv', REMOTE_LAYOUT, local], { timeout: 30000 });
+  if (pull.status !== 0 || !fs.existsSync(local)) {
+    return null;
+  }
+  return JSON.parse(fs.readFileSync(local, 'utf8'));
+}
+
+function parseBounds(value) {
+  const match = /\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]/.exec(value ?? '');
+  if (match === null) {
+    return null;
+  }
+  const [, x1, y1, x2, y2] = match.map(Number);
+  return { x1, y1, x2, y2 };
+}
+
+function findNode(layout, label, { lowest = false } = {}) {
+  const nodes = [];
+  collectNodes(layout, nodes);
+  const matches = nodes.filter((node) => {
+    const attributes = node.attributes ?? {};
+    return ['text', 'description', 'hint'].some(
+      (key) => typeof attributes[key] === 'string' && attributes[key].trim() === label
+    );
+  });
+  if (matches.length === 0) {
+    return null;
+  }
+  return lowest
+    ? matches.reduce((best, node) => (node.bounds.y1 > best.bounds.y1 ? node : best))
+    : matches[0];
+}
+
+function tap(node) {
+  const { bounds } = node;
+  const x = Math.round((bounds.x1 + bounds.x2) / 2);
+  const y = Math.round((bounds.y1 + bounds.y2) / 2);
+  shell(`uitest uiInput click ${x} ${y}`);
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1200);
+}
+
+function collectNodes(node, out = []) {
+  if (node === null || typeof node !== 'object') {
+    return out;
+  }
+  if (node.attributes && typeof node.attributes === 'object') {
+    const bounds = parseBounds(node.attributes.bounds);
+    if (bounds !== null) {
+      out.push({ attributes: node.attributes, bounds });
+    }
+  }
+  if (Array.isArray(node.children)) {
+    for (const child of node.children) {
+      collectNodes(child, out);
+    }
+  }
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      collectNodes(child, out);
+    }
+  }
+  return out;
 }
 
 function collectTexts(node, out = []) {

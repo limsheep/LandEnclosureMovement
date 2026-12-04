@@ -43,7 +43,7 @@ const SUITES = [
   },
   {
     name: 'client-logic',
-    title: '客户端体验逻辑（Format / Copy / Closure / Geo / Coord / Theme）',
+    title: '客户端体验逻辑（Format / Copy / Closure / Geo / Coord / Theme / FeedbackLabels / Version）',
     cwd: ROOT,
     args: ['--experimental-transform-types', '--no-warnings',
       '--test', '--test-concurrency=1', 'test/client-logic/*.test.mjs']
@@ -68,7 +68,7 @@ const SUITES = [
   },
   {
     name: 'device',
-    title: '真机 UI 冒烟（DEV-01~03）',
+    title: '真机 UI 冒烟（DEV-01~05）',
     cwd: ROOT,
     args: ['test/device/ui-smoke.mjs', '--require-device'],
     enabled: withDevice
