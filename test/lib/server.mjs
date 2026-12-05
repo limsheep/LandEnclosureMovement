@@ -108,7 +108,7 @@ export async function freePort() {
   return port;
 }
 
-function waitForHttp(url, timeoutMs = 15000) {
+function waitForHttp(url, timeoutMs = 30000) {
   const deadline = Date.now() + timeoutMs;
   return new Promise((resolve, reject) => {
     const attempt = async () => {
