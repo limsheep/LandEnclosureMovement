@@ -533,7 +533,9 @@ test('EXP-AUTH-09 华为登录失败给原因不给码：码进日志，界面�
   assert.ok(copy.includes("'华为账号登录没有完成，请稍后重试'"), '未知错误码也要有通用文案');
 
   // 网络抖动/超时不应该把已经登录的用户踢回登录页：只有 401 才清 token。
-  assert.ok(auth.includes("code !== 'UNAUTHORIZED'"), 'restoreSession 只在 401 时清登录态');
+  assert.ok(auth.includes("if (code === 'UNAUTHORIZED') {"), 'restoreSession 只在 401 时清登录态');
+  assert.ok(auth.includes('restoreSession offline, use cached profile'),
+    '其它失败用上次的用户快照进主界面');
   assert.ok(auth.includes("'restoreSession /me failed: '"), 'restoreSession 失败要记录错误码');
   // 反过来，token 真失效时不能继续用旧快照渲染「我的」（会显示成 0 块）。
   assert.ok(auth.includes("error.code === 'UNAUTHORIZED'"), 'refreshMe 收到 401 要处理登录态失效');

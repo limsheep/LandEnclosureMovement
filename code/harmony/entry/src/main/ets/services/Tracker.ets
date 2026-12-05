@@ -158,18 +158,9 @@ export class Tracker {
     // 先落一行本机记录：即使随后进程被杀，这次运动也还在。
     await this.persist();
 
-    // 服务端会话：失败不阻塞，离线照样能开始，结算时补建。
-    try {
-      const summary = await ApiClient.get().createSession(sport);
-      if (summary !== null && summary.id.length > 0) {
-        session.serverId = summary.id;
-        session.updatedAtMs = Date.now();
-        await this.persist();
-        Logger.info(TAG, 'server session ' + summary.id + ' for ' + session.id);
-      }
-    } catch (error) {
-      Logger.warn(TAG, 'createSession failed, continue offline: ' + JSON.stringify(error));
-    }
+    // 服务端会话放后台：没网时 createSession 要等满 15 s 超时，不能拖住「开始」。
+    // 结算时 SettlementService 还会再补建一次，这里失败不影响记录。
+    this.runQuiet(this.createServerSession(session.id, sport), 'createSession');
 
     await this.subscribeLocation();
     // 首点不用等下一次 locationChange：先抓一次当前定位，地图/轨迹立刻有位置。
@@ -728,6 +719,34 @@ export class Tracker {
       this.subscribed = false;
       Logger.error(TAG, 'location subscribe failed ' + JSON.stringify(error));
     }
+  }
+
+  /**
+   * 建服务端会话（后台跑）。拿到 id 时这场可能已经结束或换了场，按 id 校验后只认当前这场。
+   * 断网时这里会失败，记录照旧在本机，结算时 SettlementService 再补建。
+   */
+  private async createServerSession(localId: string, sport: Sport): Promise<void> {
+    let serverId = '';
+    try {
+      const summary = await ApiClient.get().createSession(sport);
+      if (summary !== null && summary.id.length > 0) {
+        serverId = summary.id;
+      }
+    } catch (error) {
+      Logger.warn(TAG, 'createSession failed, continue offline: ' + JSON.stringify(error));
+      return;
+    }
+    const current = this.session;
+    if (serverId.length === 0 || current === null || current.id !== localId ||
+      current.serverId.length > 0) {
+      return;
+    }
+    current.serverId = serverId;
+    current.updatedAtMs = Date.now();
+    await this.persist();
+    Logger.info(TAG, 'server session ' + serverId + ' for ' + localId);
+    // 断网期间攒下的点，拿到会话后立刻补传，别等到结算。
+    this.maybeUpload();
   }
 
   private async startBackgroundTask(): Promise<void> {

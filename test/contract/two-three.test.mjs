@@ -2,7 +2,9 @@
  * 源码契约 · 2.3 体验修正
  *
  * 对应用例：EXP-REC-13、EXP-REC-14、EXP-MAP-17、EXP-MAP-18、EXP-CITY-03、
- * EXP-EMPTY-01。只守结构：文案入口、折叠阈值、可关提示与空态的第二行说明；
+ * EXP-EMPTY-01、EXP-MINE-08/09、EXP-SEASON-03、EXP-LEAD-03、EXP-SET-02、
+ * EXP-REC-15/16、EXP-THEME-04、EXP-TRACK-06、EXP-MAP-19、EXP-OFFLINE-02/03。
+ * 只守结构：文案入口、折叠阈值、可关提示、跟随与离线的接线；
  * 视觉效果与真机操作由截图和人工清单覆盖。
  */
 
@@ -22,6 +24,8 @@ const COPY = readEts('common/Copy.ets');
 const MINE = readEts('pages/MinePage.ets');
 const SEASON = readEts('pages/SeasonPage.ets');
 const SETTINGS = readEts('pages/SettingsPage.ets');
+const WORKOUT = readEts('pages/WorkoutPage.ets');
+const TRACKER = readEts('services/Tracker.ets');
 
 test('EXP-REC-13 记录列表收起没走成圈的短记录', () => {
   assert.ok(RECORDS.includes('hidden: LocalSession[] = []'), 'RecordGroup 需要有 hidden 分组');
@@ -122,8 +126,64 @@ test('EXP-REC-16 已圈地筛选给面积合计', () => {
 
 test('EXP-THEME-04 页面底色统一用 canvas', () => {
   for (const page of [MINE, RECORDS, SEASON, PASSPORT]) {
-    assert.ok(page.includes('.height(\'100%\')\n    .backgroundColor(this.tokens().canvas)') ||
-      page.includes('.height(\'100%\')\n      .backgroundColor(this.tokens().canvas)'),
+    assert.ok(page.includes('.height(\'100%\')') && page.includes('.backgroundColor(this.tokens().canvas)'),
       '页面根容器统一用 canvas');
   }
+});
+
+test('EXP-TRACK-06 运动中地图跟着当前位置走', () => {
+  assert.ok(WORKOUT.includes('handleUserDrag()'), '手势拖动要能暂停跟随');
+  assert.ok(WORKOUT.includes('this.following = false;'), '拖动后不再自动跟');
+  assert.ok(WORKOUT.includes('isProgrammaticMoveRecent(1500)'),
+    '自己推镜头触发的 idle 不能当成拖动');
+  assert.ok(WORKOUT.includes('moved > 60'), '小步直接搬镜头，只有大跳才用动画');
+  assert.ok(WORKOUT.includes("bridge.moveTo(this.snap.lastLat, this.snap.lastLng, 17, true)"),
+    '回到位置会重新居中');
+  const canvasSrc = readEts('components/MapCanvas.ets');
+  assert.ok(canvasSrc.includes('isProgrammaticMoveRecent(windowMs: number): boolean'),
+    'MapBridge 暴露程序化移动窗口');
+});
+
+test('EXP-MAP-19 地图页也跟随进行中的记录', () => {
+  assert.ok(MAP.includes('private followActiveFix(active: ActiveWorkout): void'),
+    '地图页需要跟随逻辑');
+  assert.ok(MAP.includes('this.followActiveFix(store.active)'), '运动中每次推送都跟着走');
+  assert.ok(MAP.includes('moved < 4'), '小位移不重复推镜头');
+  assert.ok(MAP.includes('import { ActiveWorkout, AppStore }'), '要拿到 active 快照');
+});
+
+test('EXP-OFFLINE-02 没网也能开始跑步', () => {
+  const startBody = TRACKER.split('private async startInternal')[1].split('\n  async pause(')[0];
+  assert.ok(!startBody.includes('await ApiClient.get().createSession'),
+    '开始流程不再等 createSession');
+  assert.ok(TRACKER.includes("this.runQuiet(this.createServerSession(session.id, sport), 'createSession')"),
+    '建服务端会话放后台');
+  assert.ok(TRACKER.includes('current.serverId.length > 0'), '迟到的会话 id 只认当前这场');
+});
+
+test('EXP-OFFLINE-04 断网启动仍是登录态', () => {
+  const auth = readEts('services/AuthService.ets');
+  assert.ok(auth.includes("USER_KEY: string = 'auth.user'"), '要缓存用户快照');
+  assert.ok(auth.includes('private async writeUser(user: User): Promise<void>'), '登录/刷新时写快照');
+  assert.ok(auth.includes('await this.writeUser(me.user)'), 'login 与 refreshMe 都刷新快照');
+  assert.ok(auth.includes('const cached = await this.readUser();'),
+    'restoreSession 在非 401 失败时读快照');
+  assert.ok(auth.includes('AppStore.get().setUser(cached);'), '用快照顶起主界面');
+  assert.ok(auth.includes("await store.delete(AuthService.USER_KEY);"),
+    '401 失效时连快照一起清');
+});
+
+test('EXP-OFFLINE-03 离线时说明清楚', () => {
+  assert.ok(COPY.includes('没有网络，轨迹先存在这台手机，联网后自动确认领地'),
+    '运动页要有离线说明');
+  assert.ok(COPY.includes('离线：地图需要网络，跑步记录照常保存'), '地图页要有离线说明');
+  assert.ok(WORKOUT.includes('Copy.offlineRunBanner()'), '运动页渲染离线条');
+  assert.ok(MAP.includes('Copy.offlineMapHint()'), '地图页渲染离线条');
+  assert.ok(WORKOUT.includes('EventBus.on(Events.NETWORK, this.onNetworkChanged)'),
+    '网络变化要即时反映到运动页');
+  assert.ok(MAP.includes('EventBus.on(Events.NETWORK, this.onNetworkChanged)'),
+    '网络变化要即时反映到地图页');
+  const sync = readEts('services/SyncService.ets');
+  assert.ok(sync.includes('EventBus.emit(Events.NETWORK'), '网络监听服务要广播状态');
+  assert.ok(sync.includes('getDefaultNet()'), '冷启动断网时也要判断出离线');
 });

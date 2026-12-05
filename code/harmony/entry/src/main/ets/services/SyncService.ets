@@ -11,6 +11,7 @@
 
 import { BusinessError } from '@kit.BasicServicesKit';
 import { connection } from '@kit.NetworkKit';
+import { Events, EventBus } from '../utils/EventBus';
 import { Logger } from '../utils/Logger';
 import { AuthService } from './AuthService';
 import { NotificationService } from './NotificationService';
@@ -59,7 +60,26 @@ export class SyncService {
     } catch (error) {
       Logger.warn(TAG, 'register network monitor failed ' + JSON.stringify(error));
     }
+    this.refreshOnlineOnce();
     this.flushQuietly();
+  }
+
+  /**
+   * 启动时先问一次系统当前有没有默认网络。
+   * 监听只在状态变化时回调，冷启动就断网的设备否则会一直以为自己在网上。
+   */
+  private refreshOnlineOnce(): void {
+    const run = async (): Promise<void> => {
+      try {
+        const net = await connection.getDefaultNet();
+        this.online = net !== null && net.netId !== 0;
+      } catch (error) {
+        Logger.warn(TAG, 'getDefaultNet failed ' + JSON.stringify(error));
+        return;
+      }
+      EventBus.emit(Events.NETWORK, this.online ? 'online' : 'offline');
+    };
+    run();
   }
 
   /** 取消网络监听。退出登录或应用销毁时可调，正常流程不需要。 */
@@ -121,6 +141,7 @@ export class SyncService {
     this.online = true;
     Logger.info(TAG, 'network available netId=' + data.netId);
     if (wasOffline) {
+      EventBus.emit(Events.NETWORK, 'online');
       this.flushQuietly();
     }
   }
@@ -128,6 +149,7 @@ export class SyncService {
   private handleLost(data: connection.NetHandle): void {
     this.online = false;
     Logger.info(TAG, 'network lost netId=' + data.netId);
+    EventBus.emit(Events.NETWORK, 'offline');
   }
 
   private flushQuietly(): void {

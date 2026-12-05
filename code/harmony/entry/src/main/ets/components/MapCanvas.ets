@@ -65,6 +65,8 @@ export class MapBridge {
   private renderSeq: number = 0;
   /** 程序化 moveTo/animateCamera 也会触发 cameraMoveStart，用它区分用户拖动。 */
   private programmaticMoveUntilMs: number = 0;
+  /** 最近一次程序化移动的时刻，供页面在 cameraIdle 里忽略自己造成的位移。 */
+  private lastProgrammaticMoveMs: number = 0;
   private lastZoom: number = AppConfig.DEFAULT_ZOOM;
   private onTerritoryClick: (id: string) => void = (id: string) => {
   };
@@ -88,6 +90,14 @@ export class MapBridge {
 
   isReady(): boolean {
     return this.ready;
+  }
+
+  /**
+   * 最近 windowMs 内是否由我们自己移动过相机。
+   * 页面据此在 cameraIdle 里区分「镜头是我们推的」和「用户拖的」，避免跟随被误判关闭。
+   */
+  isProgrammaticMoveRecent(windowMs: number): boolean {
+    return this.lastProgrammaticMoveMs > 0 && Date.now() - this.lastProgrammaticMoveMs <= windowMs;
   }
 
   /** 当前相机纬度/缩放下的米/像素，用于比例尺。 */
@@ -187,6 +197,7 @@ export class MapBridge {
     };
     try {
       this.programmaticMoveUntilMs = Date.now() + 700;
+      this.lastProgrammaticMoveMs = Date.now();
       const update: map.CameraUpdate = map.newCameraPosition(position);
       if (animate) {
         this.controller.animateCamera(update, Motion22.SLOWER);
@@ -265,6 +276,7 @@ export class MapBridge {
         zoom: zoom
       };
       this.programmaticMoveUntilMs = Date.now() + 400;
+      this.lastProgrammaticMoveMs = Date.now();
       this.controller.animateCamera(map.newCameraPosition(position), Motion22.BASE);
       this.lastZoom = zoom;
     } catch (error) {
@@ -307,6 +319,7 @@ export class MapBridge {
     };
     try {
       this.programmaticMoveUntilMs = Date.now() + 800;
+      this.lastProgrammaticMoveMs = Date.now();
       const update: map.CameraUpdate = map.newLatLngBounds(bounds, vp2px(bottomPaddingVp));
       this.controller.animateCamera(update, Motion22.SLOWER);
     } catch (error) {

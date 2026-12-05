@@ -21,6 +21,11 @@ const TAG: string = 'AuthService';
 export class AuthService {
   private static readonly PREFS_NAME: string = 'auth';
   private static readonly TOKEN_KEY: string = 'auth.token';
+  /**
+   * 上次登录成功时的用户快照。断网启动时 /me 拿不到，用它把界面顶起来，
+   * 否则用户会被踢回登录页——而登录本身又要联网。
+   */
+  private static readonly USER_KEY: string = 'auth.user';
   private static readonly USER_CANCEL_CODE: number = 1001502012;
 
   private static instance: AuthService | null = null;
@@ -62,23 +67,34 @@ export class AuthService {
       // 两者都就绪后切换主框架。
       AppStore.get().applyMe(me);
       AppStore.get().setToken(token);
+      await this.writeUser(me.user);
       return true;
     } catch (error) {
       const code: string = error instanceof AppError ? error.code : 'NETWORK';
       Logger.warn(TAG, 'restoreSession /me failed: ' + code);
-      if (code !== 'UNAUTHORIZED') {
+      if (code === 'UNAUTHORIZED') {
+        try {
+          await this.clearToken();
+        } catch (clearError) {
+          Logger.warn(TAG, 'clear token after restore failure failed');
+        }
+        ApiClient.get().setToken('');
+        this.token = '';
+        AppStore.get().reset();
+        return false;
+      }
+      // 断网、超时、5xx：token 留着，用上次的用户快照先进主界面。
+      // 跑步要能在没网时用，登录页在离线时是个死胡同。
+      const cached = await this.readUser();
+      if (cached === null) {
         this.token = token;
         return false;
       }
-      try {
-        await this.clearToken();
-      } catch (clearError) {
-        Logger.warn(TAG, 'clear token after restore failure failed');
-      }
-      ApiClient.get().setToken('');
-      this.token = '';
-      AppStore.get().reset();
-      return false;
+      Logger.info(TAG, 'restoreSession offline, use cached profile');
+      this.token = token;
+      AppStore.get().setUser(cached);
+      AppStore.get().setToken(token);
+      return true;
     }
   }
 
@@ -148,6 +164,7 @@ export class AuthService {
       const me: MeResponse = await ApiClient.get().me();
       this.token = token;
       AppStore.get().applyMe(me);
+      await this.writeUser(me.user);
     } catch (error) {
       if (error instanceof AppError) {
         if (error.code === 'UNAUTHORIZED' && this.token.length > 0) {
@@ -246,6 +263,7 @@ export class AuthService {
     // 顺序见 restoreSession 的注释。
     AppStore.get().applyMe(me);
     AppStore.get().setToken(token);
+    await this.writeUser(me.user);
     return me;
   }
 
@@ -299,9 +317,39 @@ export class AuthService {
     try {
       const store = await this.openPreferences();
       await store.delete(AuthService.TOKEN_KEY);
+      await store.delete(AuthService.USER_KEY);
       await store.flush();
     } catch (error) {
       throw this.storageError('清除登录状态失败', error);
+    }
+  }
+
+  /** 用户快照写盘：断网启动时 restoreSession 用它顶住界面。失败不影响登录。 */
+  private async writeUser(user: User): Promise<void> {
+    try {
+      const store = await this.openPreferences();
+      await store.put(AuthService.USER_KEY, JSON.stringify(user));
+      await store.flush();
+    } catch (error) {
+      Logger.warn(TAG, 'cache user failed: ' + JSON.stringify(error));
+    }
+  }
+
+  private async readUser(): Promise<User | null> {
+    try {
+      const store = await this.openPreferences();
+      const value = await store.get(AuthService.USER_KEY, '');
+      if (typeof value !== 'string' || value.length === 0) {
+        return null;
+      }
+      const parsed = JSON.parse(value) as User;
+      if (parsed === null || typeof parsed.id !== 'string' || parsed.id.length === 0) {
+        return null;
+      }
+      return parsed;
+    } catch (error) {
+      Logger.warn(TAG, 'read cached user failed: ' + JSON.stringify(error));
+      return null;
     }
   }
 

@@ -96,6 +96,16 @@ export class Copy {
     return '正在确认领地';
   }
 
+  /** 运动中没网时的提示条：先说清记录不受影响，再说会自动补。 */
+  static offlineRunBanner(): string {
+    return '没有网络，轨迹先存在这台手机，联网后自动确认领地';
+  }
+
+  /** 地图页离线提示：地图需要网络，但记录与跑步本身不受影响。 */
+  static offlineMapHint(): string {
+    return '离线：地图需要网络，跑步记录照常保存';
+  }
+
   static gainedFromOthers(areaM2: number, sport: Sport): string {
     return '其中 ' + Format.area(areaM2) + ' 来自其他' + Format.sportName(sport) + '者';
   }

@@ -3,6 +3,7 @@ import { ActiveWorkout, AppStore } from '../services/AppStore';
 import { LocationService } from '../services/LocationService';
 import { Nav, NavParams } from '../services/Nav';
 import { Tracker } from '../services/Tracker';
+import { SyncService } from '../services/SyncService';
 import { Copy } from '../common/Copy';
 import { Format } from '../common/Format';
 import { Geo } from '../common/Geo';
@@ -49,6 +50,8 @@ function cloneActive(src: ActiveWorkout): ActiveWorkout {
 export struct WorkoutPage {
   @State snap: ActiveWorkout = new ActiveWorkout();
   @State following: boolean = true;
+  /** 没网时显示的提示条。轨迹照常记录，联网后自动补结算。 */
+  @State offline: boolean = false;
 
   private sport: Sport = Sport.Run;
   private mapLat: number = AppConfig.DEFAULT_LAT;
@@ -81,7 +84,9 @@ export struct WorkoutPage {
       }
     }
     this.readSnapshot();
+    this.offline = !SyncService.get().isOnline();
     EventBus.on(Events.WORKOUT, this.onWorkoutChanged);
+    EventBus.on(Events.NETWORK, this.onNetworkChanged);
     this.startTimer();
   }
 
@@ -89,8 +94,13 @@ export struct WorkoutPage {
     this.alive = false;
     this.stopTimer();
     EventBus.off(Events.WORKOUT, this.onWorkoutChanged);
+    EventBus.off(Events.NETWORK, this.onNetworkChanged);
     this.bridge = null;
   }
+
+  private onNetworkChanged = (payload: string): void => {
+    this.offline = payload !== 'online';
+  };
 
   private onWorkoutChanged = (payload: string): void => {
     this.readSnapshot();
@@ -167,9 +177,20 @@ export struct WorkoutPage {
     if (!this.following || !this.snap.hasFix || bbox.length !== 4) {
       return;
     }
+    // 自己推镜头也会触发 idle：动画没走完时中心离最新点还远，不能当成用户拖动。
+    if (this.bridge !== null && this.bridge.isProgrammaticMoveRecent(1500)) {
+      return;
+    }
     const centerLat = (bbox[1] + bbox[3]) / 2;
     const centerLng = (bbox[0] + bbox[2]) / 2;
-    if (Geo.distance(centerLat, centerLng, this.snap.lastLat, this.snap.lastLng) > 60) {
+    if (Geo.distance(centerLat, centerLng, this.snap.lastLat, this.snap.lastLng) > 120) {
+      this.following = false;
+    }
+  }
+
+  /** 用户拖动地图：暂停跟随，等他自己点「回到位置」。 */
+  private handleUserDrag(): void {
+    if (this.following) {
       this.following = false;
     }
   }
@@ -182,12 +203,16 @@ export struct WorkoutPage {
     if (!snap.hasFix) {
       return;
     }
+    let moved = Number.MAX_VALUE;
     if (this.lastFollowLat !== 0 || this.lastFollowLng !== 0) {
-      if (Geo.distance(this.lastFollowLat, this.lastFollowLng, snap.lastLat, snap.lastLng) < 3) {
+      moved = Geo.distance(this.lastFollowLat, this.lastFollowLng, snap.lastLat, snap.lastLng);
+      if (moved < 3) {
         return;
       }
     }
-    this.bridge.moveTo(snap.lastLat, snap.lastLng, 17, true);
+    // 小步用 moveCamera 直接跟，动画每一步都要 480 ms，连续重排会让镜头看着"追不上"；
+    // 只有一次跳很远（切回前台、丢过定位）才用动画过渡。
+    this.bridge.moveTo(snap.lastLat, snap.lastLng, 17, moved > 60);
     this.lastFollowLat = snap.lastLat;
     this.lastFollowLng = snap.lastLng;
   }
@@ -504,6 +529,19 @@ export struct WorkoutPage {
     NavDestination() {
       Column() {
         this.topBar()
+        if (this.offline) {
+          Row() {
+            Text(Copy.offlineRunBanner())
+              .fontSize(12)
+              .fontColor(ThemeService.tokens().textSecondary)
+              .maxLines(2)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
+          .width('100%')
+          .padding({ left: Space.L, right: Space.L, top: Space.S, bottom: Space.S })
+          .backgroundColor(ThemeService.tokens().surfaceSunken)
+          .accessibilityText(Copy.offlineRunBanner())
+        }
         Stack({ alignContent: Alignment.BottomEnd }) {
           MapCanvas({
             initialLat: this.mapLat,
@@ -519,6 +557,7 @@ export struct WorkoutPage {
             onTerritoryClick: (id: string) => {
             },
             onUserDrag: () => {
+              this.handleUserDrag();
             }
           })
           if (!this.following) {

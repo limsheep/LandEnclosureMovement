@@ -1,10 +1,11 @@
 import { common } from '@kit.AbilityKit';
 import { ApiClient } from '../services/ApiClient';
-import { AppStore } from '../services/AppStore';
+import { ActiveWorkout, AppStore } from '../services/AppStore';
 import { AppConfig } from '../services/Config';
 import { GeoFix, LocationService } from '../services/LocationService';
 import { Nav } from '../services/Nav';
 import { TerritoryService } from '../services/TerritoryService';
+import { SyncService } from '../services/SyncService';
 import { EmblemItem } from '../services/ApiModels';
 import { Tracker } from '../services/Tracker';
 import { Copy } from '../common/Copy';
@@ -66,6 +67,8 @@ export struct MapPage {
   @StorageLink('app.dark') dark: boolean = false;
   @State menuOpen: boolean = false;
   @State legendVisible: boolean = true;
+  /** 没网时在地图顶部说明：地图要网络，记录照常。 */
+  @State offline: boolean = false;
   @State sheetExpanded: boolean = false;
   @StorageLink('appearance.noticeSeen') noticeSeen: boolean = false;
   @State showThemeNotice: boolean = false;
@@ -89,6 +92,9 @@ export struct MapPage {
   private followCurrent: boolean = true;
   private locationTimer: number = -1;
   private locationRefreshing: boolean = false;
+  /** 运动中跟着 Tracker 的最新点推镜头；这里记上一次推过的位置，避免每 500 ms 都推。 */
+  private lastFollowActiveLat: number = 0;
+  private lastFollowActiveLng: number = 0;
 
   aboutToAppear(): void {
     const store = AppStore.get();
@@ -103,6 +109,8 @@ export struct MapPage {
     EventBus.on(Events.TERRITORIES, this.onTerritoriesChanged);
     EventBus.on(Events.NOTIFICATIONS, this.onUnreadChanged);
     EventBus.on(Events.APP_FOREGROUND, this.onAppForeground);
+    EventBus.on(Events.NETWORK, this.onNetworkChanged);
+    this.offline = !SyncService.get().isOnline();
     if (this.visible) {
       this.startLocationWatch();
     }
@@ -123,8 +131,13 @@ export struct MapPage {
     EventBus.off(Events.TERRITORIES, this.onTerritoriesChanged);
     EventBus.off(Events.NOTIFICATIONS, this.onUnreadChanged);
     EventBus.off(Events.APP_FOREGROUND, this.onAppForeground);
+    EventBus.off(Events.NETWORK, this.onNetworkChanged);
     this.bridge = null;
   }
+
+  private onNetworkChanged = (payload: string): void => {
+    this.offline = payload !== 'online';
+  };
 
   private tokens(): ThemeTokens {
     const t = ThemeService.tokens();
@@ -256,8 +269,31 @@ export struct MapPage {
     if (store.active !== null) {
       this.activeSport = store.active.sport;
       this.activeDurationS = store.active.durationS;
+      this.followActiveFix(store.active);
     }
   };
+
+  /**
+   * 运动进行中，地图页也要跟着人走。
+   * 这里直接吃 Tracker 推来的最新点，不再另开一次定位请求。
+   */
+  private followActiveFix(active: ActiveWorkout): void {
+    if (!this.visible || this.bridge === null || !this.followCurrent || !active.hasFix) {
+      return;
+    }
+    let moved = Number.MAX_VALUE;
+    if (this.lastFollowActiveLat !== 0 || this.lastFollowActiveLng !== 0) {
+      moved = Geo.distance(this.lastFollowActiveLat, this.lastFollowActiveLng,
+        active.lastLat, active.lastLng);
+      if (moved < 4) {
+        return;
+      }
+    }
+    // 小步直接搬镜头，大步（切回前台、丢过定位）才做动画。
+    this.bridge.moveTo(active.lastLat, active.lastLng, this.zoom, moved > 60);
+    this.lastFollowActiveLat = active.lastLat;
+    this.lastFollowActiveLng = active.lastLng;
+  }
 
   private onTerritoriesChanged = (payload: string): void => {
     const store = AppStore.get();
@@ -1096,6 +1132,23 @@ export struct MapPage {
   }
 
   @Builder
+  offlineBar() {
+    Row() {
+      Text(Copy.offlineMapHint())
+        .fontSize(12)
+        .fontColor(this.tokens().textSecondary)
+        .layoutWeight(1)
+        .maxLines(2)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+    }
+    .width('100%')
+    .padding({ left: Space.M, right: Space.M, top: Space.S, bottom: Space.S })
+    .borderRadius(12)
+    .backgroundColor(this.tokens().surfaceSunken)
+    .accessibilityText(Copy.offlineMapHint())
+  }
+
+  @Builder
   workoutBanner() {
     Row() {
       Text(Format.sportName(this.activeSport) + '正在记录 ' + Format.clock(this.activeDurationS))
@@ -1416,6 +1469,9 @@ export struct MapPage {
         })
         this.mapOverlay()
         Column({ space: Space.S }) {
+          if (this.offline) {
+            this.offlineBar()
+          }
           if (this.hasActive) {
             this.workoutBanner()
           }
