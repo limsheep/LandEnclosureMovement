@@ -305,7 +305,7 @@
 | EXP-UI-12 | 按压回弹 | 按下 0.96，松手弹性回 1，280ms | 是（contract/two-one） |
 | EXP-UI-13 | 弹性开关 | 44×26，拖动拉长 1.18，到位回弹 | 是（contract/two-one） |
 | EXP-UI-14 | 绘制勾选 | 44 长度路径、dash 偏移动画一笔画出 | 是（contract/two-one） |
-| EXP-UI-15 | 跟手波纹 | 圆心取触点，半径随进度扩散 | 是（contract/two-one） |
+| EXP-UI-15 | 波纹已移除 | 分段切换不再跟随触点扩散，校准台不再有波纹演示 | 是（contract/two-one） |
 | EXP-UI-16 | 点赞级落印 | 6 颗粒子、360ms 克制动效 | 是（contract/two-one） |
 | EXP-UI-17 | 液态滑块 | 圆点、填充、数字共用 progress | 是（contract/two-one） |
 | EXP-UI-18 | 缓动数字 | 600ms、三次缓出、最终值精确 | 是（contract/two-one） |

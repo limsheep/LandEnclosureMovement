@@ -45,7 +45,7 @@ test('EXP-UI-02 12 项手感各有组件与真实宿主', () => {
   assert.ok(check.includes('strokeDashOffset'));
 
   const segmented = readEts('components/SportSegmented.ets');
-  assert.ok(segmented.includes('rippleProgress'));
+  assert.ok(segmented.includes('surfaceSunken'));
 
   const settlement = readEts('pages/SettlementPage.ets');
   assert.ok(settlement.includes('DrawCheck'));
@@ -104,10 +104,10 @@ test('EXP-UI-04 地图工具：汉堡、图例/变化/对手/标签', () => {
   assert.ok(map.includes('新的外观：液态玻璃'));
 });
 
-test('EXP-UI-05 质感校准台：12 项、内部入口、可重放', () => {
+test('EXP-UI-05 质感校准台：11 项、内部入口、可重放', () => {
   const page = readEts('pages/CraftBenchPage.ets');
   for (const title of [
-    '按压回弹', '弹性开关', '绘制勾选', '跟手波纹', '点赞级落印', '液态滑块',
+    '按压回弹', '弹性开关', '绘制勾选', '点赞级落印', '液态滑块',
     '缓动数字', '等高骨架', '3D 翻面', '汉堡变形', '堆叠卡片', '分段抽屉'
   ]) {
     assert.ok(page.includes(title), `校准台缺少 ${title}`);
@@ -222,12 +222,13 @@ test('EXP-UI-14 绘制勾选：44 长度路径、一笔画出', () => {
   assert.ok(check.includes('duration: ThemeService.reduceMotion() ? 120 : 260'));
 });
 
-test('EXP-UI-15 跟手波纹：圆心取自触点', () => {
+test('EXP-UI-15 跟手波纹已移除：分段切换不再跟随触点扩散', () => {
   const segmented = readEts('components/SportSegmented.ets');
-  assert.ok(segmented.includes('event.touches[0].x'));
-  assert.ok(segmented.includes('event.touches[0].y'));
-  assert.ok(segmented.includes('this.rippleX - 36 * this.rippleProgress'));
-  assert.ok(segmented.includes('72 * this.rippleProgress'));
+  assert.ok(!segmented.includes('rippleProgress'), '不再有波纹进度');
+  assert.ok(!segmented.includes('onTouch'), '不再监听触点');
+  assert.ok(segmented.includes('Format.sportName'), '三段切换本身保留');
+  const craft = readEts('pages/CraftBenchPage.ets');
+  assert.ok(!craft.includes('波纹'), '校准台不再有波纹演示');
 });
 
 test('EXP-UI-16 点赞级落印：6 颗粒子、克制时长', () => {

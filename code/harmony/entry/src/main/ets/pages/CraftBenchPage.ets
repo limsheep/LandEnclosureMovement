@@ -56,7 +56,7 @@ struct CraftCard {
   }
 }
 
-/** 内部质感校准台：12 项手感逐项重放；正式包不暴露入口。 */
+/** 内部质感校准台：11 项手感逐项重放；正式包不暴露入口。 */
 @Component
 export struct CraftBenchPage {
   @StorageLink('appearance.theme') themeId: string = 'liquid_glass';
@@ -72,9 +72,6 @@ export struct CraftBenchPage {
   @State private flipAngle: number = 0;
   @State private likeScale: number = 1;
   @State private likeBurst: number = 0;
-  @State private rippleProgress: number = 0;
-  @State private rippleX: number = 80;
-  @State private rippleY: number = 30;
 
   private tokens(): ThemeTokens {
     const t = ThemeService.tokens();
@@ -187,35 +184,6 @@ export struct CraftBenchPage {
     }
     .width('100%')
     .height(52)
-  }
-
-  @Builder
-  rippleDemo() {
-    Stack({ alignContent: Alignment.TopStart }) {
-      Circle()
-        .width(80 * this.rippleProgress)
-        .height(80 * this.rippleProgress)
-        .fill(ThemeTokens.rgba(this.tokens().accent, 0.12))
-        .position({ x: this.rippleX - 40 * this.rippleProgress, y: this.rippleY - 40 * this.rippleProgress })
-      Text('点这里，波纹从手指处出现')
-        .fontSize(12)
-        .fontColor(this.tokens().textSecondary)
-    }
-    .width('100%')
-    .height(64)
-    .borderRadius(12)
-    .backgroundColor(this.tokens().surfaceSunken)
-    .clip(true)
-    .onTouch((event: TouchEvent) => {
-      if (event.type === TouchType.Down) {
-        this.rippleX = event.touches[0].x;
-        this.rippleY = event.touches[0].y;
-        this.rippleProgress = 0;
-        animateTo({ duration: 420, curve: Curve.EaseOut }, () => {
-          this.rippleProgress = 1;
-        });
-      }
-    })
   }
 
   @Builder
@@ -382,7 +350,7 @@ export struct CraftBenchPage {
         this.header()
         Scroll() {
           Column({ space: 10 }) {
-            Text('主题：' + this.tokens().name + ' · 12 项逐项重放；失败项不得发布。')
+            Text('主题：' + this.tokens().name + ' · 11 项逐项重放；失败项不得发布。')
               .fontSize(11)
               .fontColor(this.tokens().textSecondary)
               .width('100%')
@@ -435,13 +403,10 @@ export struct CraftBenchPage {
             CraftCard({ index: '03', title: '绘制勾选' }) {
               DrawCheck({ checked: this.checked, boxSize: 28 })
             }
-            CraftCard({ index: '04', title: '跟手波纹' }) {
-              this.rippleDemo()
-            }
-            CraftCard({ index: '05', title: '点赞级落印' }) {
+            CraftCard({ index: '04', title: '点赞级落印' }) {
               this.likeDemo()
             }
-            CraftCard({ index: '06', title: '液态滑块' }) {
+            CraftCard({ index: '05', title: '液态滑块' }) {
               LiquidSlider({
                 value: this.sliderValue,
                 min: 6,
@@ -451,7 +416,7 @@ export struct CraftBenchPage {
                 }
               })
             }
-            CraftCard({ index: '07', title: '缓动数字' }) {
+            CraftCard({ index: '06', title: '缓动数字' }) {
               Row({ space: 12 }) {
                 RollingNumber({ value: this.numberValue, fontSize: 26, signed: true })
                 PrimaryButton({
@@ -465,13 +430,13 @@ export struct CraftBenchPage {
               }
               .width('100%')
             }
-            CraftCard({ index: '08', title: '等高骨架' }) {
+            CraftCard({ index: '07', title: '等高骨架' }) {
               SkeletonList({ rows: 2, rowHeight: 56 })
             }
-            CraftCard({ index: '09', title: '3D 翻面' }) {
+            CraftCard({ index: '08', title: '3D 翻面' }) {
               this.flipDemo()
             }
-            CraftCard({ index: '10', title: '汉堡变形' }) {
+            CraftCard({ index: '09', title: '汉堡变形' }) {
               Row({ space: 12 }) {
                 HamburgerButton({
                   open: this.menuOpen,
@@ -485,10 +450,10 @@ export struct CraftBenchPage {
               }
               .width('100%')
             }
-            CraftCard({ index: '11', title: '堆叠卡片' }) {
+            CraftCard({ index: '10', title: '堆叠卡片' }) {
               this.stackDemo()
             }
-            CraftCard({ index: '12', title: '分段抽屉' }) {
+            CraftCard({ index: '11', title: '分段抽屉' }) {
               this.sheetDemo()
             }
             Column({ space: 8 }) {
