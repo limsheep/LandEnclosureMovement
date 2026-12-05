@@ -2,7 +2,7 @@
   "meta": {
     "version": "2.2.0",
     "name": "精工",
-    "source": "prd/drafts/2.2/PRD.md",
+    "source": "prd/PRD.md",
     "note": "颜色语义 token 继续由 common/Theme.ets 维护；此文件是字阶、间距、圆角、阴影、动效、图标、布局的单一来源。生成产物 common/DesignTokens.ets 勿手改。"
   },
   "typography": [
