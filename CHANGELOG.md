@@ -4,6 +4,11 @@
 版本号采用 SemVer；每次构建由 `node scripts/version.mjs bump --note "..."` 自动递增
 `versionName` / `versionCode` / `buildNumber` 并写入本文件。
 
+## [2.1.0] - 2026-12-05
+
+- 2.1.0-alpha1：三主题 token、外观设置、12 项手感与质感校准台
+- 2.1.0-alpha2：P1 页面主题覆盖、弹性开关、悬赏堆叠切卡、C 档自动检测、系统栏与深色主路径
+
 ## [2.0.0] - 2026-12-05
 
 - 2.0.0：PostgreSQL 主写、完整落印、战报分享、城市印章/周报、精确夺回几何、反馈截图；公网 TLS 2000 点 p90 525ms

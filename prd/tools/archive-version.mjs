@@ -41,11 +41,12 @@ function sha256(text) {
   return crypto.createHash('sha256').update(text, 'utf8').digest('hex');
 }
 
-/** 归档目录比根目录深一层，修正指向版本管理首页的相对链接。 */
+/** 归档目录比根目录深一层，修正指向版本管理首页、历史快照与根目录文件的相对链接。 */
 function forArchive(text) {
   return text
     .replace(/\]\(\.\/README\.md\)/g, '](../../README.md)')
-    .replace(/\]\(\.\/versions\/\)/g, '](../../versions/)')
+    .replace(/\]\(\.\/versions\//g, '](../versions/')
+    .replace(/\]\(\.\.\/VERSIONING\.md\)/g, '](../../../VERSIONING.md)')
     .replace(/\]\(\.\/REVIEW-v1\.md\)/g, '](../../REVIEW-v1.md)');
 }
 

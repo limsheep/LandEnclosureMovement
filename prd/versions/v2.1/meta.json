@@ -1,0 +1,19 @@
+{
+  "version": "v2.1",
+  "status": "已评审",
+  "archivedAt": "2026-12-05T03:01:58.651Z",
+  "source": "working-tree",
+  "sourceCommit": "c8a7f5f",
+  "dirty": true,
+  "note": "2.1 手感定稿：三材质、12 项手感、外观设置与验收",
+  "files": {
+    "PRD.md": {
+      "sha256": "b91cc4f869dcd486fd4cd479195d964294ef25bc24c574dfaa82a48cdb62d8d7",
+      "bytes": 55800
+    },
+    "UX.md": {
+      "sha256": "7fcbc4b8129abe9bfe1369c5c4bcc772f145dca59b0f5b933bedf3e95dfb81d8",
+      "bytes": 69513
+    }
+  }
+}
