@@ -8,6 +8,8 @@ import { Nav } from '../services/Nav';
 import { Events, EventBus } from '../utils/EventBus';
 import { Logger } from '../utils/Logger';
 import { BackButton } from '../components/BackButton';
+import { AppIcon } from '../components/AppIcon';
+import { AppText } from '../components/AppText';
 import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'OpponentsPage';
@@ -114,12 +116,15 @@ export struct OpponentsPage {
           .fontSize(11)
           .fontColor(ThemeService.tokens().textSecondary)
         Blank()
-        Text('看领地  ›')
-          .fontSize(12)
-          .fontColor(ThemeService.tokens().text)
-          .onClick(() => {
-            this.lookAt(entry);
-          })
+        Row({ space: 2 }) {
+          AppText({ text: '看领地', role: 'caption', color: ThemeService.tokens().text })
+          AppIcon({ name: 'chevronRight', iconSize: 12, color: ThemeService.tokens().text })
+        }
+        .height(44)
+        .accessibilityText('看领地')
+        .onClick(() => {
+          this.lookAt(entry);
+        })
       }
       .width('100%')
     }

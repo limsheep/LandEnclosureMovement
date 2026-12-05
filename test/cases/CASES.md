@@ -323,6 +323,10 @@
 | EXP-DS-03 | 唯一图标入口 | 16 个线性图标，页面禁止字符图标 | 是（contract/two-two） |
 | EXP-DS-04 | 底部导航 | 图标 + 字阶，高度 64，不再用 ◎/≡/◉ | 是（contract/two-two） |
 | EXP-DS-05 | 统一返回 | 24 图标 + 44 触控区，回到上一页 | 是（contract/two-two） |
+| EXP-DS-06 | P0 页头 | 地图/记录/我的/赛季/设置使用 H2 字阶，页面无字符图标 | 是（contract/two-two） |
+| EXP-DS-07 | 动效入口 | 按压/开关/温和曲线统一，错峰与退出比集中 | 是（contract/two-two） |
+| EXP-MAP-14 | 深色地图 | 系统深色时瓦片压暗，遮罩不拦截手势 | 是（contract/two-two） |
+| EXP-MAP-15 | 镜头时长 | 定位/框选 480ms，缩放 180ms，手势可打断 | 是（contract/two-two） |
 
 ## 14. 源码契约与无障碍
 

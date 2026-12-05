@@ -6,6 +6,7 @@ import { Format } from '../common/Format';
 import { Copy } from '../common/Copy';
 import { AppVersion } from '../common/Version';
 import { AppIcon } from '../components/AppIcon';
+import { AppText } from '../components/AppText';
 import { ThemeService } from '../services/ThemeService';
 import { Palette, ThemeTokens } from '../common/Theme';
 import { LayerSet, layerOf, emptyLayerSet, Sport, User } from '../common/Types';
@@ -368,10 +369,7 @@ export struct MinePage {
   @Builder
   pageTitle() {
     Row() {
-      Text('我的')
-        .fontSize(20)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(this.tokens().text)
+      AppText({ text: '我的', role: 'h2', color: this.tokens().text })
       Blank()
     }
     .width('100%')

@@ -1,3 +1,4 @@
+import { AppText } from '../components/AppText';
 import { AppIcon } from '../components/AppIcon';
 import { BackButton } from '../components/BackButton';
 import { promptAction } from '@kit.ArkUI';
@@ -134,10 +135,7 @@ export struct SettingsPage {
   titleBar() {
     Row() {
       BackButton()
-      Text('设置')
-        .fontSize(20)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(this.tokens().text)
+      AppText({ text: '设置', role: 'h2', color: this.tokens().text })
         .margin({ left: 4 })
       Blank()
     }

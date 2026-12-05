@@ -7,6 +7,8 @@ import { AppStore } from '../services/AppStore';
 import { Nav } from '../services/Nav';
 import { Logger } from '../utils/Logger';
 import { BackButton } from '../components/BackButton';
+import { AppIcon } from '../components/AppIcon';
+import { AppText } from '../components/AppText';
 import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'LostPage';
@@ -87,13 +89,15 @@ export struct LostPage {
         .width('100%')
       Row() {
         Blank()
-        Text('去看看  ›')
-          .fontSize(12)
-          .fontColor(ThemeService.tokens().text)
-          .height(32)
-          .onClick(() => {
-            this.lookAt(item);
-          })
+        Row({ space: 2 }) {
+          AppText({ text: '去看看', role: 'caption', color: ThemeService.tokens().text })
+          AppIcon({ name: 'chevronRight', iconSize: 12, color: ThemeService.tokens().text })
+        }
+        .height(44)
+        .accessibilityText('去看看')
+        .onClick(() => {
+          this.lookAt(item);
+        })
       }
       .width('100%')
     }

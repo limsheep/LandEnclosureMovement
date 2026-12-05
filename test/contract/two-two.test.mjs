@@ -85,3 +85,48 @@ test('EXP-DS-05 统一返回 44 触控区并回到上一页', () => {
   assert.ok(back.includes('Nav.pop()'));
   assert.ok(back.includes("accessibilityText('返回')"));
 });
+
+test('EXP-DS-06 六个 P0 页头使用 AppText，页面无字符图标', () => {
+  for (const file of ['pages/MapPage.ets', 'pages/RecordsPage.ets', 'pages/MinePage.ets',
+    'pages/SeasonPage.ets', 'pages/SettingsPage.ets']) {
+    const page = readEts(file);
+    assert.ok(page.includes('AppText({'), `${file} 页头未使用 AppText`);
+    assert.ok(page.includes("role: 'h2'"), `${file} 页头未使用 H2 字阶`);
+  }
+  const workout = readEts('pages/WorkoutPage.ets');
+  assert.ok(workout.includes("AppIcon({ name: 'back'"), '运动中返回未使用图标');
+  for (const file of listEtsFiles('pages')) {
+    const source = readEts(file);
+    for (const glyph of ['‹', '›', '≡', '◉', '◎']) {
+      assert.ok(!source.includes(glyph), `${file} 仍含字符图标：${glyph}`);
+    }
+  }
+});
+
+test('EXP-DS-07 动效统一入口：按压/开关/温和曲线与错峰/退出比', () => {
+  const engine = readEts('common/MotionEngine.ets');
+  assert.ok(engine.includes('springMotion(Motion22.PRESS_RESPONSE, Motion22.PRESS_DAMPING)'));
+  assert.ok(engine.includes('springMotion(Motion22.TOGGLE_RESPONSE, Motion22.TOGGLE_DAMPING)'));
+  assert.ok(engine.includes('springMotion(Motion22.GENTLE_RESPONSE, Motion22.GENTLE_DAMPING)'));
+  assert.ok(engine.includes('Motion22.STAGGER'));
+  assert.ok(engine.includes('Motion22.EXIT_RATIO'));
+  const button = readEts('components/PrimaryButton.ets');
+  assert.ok(button.includes('MotionEngine.pressCurve()'));
+  const toggle = readEts('components/ElasticSwitch.ets');
+  assert.ok(toggle.includes('MotionEngine.toggleCurve()'));
+});
+
+test('EXP-MAP-14 深色地图降级：压暗瓦片、不拦截手势', () => {
+  const map = readEts('components/MapCanvas.ets');
+  assert.ok(map.includes('if (ThemeService.isDark())'));
+  assert.ok(map.includes("backgroundColor('#66000000')"));
+  assert.ok(map.includes('.hitTestBehavior(HitTestMode.None)'));
+});
+
+test('EXP-MAP-15 镜头动画使用 480ms 统一时长，可被手势打断', () => {
+  const map = readEts('components/MapCanvas.ets');
+  assert.ok(map.includes('import { Motion22 }'));
+  assert.ok(map.includes('animateCamera(update, Motion22.SLOWER)'));
+  assert.ok(map.includes('animateCamera(map.newCameraPosition(position), Motion22.BASE)'));
+  assert.ok(map.includes('onUserDrag'));
+});

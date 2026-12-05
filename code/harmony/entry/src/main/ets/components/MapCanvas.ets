@@ -1,6 +1,7 @@
 import { MapComponent, mapCommon, map } from '@kit.MapKit';
 import { AsyncCallback, BusinessError } from '@kit.BasicServicesKit';
 import { TrackPoint, Territory, Geometry, Sport } from '../common/Types';
+import { Motion22 } from '../common/DesignTokens';
 import { Palette } from '../common/Theme';
 import { Coord } from '../common/Coord';
 import { Geo } from '../common/Geo';
@@ -178,7 +179,7 @@ export class MapBridge {
       this.programmaticMoveUntilMs = Date.now() + 700;
       const update: map.CameraUpdate = map.newCameraPosition(position);
       if (animate) {
-        this.controller.animateCamera(update, 300);
+        this.controller.animateCamera(update, Motion22.SLOWER);
       } else {
         this.controller.moveCamera(update);
       }
@@ -254,7 +255,7 @@ export class MapBridge {
         zoom: zoom
       };
       this.programmaticMoveUntilMs = Date.now() + 400;
-      this.controller.animateCamera(map.newCameraPosition(position), 180);
+      this.controller.animateCamera(map.newCameraPosition(position), Motion22.BASE);
       this.lastZoom = zoom;
     } catch (error) {
       Logger.warn(TAG, 'zoomBy failed ' + JSON.stringify(error));
@@ -297,7 +298,7 @@ export class MapBridge {
     try {
       this.programmaticMoveUntilMs = Date.now() + 800;
       const update: map.CameraUpdate = map.newLatLngBounds(bounds, vp2px(bottomPaddingVp));
-      this.controller.animateCamera(update, 400);
+      this.controller.animateCamera(update, Motion22.SLOWER);
     } catch (error) {
       Logger.warn(TAG, 'fitBox failed ' + JSON.stringify(error));
     }
@@ -1001,6 +1002,13 @@ export struct MapCanvas {
           .width('100%')
           .height('100%')
       }
+      if (ThemeService.isDark()) {
+        Column()
+          .width('100%')
+          .height('100%')
+          .backgroundColor('#66000000')
+          .hitTestBehavior(HitTestMode.None)
+      }
       if (this.mapFailed) {
         Column({ space: 12 }) {
           Text('地图没有加载出来')
@@ -1031,6 +1039,7 @@ export struct MapCanvas {
     }
     .width('100%')
     .height('100%')
+    .backgroundColor(ThemeService.tokens().canvas)
     .onAreaChange((oldValue: Area, newValue: Area) => {
       this.viewWidth = Number.parseFloat(newValue.width.toString());
       this.viewHeight = Number.parseFloat(newValue.height.toString());

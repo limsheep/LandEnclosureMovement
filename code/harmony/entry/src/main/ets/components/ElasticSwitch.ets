@@ -1,5 +1,6 @@
-import curves from '@ohos.curves';
 import { Sport } from '../common/Types';
+import { MotionEngine } from '../common/MotionEngine';
+import { Motion22 } from '../common/DesignTokens';
 import { ThemeTokens } from '../common/Theme';
 import { ThemeService } from '../services/ThemeService';
 
@@ -31,8 +32,8 @@ export struct ElasticSwitch {
       return;
     }
     animateTo({
-      duration: ThemeService.reduceMotion() ? 120 : 220,
-      curve: curves.springMotion(0.32, 0.78)
+      duration: ThemeService.reduceMotion() ? Motion22.FAST : Motion22.MEDIUM,
+      curve: MotionEngine.toggleCurve()
     }, () => {
       this.progress = this.isOn ? 1 : 0;
       this.stretch = 1;
@@ -54,8 +55,8 @@ export struct ElasticSwitch {
   private commit(target: number): void {
     const next = target >= 1;
     animateTo({
-      duration: ThemeService.reduceMotion() ? 120 : 260,
-      curve: curves.springMotion(0.32, 0.78)
+      duration: ThemeService.reduceMotion() ? Motion22.FAST : Motion22.SLOW,
+      curve: MotionEngine.toggleCurve()
     }, () => {
       this.progress = target;
       this.stretch = 1;

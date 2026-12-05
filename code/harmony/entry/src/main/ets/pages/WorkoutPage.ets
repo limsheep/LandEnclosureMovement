@@ -13,6 +13,8 @@ import { Events, EventBus } from '../utils/EventBus';
 import { Logger } from '../utils/Logger';
 import { MapBridge, MapCanvas } from '../components/MapCanvas';
 import { PrimaryButton } from '../components/PrimaryButton';
+import { AppIcon } from '../components/AppIcon';
+import { AppText } from '../components/AppText';
 import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'WorkoutPage';
@@ -320,15 +322,16 @@ export struct WorkoutPage {
   topBar() {
     Stack({ alignContent: Alignment.Center }) {
       Row() {
-        Text('‹ 收起到地图')
-          .fontSize(13)
-          .fontColor(ThemeService.tokens().text)
-          .height(Metric.TOUCH_MIN)
-          .padding({ left: Space.S, right: Space.S })
-          .accessibilityText('收起到地图')
-          .onClick(() => {
-            Nav.pop();
-          })
+        Row({ space: 4 }) {
+          AppIcon({ name: 'back', iconSize: 20, color: ThemeService.tokens().text })
+          AppText({ text: '收起', role: 'bodySmall', color: ThemeService.tokens().text })
+        }
+        .height(Metric.TOUCH_MIN)
+        .padding({ left: Space.S, right: Space.S })
+        .accessibilityText('收起到地图')
+        .onClick(() => {
+          Nav.pop();
+        })
         Blank()
         Text(this.snap.signalWeak ? '信号弱' : Copy.signalGood())
           .fontSize(13)

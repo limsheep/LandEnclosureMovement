@@ -100,10 +100,12 @@ export struct CraftBenchPage {
   header() {
     Row() {
       BackButton()
-      Text('质感校准台 · 内部')
+      Text('质感校准台')
         .fontSize(18)
         .fontWeight(FontWeight.Bold)
         .fontColor(this.tokens().text)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
         .margin({ left: 4 })
       Blank()
       Row({ space: 4 }) {

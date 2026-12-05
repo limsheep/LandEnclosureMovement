@@ -5,6 +5,8 @@ import { BountyItem, BountyResponse, SeasonEntry, SeasonLeaderboard, SeasonSumma
 import { ApiClient } from '../services/ApiClient';
 import { Nav } from '../services/Nav';
 import { BackButton } from '../components/BackButton';
+import { AppText } from '../components/AppText';
+import { AppIcon } from '../components/AppIcon';
 import { ThemeService } from '../services/ThemeService';
 import { Logger } from '../utils/Logger';
 
@@ -97,10 +99,7 @@ export struct SeasonPage {
   titleBar() {
     Row() {
       BackButton()
-      Text('赛季')
-        .fontSize(20)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(this.tokens().text)
+      AppText({ text: '赛季', role: 'h2', color: this.tokens().text })
         .margin({ left: 4 })
       Blank()
       Text('第 ' + this.summary.weekId)
@@ -371,12 +370,15 @@ export struct SeasonPage {
             .fontSize(11)
             .fontColor(this.tokens().textSecondary)
           Blank()
-          Text('下一张 ›')
-            .fontSize(11)
-            .fontColor(this.tokens().text)
-            .onClick(() => {
-              this.bountyIndex = (this.bountyIndex + 1) % this.bounties.bounties.length;
-            })
+          Row({ space: 2 }) {
+            AppText({ text: '下一张', role: 'micro', color: this.tokens().text })
+            AppIcon({ name: 'chevronRight', iconSize: 12, color: this.tokens().text })
+          }
+          .height(44)
+          .accessibilityText('下一张')
+          .onClick(() => {
+            this.bountyIndex = (this.bountyIndex + 1) % this.bounties.bounties.length;
+          })
         }
         .width('100%')
       }

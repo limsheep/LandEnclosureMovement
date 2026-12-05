@@ -8,6 +8,7 @@ import { SkeletonList } from '../components/SkeletonList';
 import { LocalSession, SessionCodec } from '../services/LocalSession';
 import { Nav } from '../services/Nav';
 import { RecordsService } from '../services/RecordsService';
+import { AppText } from '../components/AppText';
 import { ThemeService } from '../services/ThemeService';
 import { EventBus, Events } from '../utils/EventBus';
 import { Logger } from '../utils/Logger';
@@ -316,10 +317,7 @@ export struct RecordsPage {
   @Builder
   pageTitle() {
     Row() {
-      Text('记录')
-        .fontSize(20)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(this.tokens().text)
+      AppText({ text: '记录', role: 'h2', color: this.tokens().text })
       Blank()
     }
     .width('100%')

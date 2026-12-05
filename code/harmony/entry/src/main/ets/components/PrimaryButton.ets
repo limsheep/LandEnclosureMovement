@@ -1,6 +1,7 @@
-import curves from '@ohos.curves';
 import { ThemeTokens } from '../common/Theme';
 import { ThemeService } from '../services/ThemeService';
+import { MotionEngine } from '../common/MotionEngine';
+import { Motion22 } from '../common/DesignTokens';
 
 /**
  * 主按钮：2.1 起 52vp 高、26 圆角；按下回弹、主题化表面。
@@ -43,13 +44,13 @@ export struct PrimaryButton {
   }
 
   private pressDown(): void {
-    animateTo({ duration: 80, curve: Curve.EaseOut }, () => {
-      this.pressScale = 0.96;
+    animateTo({ duration: Motion22.INSTANT, curve: Curve.EaseOut }, () => {
+      this.pressScale = Motion22.PRESS_SCALE;
     });
   }
 
   private pressUp(): void {
-    animateTo({ duration: 280, curve: curves.springMotion(0.28, 0.62) }, () => {
+    animateTo({ curve: MotionEngine.pressCurve() }, () => {
       this.pressScale = 1.0;
     });
   }

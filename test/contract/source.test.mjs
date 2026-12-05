@@ -234,11 +234,13 @@ test('EXP-TRACK-01 轨迹起终点标记：资源存在，终点跟随最新定�
 
 test('EXP-TRACK-02 “收起”只返回地图，不暂停也不结束', () => {
   const workout = readEts('pages/WorkoutPage.ets');
-  assert.ok(workout.includes("Text('‹ 收起到地图')"));
+  assert.ok(workout.includes("AppIcon({ name: 'back'"));
+  assert.ok(workout.includes("AppText({ text: '收起'"));
+  assert.ok(workout.includes(".accessibilityText('收起到地图')"));
   assert.ok(workout.includes('Nav.pop();'));
   // 收起按钮的点击块里不能出现 pause / finish。
-  const start = workout.indexOf("Text('‹ 收起到地图')");
-  const end = workout.indexOf(".onClick(() => {\n            Nav.pop();", start);
+  const start = workout.indexOf("AppText({ text: '收起'");
+  const end = workout.indexOf(".onClick(() => {\n          Nav.pop();", start);
   assert.ok(start >= 0 && end > start);
   const block = workout.slice(start, end + 40);
   assert.ok(!block.includes('pause('));

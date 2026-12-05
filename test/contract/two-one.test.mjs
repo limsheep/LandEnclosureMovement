@@ -35,7 +35,7 @@ test('EXP-UI-02 12 项手感各有组件与真实宿主', () => {
   const button = readEts('components/PrimaryButton.ets');
   assert.ok(button.includes('pressScale'));
   assert.ok(button.includes('TouchType.Down'));
-  assert.ok(button.includes('springMotion'));
+  assert.ok(button.includes('MotionEngine.pressCurve()'));
 
   const toggle = readEts('components/ElasticSwitch.ets');
   assert.ok(toggle.includes('stretch'));
@@ -196,11 +196,11 @@ test('EXP-UI-11 深色模式可在校准台走查', () => {
 
 test('EXP-UI-12 按压回弹：按下 0.96，松手弹性回 1', () => {
   const button = readEts('components/PrimaryButton.ets');
-  assert.ok(button.includes('this.pressScale = 0.96'));
-  assert.ok(button.includes('springMotion(0.28, 0.62)'));
+  assert.ok(button.includes('this.pressScale = Motion22.PRESS_SCALE'));
+  assert.ok(button.includes('MotionEngine.pressCurve()'));
   assert.ok(button.includes('TouchType.Up'));
   assert.ok(button.includes('.scale({ x: this.pressScale'));
-  assert.ok(button.includes('duration: 280'));
+  assert.ok(button.includes('Motion22.INSTANT'));
 });
 
 test('EXP-UI-13 弹性开关：44×26、拖动拉长、到位回弹', () => {
@@ -210,7 +210,7 @@ test('EXP-UI-13 弹性开关：44×26、拖动拉长、到位回弹', () => {
   assert.ok(toggle.includes('1 + 0.18 * k'));
   assert.ok(toggle.includes('.scale({ x: this.stretch'));
   assert.ok(toggle.includes('translate({ x: 18 * this.progress })'));
-  assert.ok(toggle.includes('springMotion(0.32, 0.78)'));
+  assert.ok(toggle.includes('MotionEngine.toggleCurve()'));
 });
 
 test('EXP-UI-14 绘制勾选：44 长度路径、一笔画出', () => {

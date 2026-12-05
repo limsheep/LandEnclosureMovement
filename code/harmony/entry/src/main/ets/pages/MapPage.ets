@@ -16,6 +16,8 @@ import { LayerSummary, Sport, Territory } from '../common/Types';
 import { Events, EventBus } from '../utils/EventBus';
 import { AppError, Logger } from '../utils/Logger';
 import { MapBridge, MapCanvas } from '../components/MapCanvas';
+import { AppText } from '../components/AppText';
+import { AppIcon } from '../components/AppIcon';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { SportSegmented } from '../components/SportSegmented';
 import { TerritorySheet } from '../components/TerritorySheet';
@@ -961,10 +963,7 @@ export struct MapPage {
   @Builder
   header() {
     Row() {
-      Text('圈地运动')
-        .fontSize(20)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(this.tokens().text)
+      AppText({ text: '圈地运动', role: 'h2', color: this.tokens().text })
       Blank()
       if (this.loading) {
         LoadingProgress()
@@ -1065,14 +1064,11 @@ export struct MapPage {
       .onClick(() => {
         this.toggleChanges();
       })
-      Row() {
-        Text('对手雷达')
-          .fontSize(14)
-          .fontColor(this.tokens().text)
+      Row({ space: 2 }) {
+        AppText({ text: '对手雷达', role: 'bodySmall', color: this.tokens().text })
         Blank()
-        Text('3 人 ›')
-          .fontSize(12)
-          .fontColor(this.tokens().textSecondary)
+        AppText({ text: '3 人', role: 'caption', color: this.tokens().textSecondary })
+        AppIcon({ name: 'chevronRight', iconSize: 14, color: this.tokens().textSecondary })
       }
       .width('100%')
       .height(44)
@@ -1285,13 +1281,19 @@ export struct MapPage {
   locateButton() {
     Button() {
       Row({ space: 4 }) {
-        Text(this.locating ? '…' : '◎')
-          .fontSize(15)
-          .fontColor(this.tokens().layer(this.sport))
-        Text(this.locating ? '定位中' : '定位')
-          .fontSize(13)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.tokens().text)
+        if (this.locating) {
+          LoadingProgress()
+            .width(16)
+            .height(16)
+            .color(this.tokens().layer(this.sport))
+        } else {
+          AppIcon({ name: 'locate', iconSize: 18, color: this.tokens().layer(this.sport) })
+        }
+        AppText({
+          text: this.locating ? '定位中' : '定位',
+          role: 'bodySmall',
+          color: this.tokens().text
+        })
       }
     }
     .type(ButtonType.Normal)
