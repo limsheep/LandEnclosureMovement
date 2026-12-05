@@ -4,6 +4,10 @@
 版本号采用 SemVer；每次构建由 `node scripts/version.mjs bump --note "..."` 自动递增
 `versionName` / `versionCode` / `buildNumber` 并写入本文件。
 
+## [2.0.0] - 2026-12-05
+
+- 2.0.0：PostgreSQL 主写、完整落印、战报分享、城市印章/周报、精确夺回几何、反馈截图；公网 TLS 2000 点 p90 525ms
+
 ## [1.20.15] - 2026-12-04
 
 - P0 读切换：护照/徽记读 PostgreSQL，失败回退 JSON

@@ -1,9 +1,17 @@
 {
-  "versionName": "1.20.15",
-  "versionCode": 1020015,
-  "buildNumber": 53,
-  "updatedAt": "2026-12-03T18:23:46.811Z",
+  "versionName": "2.0.0",
+  "versionCode": 2000000,
+  "buildNumber": 54,
+  "updatedAt": "2026-12-05T02:58:31.678Z",
   "changelog": [
+    {
+      "version": "2.0.0",
+      "versionCode": 2000000,
+      "date": "2026-12-05",
+      "notes": [
+        "2.0.0：PostgreSQL 主写、完整落印、战报分享、城市印章/周报、精确夺回几何、反馈截图；公网 TLS 2000 点 p90 525ms"
+      ]
+    },
     {
       "version": "1.20.15",
       "versionCode": 1020015,
