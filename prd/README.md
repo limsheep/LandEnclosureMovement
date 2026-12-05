@@ -7,7 +7,7 @@
 | 版本 | 状态 | 文档 | 对应 |
 | --- | --- | --- | --- |
 | **v2.1「手感」** | 已评审（根目录当前版） | [PRD.md](./PRD.md) · [UX.md](./UX.md) · [开发计划](../2.1-PLAN.md) | App 2.1.0（alpha1） |
-| v2.2「精工」 | PRD 已评审；UX 草案待评审；2.2.0 已准出 | [PRD.md](./drafts/2.2/PRD.md) · [UX.md](./drafts/2.2/UX.md) | App 2.2.0（2002000） |
+| v2.2「精工」 | PRD 已评审；UX 草案待评审；2.2.0 RC（A 档） | [PRD.md](./drafts/2.2/PRD.md) · [UX.md](./drafts/2.2/UX.md) | App 2.2.0（2002000） |
 | v2.0「制图局」 | 已归档 | [versions/v2.0/](./versions/v2.0/) | App 1.x / 2.0.0 |
 | v3.0 商业模型 v0.2 | 草案，待评审 | [drafts/3.0/BUSINESS.md](./drafts/3.0/BUSINESS.md) | 尚未进入 3.0 PRD/UX |
 | v0.9（v1 规范） | 已归档 | [versions/v0.9/](./versions/v0.9/) | App 1.0.x |
