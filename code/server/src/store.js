@@ -332,6 +332,11 @@ export function createStore({ filePath = null, avatarDir = null, pgPrimary = nul
         }
       }
       db.ledger = db.ledger.filter((entry) => entry.userId !== userId);
+      db.seasonScores = (db.seasonScores ?? []).filter((item) => item.userId !== userId);
+      db.seasonRewardClaims = (db.seasonRewardClaims ?? [])
+        .filter((item) => item.userId !== userId);
+      db.bountyAwards = (db.bountyAwards ?? []).filter((item) => item.userId !== userId);
+      db.changes = (db.changes ?? []).filter((item) => item.userId !== userId);
       db.notifications = db.notifications.filter((item) => item.userId !== userId);
       for (const [token, record] of Object.entries(db.tokens)) {
         if (record.userId === userId) {

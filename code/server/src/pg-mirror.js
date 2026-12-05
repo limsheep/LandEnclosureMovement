@@ -61,6 +61,8 @@ export async function mirrorSnapshot(db) {
       [`${item.userId}|${item.sport}|${item.weekId}`, item]));
     const previousClaims = new Map((previous?.seasonRewardClaims ?? []).map((item) =>
       [`${item.userId}|${item.sport}|${item.weekId}|${item.threshold}`, item]));
+    // 只写“用户还在”的行：JSON 里可能残留已删账号的孤儿行，带外键的表会整笔事务失败。
+    const knownUsers = new Set(Object.keys(db.users ?? {}));
     const previousBounties = new Map((previous?.bountyAwards ?? []).map((item) =>
       [`${item.userId}|${item.sport}|${item.dayKey}|${item.bountyId}`, item]));
     for (const user of valuesOf(db.users)) {
@@ -88,6 +90,9 @@ export async function mirrorSnapshot(db) {
       );
     }
     for (const territory of valuesOf(db.territories)) {
+      if (!knownUsers.has(territory.userId)) {
+        continue;
+      }
       if (!changedRow(territory, previous?.territories, territory.id)) {
         continue;
       }
@@ -107,6 +112,9 @@ export async function mirrorSnapshot(db) {
       );
     }
     for (const session of valuesOf(db.sessions)) {
+      if (!knownUsers.has(session.userId)) {
+        continue;
+      }
       if (!changedRow(session, previous?.sessions, session.id)) {
         continue;
       }
@@ -136,6 +144,9 @@ export async function mirrorSnapshot(db) {
       );
     }
     for (const item of db.ledger ?? []) {
+      if (!knownUsers.has(item.userId)) {
+        continue;
+      }
       if (!changedInList(item, previousLedger, item.id)) {
         continue;
       }
@@ -149,6 +160,9 @@ export async function mirrorSnapshot(db) {
       );
     }
     for (const item of db.notifications ?? []) {
+      if (!knownUsers.has(item.userId)) {
+        continue;
+      }
       if (!changedInList(item, previousNotifications, item.id)) {
         continue;
       }
@@ -185,6 +199,9 @@ export async function mirrorSnapshot(db) {
       );
     }
     for (const item of db.seasonScores ?? []) {
+      if (!knownUsers.has(item.userId)) {
+        continue;
+      }
       const key = `${item.userId}|${item.sport}|${item.weekId}`;
       if (!changedInList(item, previousScores, key)) {
         continue;
@@ -200,6 +217,9 @@ export async function mirrorSnapshot(db) {
       );
     }
     for (const item of db.seasonRewardClaims ?? []) {
+      if (!knownUsers.has(item.userId)) {
+        continue;
+      }
       const key = `${item.userId}|${item.sport}|${item.weekId}|${item.threshold}`;
       if (!changedInList(item, previousClaims, key)) {
         continue;
@@ -211,6 +231,9 @@ export async function mirrorSnapshot(db) {
       );
     }
     for (const item of db.bountyAwards ?? []) {
+      if (!knownUsers.has(item.userId)) {
+        continue;
+      }
       const key = `${item.userId}|${item.sport}|${item.dayKey}|${item.bountyId}`;
       if (!changedInList(item, previousBounties, key)) {
         continue;
@@ -222,6 +245,9 @@ export async function mirrorSnapshot(db) {
       );
     }
     for (const item of db.changes ?? []) {
+      if (!knownUsers.has(item.userId)) {
+        continue;
+      }
       if (!changedInList(item, previousChanges, item.id)) {
         continue;
       }

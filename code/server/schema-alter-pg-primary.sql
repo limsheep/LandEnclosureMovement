@@ -13,3 +13,6 @@ ALTER TABLE feedback ADD COLUMN IF NOT EXISTS images jsonb NOT NULL DEFAULT '[]'
 
 -- 回填：老数据的会话创建时间用开始时间兜底
 UPDATE sessions SET created_at = started_at WHERE created_at IS NULL;
+
+-- 反馈保留在管理员历史里：账号注销后仍要能看，去掉对 users 的外键级联
+ALTER TABLE feedback DROP CONSTRAINT IF EXISTS feedback_user_id_fkey;
