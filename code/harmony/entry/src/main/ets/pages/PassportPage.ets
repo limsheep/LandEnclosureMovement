@@ -1,6 +1,6 @@
 import { Palette } from '../common/Theme';
 import { PassportResponse, StampItem } from '../services/ApiModels';
-import { CityStamp } from '../common/Types';
+import { CityStamp, CityWeeklyResponse, CityWeeklyRow } from '../common/Types';
 import { Format } from '../common/Format';
 import { ApiClient } from '../services/ApiClient';
 import { Nav } from '../services/Nav';
@@ -15,6 +15,7 @@ export struct PassportPage {
   @State loading: boolean = true;
   @State failed: boolean = false;
   @State cityStamps: CityStamp[] = [];
+  @State weekly: CityWeeklyResponse = new CityWeeklyResponse();
 
   aboutToAppear(): void {
     this.load();
@@ -35,6 +36,11 @@ export struct PassportPage {
         this.cityStamps = stamps.cities;
       } catch (error) {
         Logger.warn(TAG, 'city stamps failed ' + JSON.stringify(error));
+      }
+      try {
+        this.weekly = await ApiClient.get().cityWeekly();
+      } catch (error) {
+        Logger.warn(TAG, 'city weekly failed ' + JSON.stringify(error));
       }
       this.loading = false;
     };
@@ -208,6 +214,33 @@ export struct PassportPage {
             .scrollBar(BarState.Off)
             .width('100%')
             .margin({ bottom: 8 })
+          }
+
+          if (this.weekly.cities.length > 0) {
+            Column({ space: 4 }) {
+              Text('本周城市战绩 · ' + this.weekly.weekId)
+                .fontSize(12)
+                .fontColor($r('app.color.ink_secondary'))
+                .width('100%')
+              ForEach(this.weekly.cities.slice(0, 3), (row: CityWeeklyRow) => {
+                Row() {
+                  Text(row.city)
+                    .fontSize(13)
+                    .fontColor($r('app.color.ink'))
+                  Blank()
+                  Text(Format.signedArea(row.netM2))
+                    .fontSize(13)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(row.netM2 >= 0 ? Palette.INK : Palette.RUN)
+                  Text(' · ' + row.sessionCount.toString() + ' 次')
+                    .fontSize(11)
+                    .fontColor($r('app.color.ink_secondary'))
+                }
+                .width('100%')
+              }, (row: CityWeeklyRow) => row.city)
+            }
+            .width('100%')
+            .padding({ left: 16, right: 16, bottom: 8 })
           }
 
           Grid() {

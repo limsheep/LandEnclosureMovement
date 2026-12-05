@@ -356,6 +356,18 @@ test('EXP-CITY-01 城市印章：按城市聚合，护照页展示城市与面�
   const client = readEts('services/ApiClient.ets');
   assert.ok(client.includes("'/me/city/stamps'"));
 });
+test('EXP-CITY-02 城市周报：本周各城市 gained/lost 与会话数', () => {
+  const api = readHarmony('../../code/server/src/api.js');
+  assert.ok(api.includes("'/me/city/weekly'"), '缺少城市周报接口');
+  const service = readHarmony('../../code/server/src/city-weekly.js');
+  assert.ok(service.includes('export function buildCityWeekly'));
+  assert.ok(service.includes('cityOfBbox'));
+  const page = readEts('pages/PassportPage.ets');
+  assert.ok(page.includes('本周城市战绩'), '护照页要有本周城市战绩');
+  assert.ok(page.includes('this.weekly.cities'), '页面要渲染周报城市列表');
+  const client = readEts('services/ApiClient.ets');
+  assert.ok(client.includes("'/me/city/weekly'"));
+});
 test('EXP-STAMP-01 落印面板：影响领地数、赛季分与名次分段浮现', () => {
   const page = readEts('pages/SettlementPage.ets');
   for (const text of ['本次影响 ', '赛季 +', '本周第 ', 'stampStage']) {

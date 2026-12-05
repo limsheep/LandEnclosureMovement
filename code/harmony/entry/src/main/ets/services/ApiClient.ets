@@ -25,6 +25,7 @@ import {
 import {
   ApiErrorBody,
   CityStampsResponse,
+  CityWeeklyResponse,
   FinishResponse,
   Geometry,
   LeaderboardResponse,
@@ -441,6 +442,16 @@ export class ApiClient {
     }
   }
 
+  /** GET /me/city/weekly：本周城市周报。 */
+  async cityWeekly(): Promise<CityWeeklyResponse> {
+    try {
+      const text = await this.request(http.RequestMethod.GET, '/me/city/weekly', '');
+      const parsed = JSON.parse(text) as CityWeeklyResponse;
+      return parsed === null ? new CityWeeklyResponse() : parsed;
+    } catch (error) {
+      throw this.fail(error, 'cityWeekly');
+    }
+  }
   /** GET /me/city/stamps：城市印章。 */
   async cityStamps(): Promise<CityStampsResponse> {
     try {

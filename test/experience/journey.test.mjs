@@ -65,6 +65,13 @@ test('EXP-JOURNEY-01 首次使用：登录后有空的跑步层，闭环后只�
   assert.equal(cityStamps.cities[0].city, '杭州');
   assertAreaClose(cityStamps.cities[0].areaM2, 30000, 0.03, '城市印章面积');
 
+  const weekly = await api.ok('GET', '/me/city/weekly', { token: user.token });
+  assert.ok(weekly.weekId.length > 0);
+  const hzWeek = weekly.cities.find((row) => row.city === '杭州');
+  assert.ok(hzWeek !== undefined, '本周城市周报应包含杭州');
+  assertAreaClose(hzWeek.gainedM2, 30000, 0.05, '本周新增');
+  assert.equal(hzWeek.sessionCount, 1);
+
   const me = await getMe(api, user.token);
   assertAreaClose(me.layers.run.areaM2, 30000, 0.03, '跑步层');
   assert.equal(me.layers.run.territoryCount, 1);

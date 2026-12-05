@@ -151,6 +151,7 @@
 | EXP-REC-09 | 删除后不被补回 | 删记录写本机墓碑，云端合并跳过；服务端删除失败也不会复活；换账号清墓碑 | 是（contract/source） |
 | EXP-REC-10 | 记录本地优先与云端缩略图 | 列表先读本机（运动结束立即出现），云端后台补齐；云端记录用服务端 preview 画缩略图 | 是（contract/two-oh） |
 | EXP-REC-11 | 回看轨迹不留断点 | 已结束的记录把暂停/丢星分段连成一条线；运动中仍按分段画（缺口是真的没记录到） | 是（contract/source） |
+| EXP-CITY-02 | 城市周报 | /me/city/weekly 汇总本周各城市 gained/lost 与会话数；护照页展示前三个城市 | 是（server + contract + experience） |
 | EXP-CITY-01 | 城市印章 | /me/city/stamps 按城市聚合当前持有领地（面积/块数/首次落印）；护照页展示城市与面积 | 是（server + contract + experience） |
 | EXP-STAMP-01 | 落印面板 | 结算页在印章后分两段浮现「本次影响 N 块领地」与「赛季 +X 分 / 本周第 Y 名」；减少动效时直接显示 | 是（contract/source + experience） |
 | EXP-PG-01 | PG 主写 | PG_PRIMARY=1 时启动从 PG 回读、每次保存先 PG 事务后 JSON 快照；PG 失败即失败；无 PG 时行为不变 | 是（contract/source + server） |

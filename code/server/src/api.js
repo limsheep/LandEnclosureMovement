@@ -20,6 +20,7 @@ import { finishSession } from './settlement.js';
 import { buildPassport } from './passport.js';
 import { seasonWindow } from './season.js';
 import { buildCityStamps } from './city-stamps.js';
+import { buildCityWeekly } from './city-weekly.js';
 import { buildBounties } from './bounties.js';
 import { buildOpponents } from './opponents.js';
 import {
@@ -459,6 +460,13 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
   }));
 
   /** 城市印章：用户当前持有的领地按城市聚合。 */
+  /** 城市周报：本周各城市的领地变化与会话数。 */
+  router.get('/me/city/weekly', (req, res) => {
+    const window = seasonWindow(new Date());
+    const changes = (store.db.changes ?? []).filter((item) => item.userId === req.user.id);
+    const sessions = store.listSessionsForUser(req.user.id, 200);
+    res.json(buildCityWeekly({ changes, sessions }, window));
+  });
   router.get('/me/city/stamps', (req, res) => {
     const territories = store.territoriesForUser(req.user.id);
     res.json(buildCityStamps(territories));

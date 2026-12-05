@@ -267,3 +267,21 @@ export class CityStampsResponse {
   total: number = 0;
   areaM2: number = 0;
 }
+/** 城市周报：本周某个城市的领地变化。 */
+export class CityWeeklyRow {
+  city: string = '';
+  gainedM2: number = 0;
+  lostM2: number = 0;
+  netM2: number = 0;
+  changeCount: number = 0;
+  sessionCount: number = 0;
+}
+
+export class CityWeeklyResponse {
+  weekId: string = '';
+  startAt: string = '';
+  endAt: string = '';
+  cities: CityWeeklyRow[] = [];
+  netM2: number = 0;
+  sessionCount: number = 0;
+}
