@@ -19,6 +19,7 @@ import { buildLeaderboard, cityForUser, cityForUserSport } from './leaderboard.j
 import { finishSession } from './settlement.js';
 import { buildPassport } from './passport.js';
 import { seasonWindow } from './season.js';
+import { buildCityStamps } from './city-stamps.js';
 import { buildBounties } from './bounties.js';
 import { buildOpponents } from './opponents.js';
 import {
@@ -457,6 +458,11 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
     res.json(buildPassport(store, req.user.id));
   }));
 
+  /** 城市印章：用户当前持有的领地按城市聚合。 */
+  router.get('/me/city/stamps', (req, res) => {
+    const territories = store.territoriesForUser(req.user.id);
+    res.json(buildCityStamps(territories));
+  });
   router.get('/me/feedback', (req, res) => {
     const items = store.listFeedbackByUser(req.user.id).slice(0, 100).map((item) => ({
       id: item.id,

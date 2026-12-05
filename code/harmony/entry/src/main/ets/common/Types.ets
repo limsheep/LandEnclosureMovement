@@ -253,3 +253,17 @@ export function layerOf(set: LayerSet, sport: Sport): LayerSummary {
   }
   return set.run;
 }
+
+/** 城市印章：一个城市一枚。 */
+export class CityStamp {
+  city: string = '';
+  areaM2: number = 0;
+  territoryCount: number = 0;
+  firstAt: string | null = null;
+}
+
+export class CityStampsResponse {
+  cities: CityStamp[] = [];
+  total: number = 0;
+  areaM2: number = 0;
+}

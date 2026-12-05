@@ -1,5 +1,7 @@
 import { Palette } from '../common/Theme';
 import { PassportResponse, StampItem } from '../services/ApiModels';
+import { CityStamp } from '../common/Types';
+import { Format } from '../common/Format';
 import { ApiClient } from '../services/ApiClient';
 import { Nav } from '../services/Nav';
 import { Logger } from '../utils/Logger';
@@ -12,6 +14,7 @@ export struct PassportPage {
   @State passport: PassportResponse = new PassportResponse();
   @State loading: boolean = true;
   @State failed: boolean = false;
+  @State cityStamps: CityStamp[] = [];
 
   aboutToAppear(): void {
     this.load();
@@ -26,11 +29,25 @@ export struct PassportPage {
       } catch (error) {
         Logger.warn(TAG, 'load failed ' + JSON.stringify(error));
         this.failed = true;
-      } finally {
-        this.loading = false;
       }
+      try {
+        const stamps = await ApiClient.get().cityStamps();
+        this.cityStamps = stamps.cities;
+      } catch (error) {
+        Logger.warn(TAG, 'city stamps failed ' + JSON.stringify(error));
+      }
+      this.loading = false;
     };
     run();
+  }
+
+  /** 城市印章合计面积。 */
+  private cityAreaM2(): number {
+    let sum = 0;
+    for (const stamp of this.cityStamps) {
+      sum += stamp.areaM2;
+    }
+    return sum;
   }
 
   @Builder
@@ -145,7 +162,9 @@ export struct PassportPage {
               .fontSize(13)
               .fontColor($r('app.color.ink_secondary'))
               .width('100%')
-            Text('城市印章将在后续版本开放。固定印章只靠行为解锁，不可购买。')
+            Text(this.cityStamps.length === 0
+              ? '还没有城市印章。在有领地之后，每座城市会得到一枚。'
+              : '城市印章 ' + this.cityStamps.length.toString() + ' 枚 · ' + Format.area(this.cityAreaM2()))
               .fontSize(11)
               .fontColor($r('app.color.ink_secondary'))
               .width('100%')
@@ -153,6 +172,43 @@ export struct PassportPage {
           .alignItems(HorizontalAlign.Start)
           .width('100%')
           .padding({ left: 16, right: 16, top: 8, bottom: 12 })
+
+          if (this.cityStamps.length > 0) {
+            Scroll() {
+              Row({ space: 8 }) {
+                ForEach(this.cityStamps, (stamp: CityStamp) => {
+                  Column({ space: 2 }) {
+                    Stack({ alignContent: Alignment.Center }) {
+                      Circle()
+                        .width(44)
+                        .height(44)
+                        .fill(Palette.INK)
+                        .opacity(0.1)
+                      Text(stamp.city)
+                        .fontSize(11)
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor(Palette.INK)
+                        .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                        .width(42)
+                        .textAlign(TextAlign.Center)
+                    }
+                    .width(44)
+                    .height(44)
+                    Text(Format.area(stamp.areaM2))
+                      .fontSize(10)
+                      .fontColor($r('app.color.ink_secondary'))
+                  }
+                  .width(66)
+                }, (stamp: CityStamp) => stamp.city)
+              }
+              .padding({ left: 16, right: 16 })
+            }
+            .scrollable(ScrollDirection.Horizontal)
+            .scrollBar(BarState.Off)
+            .width('100%')
+            .margin({ bottom: 8 })
+          }
 
           Grid() {
             ForEach(this.passport.stamps, (stamp: StampItem) => {

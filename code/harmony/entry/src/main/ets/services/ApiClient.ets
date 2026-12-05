@@ -24,6 +24,7 @@ import {
 } from './ApiModels';
 import {
   ApiErrorBody,
+  CityStampsResponse,
   FinishResponse,
   Geometry,
   LeaderboardResponse,
@@ -440,6 +441,16 @@ export class ApiClient {
     }
   }
 
+  /** GET /me/city/stamps：城市印章。 */
+  async cityStamps(): Promise<CityStampsResponse> {
+    try {
+      const text = await this.request(http.RequestMethod.GET, '/me/city/stamps', '');
+      const parsed = JSON.parse(text) as CityStampsResponse;
+      return parsed === null ? new CityStampsResponse() : parsed;
+    } catch (error) {
+      throw this.fail(error, 'cityStamps');
+    }
+  }
   async territories(sport: Sport, bbox: number[], zoom: number): Promise<TerritoryListResponse> {
     try {
       const path = '/territories?sport=' + encodeURIComponent(sport) +

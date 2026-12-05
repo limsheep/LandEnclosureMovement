@@ -60,6 +60,11 @@ test('EXP-JOURNEY-01 首次使用：登录后有空的跑步层，闭环后只�
   assert.equal(finish.seasonRank, 1);
   assert.ok(finish.seasonTotal >= 1);
 
+  const cityStamps = await api.ok('GET', '/me/city/stamps', { token: user.token });
+  assert.equal(cityStamps.total, 1, '落印后应有一枚城市印章');
+  assert.equal(cityStamps.cities[0].city, '杭州');
+  assertAreaClose(cityStamps.cities[0].areaM2, 30000, 0.03, '城市印章面积');
+
   const me = await getMe(api, user.token);
   assertAreaClose(me.layers.run.areaM2, 30000, 0.03, '跑步层');
   assert.equal(me.layers.run.territoryCount, 1);

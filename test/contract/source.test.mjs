@@ -342,6 +342,20 @@ test('EXP-REC-09 删除记录后不会被云端合并补回来：本机墓碑 + 
   assert.ok(db.includes("new relationalStore.RdbPredicates(TABLE_DELETED)"));
 });
 
+test('EXP-CITY-01 城市印章：按城市聚合，护照页展示城市与面积', () => {
+  const api = readHarmony('../../code/server/src/api.js');
+  assert.ok(api.includes("'/me/city/stamps'"), '缺少城市印章接口');
+  const service = readHarmony('../../code/server/src/city-stamps.js');
+  assert.ok(service.includes('export function buildCityStamps'));
+  assert.ok(service.includes('cityForGeometry'));
+
+  const page = readEts('pages/PassportPage.ets');
+  assert.ok(page.includes('城市印章'), '护照页要有城市印章文案');
+  assert.ok(page.includes('this.cityStamps'), '护照页要渲染城市印章');
+  assert.ok(page.includes('cityStamps()'), '页面要拉取城市印章');
+  const client = readEts('services/ApiClient.ets');
+  assert.ok(client.includes("'/me/city/stamps'"));
+});
 test('EXP-STAMP-01 落印面板：影响领地数、赛季分与名次分段浮现', () => {
   const page = readEts('pages/SettlementPage.ets');
   for (const text of ['本次影响 ', '赛季 +', '本周第 ', 'stampStage']) {

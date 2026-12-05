@@ -224,3 +224,4 @@ export class FeedbackListResponse {
 export class FeedbackDetailResponse {
   feedback: FeedbackDetail = new FeedbackDetail();
 }
+
