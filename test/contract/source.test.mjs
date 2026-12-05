@@ -75,6 +75,14 @@ test('EXP-PRIV-03 定位与后台说明在系统弹窗前出现，可取消或�
   assert.ok(page.includes('this.showPermissionSheet = true;'));
 });
 
+test('EXP-TRACK-05 开始运动不静默失败：活跃/启动中报原因，残留会话清理', () => {
+  const tracker = readEts('services/Tracker.ets');
+  assert.ok(tracker.includes("new AppError('SESSION_ACTIVE', '还有一次运动没有结束')"));
+  assert.ok(tracker.includes("new AppError('STARTING', '正在开始，请稍候')"));
+  assert.ok(tracker.includes('stale tracker session without active store, clearing'));
+  assert.ok(tracker.includes('this.clearRuntime();'));
+});
+
 test('EXP-A11Y-01 图标按钮与关键动作都有无障碍旁白', () => {
   const map = readEts('pages/MapPage.ets');
   const workout = readEts('pages/WorkoutPage.ets');

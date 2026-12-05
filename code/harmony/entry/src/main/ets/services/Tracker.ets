@@ -15,7 +15,7 @@ import { Geo } from '../common/Geo';
 import { TrackPolicy } from '../common/SportConfig';
 import { Geometry, Sport, TerritoryResult, TrackPoint } from '../common/Types';
 import { Events, EventBus } from '../utils/EventBus';
-import { Logger } from '../utils/Logger';
+import { Logger, AppError } from '../utils/Logger';
 import { ApiClient } from './ApiClient';
 import { ActiveWorkout, AppStore } from './AppStore';
 import { Haptics } from './Haptics';
@@ -93,12 +93,15 @@ export class Tracker {
   async start(sport: Sport, allowBackground: boolean): Promise<void> {
     const store = AppStore.get();
     if (store.active !== null) {
-      Logger.warn(TAG, 'start ignored: another workout is active');
-      return;
+      throw new AppError('SESSION_ACTIVE', '还有一次运动没有结束');
     }
-    if (this.session !== null || this.starting) {
-      Logger.warn(TAG, 'start ignored: tracker already holds a session');
-      return;
+    if (this.starting) {
+      throw new AppError('STARTING', '正在开始，请稍候');
+    }
+    if (this.session !== null) {
+      // 运行时残留但没有可恢复的 active：清掉，避免静默拒绝开始。
+      Logger.warn(TAG, 'stale tracker session without active store, clearing');
+      this.clearRuntime();
     }
     this.starting = true;
     try {
