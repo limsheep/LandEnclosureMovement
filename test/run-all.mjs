@@ -61,6 +61,12 @@ const SUITES = [
     args: ['--test', '--test-concurrency=1', 'test/contract/*.test.mjs']
   },
   {
+    name: 'visual',
+    title: '视觉基线（12 页 × 3 主题 × 2 明暗）',
+    cwd: ROOT,
+    args: ['test/visual/check.mjs', '--require-all']
+  },
+  {
     name: 'cases',
     title: '用例映射（CASES.md ↔ 测试 ↔ 发布清单）',
     cwd: ROOT,
