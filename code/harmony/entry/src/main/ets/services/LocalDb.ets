@@ -23,7 +23,8 @@ export class LocalDb {
       'moving_duration INTEGER, result TEXT, net_gain REAL, gained_others REAL, granted_area REAL, ' +
       'layer_total REAL, whole_count INTEGER, reason TEXT, pending_sync INTEGER, points_json TEXT, ' +
       'preview_json TEXT, ' +
-      'uploaded_seq INTEGER, finish_pending INTEGER, geometry_json TEXT, updated_at INTEGER)';
+      'uploaded_seq INTEGER, finish_pending INTEGER, geometry_json TEXT, ' +
+      'affected_count INTEGER, season_points INTEGER, season_rank INTEGER, updated_at INTEGER)';
   private static readonly CREATE_TERRITORY: string =
     'CREATE TABLE IF NOT EXISTS territory_cache (' +
       'sport TEXT PRIMARY KEY, payload TEXT, updated_at INTEGER)';
@@ -69,6 +70,21 @@ export class LocalDb {
         await store.executeSql('ALTER TABLE local_session ADD COLUMN preview_json TEXT');
       } catch (error) {
         Logger.info(TAG, 'preview_json already present');
+      }
+      try {
+        await store.executeSql('ALTER TABLE local_session ADD COLUMN affected_count INTEGER');
+      } catch (error) {
+        Logger.info(TAG, 'affected_count already present');
+      }
+      try {
+        await store.executeSql('ALTER TABLE local_session ADD COLUMN season_points INTEGER');
+      } catch (error) {
+        Logger.info(TAG, 'season_points already present');
+      }
+      try {
+        await store.executeSql('ALTER TABLE local_session ADD COLUMN season_rank INTEGER');
+      } catch (error) {
+        Logger.info(TAG, 'season_rank already present');
       }
       Logger.info(TAG, 'local db ready');
     } catch (error) {
@@ -320,6 +336,9 @@ export class LocalDb {
       'uploaded_seq': session.uploadedSeq,
       'finish_pending': session.finishPending ? 1 : 0,
       'geometry_json': session.geometryJson,
+      'affected_count': session.affectedTerritoryCount,
+      'season_points': session.seasonPoints,
+      'season_rank': session.seasonRank,
       'updated_at': session.updatedAtMs
     };
     return row;
@@ -350,6 +369,9 @@ export class LocalDb {
     session.uploadedSeq = this.readLong(resultSet, 'uploaded_seq');
     session.finishPending = this.readLong(resultSet, 'finish_pending') !== 0;
     session.geometryJson = this.readString(resultSet, 'geometry_json');
+    session.affectedTerritoryCount = this.readLong(resultSet, 'affected_count');
+    session.seasonPoints = this.readLong(resultSet, 'season_points');
+    session.seasonRank = this.readLong(resultSet, 'season_rank');
     session.updatedAtMs = this.readLong(resultSet, 'updated_at');
     return session;
   }

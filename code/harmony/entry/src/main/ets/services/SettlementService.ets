@@ -132,6 +132,9 @@ export class SettlementService {
       session.transferredWholeCount = response.transferredWholeCount;
       session.reason = response.reason !== null ? response.reason : '';
       session.geometryJson = response.geometry !== null ? JSON.stringify(response.geometry) : '';
+      session.affectedTerritoryCount = response.affectedTerritoryCount;
+      session.seasonPoints = response.seasonPoints;
+      session.seasonRank = response.seasonRank;
       session.pendingSync = false;
       session.finishPending = false;
       session.uploadedSeq = Math.max(session.uploadedSeq, points.length);

@@ -39,6 +39,11 @@ export struct SettlementPage {
   @State showSeal: boolean = false;
   @State showSkip: boolean = false;
   @State displayNetGain: number = 0;
+  /** 落印面板：影响领地数 / 赛季分 / 名次，按 0→1→2 分段浮现。 */
+  @State affectedTerritoryCount: number = 0;
+  @State seasonPoints: number = 0;
+  @State seasonRank: number = 0;
+  @State stampStage: number = 0;
 
   private localId: string = '';
   private trackPoints: TrackPoint[] = [];
@@ -124,6 +129,9 @@ export struct SettlementPage {
     this.gainedFromOthersM2 = session.gainedFromOthersM2;
     this.grantedAreaM2 = session.grantedAreaM2;
     this.layerTotalM2 = session.layerTotalM2;
+    this.affectedTerritoryCount = session.affectedTerritoryCount;
+    this.seasonPoints = session.seasonPoints;
+    this.seasonRank = session.seasonRank;
     this.trackPoints = SessionCodec.decodePoints(session.pointsJson);
     this.grantGeometry = this.parseGeometry(session.geometryJson);
     if (this.grantGeometry === null && this.result === TerritoryResult.Pending) {
@@ -192,6 +200,7 @@ export struct SettlementPage {
     this.showSkip = false;
     this.sealScale = 1;
     this.sealOpacity = 1;
+    this.stampStage = 2;
   }
 
   private startSeal(target: number): void {
@@ -199,6 +208,7 @@ export struct SettlementPage {
     this.displayNetGain = 0;
     this.showSeal = false;
     this.showSkip = true;
+    this.stampStage = 0;
     if (AppStorage.get<boolean>('settings.reduceMotion') === true) {
       this.finishSeal(target);
       return;
@@ -217,6 +227,13 @@ export struct SettlementPage {
       const progress = Math.min(1, (Date.now() - started) / 700);
       this.displayNetGain = target * progress;
     }, 33);
+    // 落印分三步浮现：面积数字 → 影响领地数 → 赛季分/名次。
+    setTimeout(() => {
+      this.stampStage = 1;
+    }, 640);
+    setTimeout(() => {
+      this.stampStage = 2;
+    }, 1000);
     this.sealDoneTimer = setTimeout(() => {
       this.finishSeal(target);
     }, 1200);
@@ -439,6 +456,29 @@ export struct SettlementPage {
               .fontColor($r('app.color.ink'))
               .width('100%')
               .margin({ top: Space.XS })
+          }
+          if (this.affectedTerritoryCount > 0) {
+            Text('本次影响 ' + this.affectedTerritoryCount.toString() + ' 块领地')
+              .fontSize(13)
+              .fontColor($r('app.color.ink_secondary'))
+              .width('100%')
+              .opacity(this.stampStage >= 1 ? 1 : 0)
+              .animation({ duration: 240, curve: Curve.EaseOut })
+          }
+          if (this.seasonPoints > 0) {
+            Row({ space: 8 }) {
+              Text('赛季 +' + this.seasonPoints.toString() + ' 分')
+                .fontSize(13)
+                .fontColor($r('app.color.ink'))
+              if (this.seasonRank > 0) {
+                Text('本周第 ' + this.seasonRank.toString() + ' 名')
+                  .fontSize(13)
+                  .fontColor(Palette.layer(this.sport))
+              }
+            }
+            .width('100%')
+            .opacity(this.stampStage >= 2 ? 1 : 0)
+            .animation({ duration: 240, curve: Curve.EaseOut })
           }
         }
         if (this.result === TerritoryResult.Granted) {

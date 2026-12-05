@@ -19,6 +19,11 @@ export class LocalSession {
   grantedAreaM2: number = 0;
   layerTotalM2: number = 0;
   transferredWholeCount: number = 0;
+  /** 本次落印影响到的领地数。 */
+  affectedTerritoryCount: number = 0;
+  /** 结算后的赛季分与名次。 */
+  seasonPoints: number = 0;
+  seasonRank: number = 0;
   reason: string = '';
   pendingSync: boolean = true;
   pointsJson: string = '[]';

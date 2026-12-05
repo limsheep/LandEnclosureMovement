@@ -342,6 +342,29 @@ test('EXP-REC-09 删除记录后不会被云端合并补回来：本机墓碑 + 
   assert.ok(db.includes("new relationalStore.RdbPredicates(TABLE_DELETED)"));
 });
 
+test('EXP-STAMP-01 落印面板：影响领地数、赛季分与名次分段浮现', () => {
+  const page = readEts('pages/SettlementPage.ets');
+  for (const text of ['本次影响 ', '赛季 +', '本周第 ', 'stampStage']) {
+    assert.ok(page.includes(text), `结算页缺少：${text}`);
+  }
+  assert.ok(page.includes('this.stampStage = 1;'), '分段浮现要推进到第 1 段');
+  assert.ok(page.includes('this.stampStage = 2;'), '分段浮现要推进到第 2 段');
+
+  const types = readEts('common/Types.ets');
+  for (const field of ['affectedTerritoryCount', 'seasonPoints', 'seasonRank']) {
+    assert.ok(types.includes(field), `FinishResponse 缺少：${field}`);
+  }
+
+  const db = readEts('services/LocalDb.ets');
+  for (const column of ["'affected_count'", "'season_points'", "'season_rank'"]) {
+    assert.ok(db.includes(column), `local_session 缺少列：${column}`);
+  }
+
+  const api = readHarmony('../../code/server/src/api.js');
+  for (const field of ['affectedTerritoryCount', 'seasonPoints', 'seasonRank']) {
+    assert.ok(api.includes(field), `finish 响应缺少：${field}`);
+  }
+});
 test('EXP-PG-01 PG 主写：启动回读、写穿透、JSON 降为快照', () => {
   const store = readHarmony('../../code/server/src/store.js');
   assert.ok(store.includes('hydrateFromPg'), 'store 要支持从 PG 回读');

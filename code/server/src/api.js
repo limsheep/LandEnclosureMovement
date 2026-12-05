@@ -839,7 +839,21 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
     const elapsed = Date.now() - startedAt;
     console.log(`[settle] ${session.id} points=${session.points.length} ms=${elapsed}` +
       (elapsed > 1000 ? ' SLOW' : ''));
-    res.json(response);
+    // 落印面板要用：本次影响到的领地数 + 结算后的赛季分与名次。
+    const affectedTerritoryCount = (response.victimChanges?.length ?? 0) +
+      (response.deleteIds?.length ?? 0);
+    const season = seasonWindow(new Date());
+    const scoreRow = store.seasonScore(req.user.id, session.sport, season.weekId);
+    const scoreList = store.listSeasonScores(season.weekId, session.sport);
+    const myPoints = scoreRow === null ? 0 : (scoreRow.points ?? 0);
+    const rank = scoreList.filter((item) => (item.points ?? 0) > myPoints).length + 1;
+    res.json({
+      ...response,
+      affectedTerritoryCount,
+      seasonPoints: myPoints,
+      seasonRank: rank,
+      seasonTotal: scoreList.length
+    });
   }));
 
   router.get('/territories', asyncHandler(async (req, res) => {

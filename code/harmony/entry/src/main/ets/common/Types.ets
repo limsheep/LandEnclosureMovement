@@ -134,6 +134,11 @@ export class FinishResponse {
   gainedFromOthersM2: number = 0;
   transferredWholeCount: number = 0;
   layerTotalM2: number = 0;
+  /** 本次落印影响到的领地数（合并掉的自己的 + 被覆盖/缩小的他人）。 */
+  affectedTerritoryCount: number = 0;
+  /** 结算后的赛季分与名次。 */
+  seasonPoints: number = 0;
+  seasonRank: number = 0;
   geometry: Geometry | null = null;
   reason: string | null = null;
 }

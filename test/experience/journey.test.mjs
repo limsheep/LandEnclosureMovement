@@ -54,6 +54,11 @@ test('EXP-JOURNEY-01 首次使用：登录后有空的跑步层，闭环后只�
   assert.equal(finish.gainedFromOthersM2, 0);
   assert.equal(finish.transferredWholeCount, 0);
   assert.equal(finish.reason, null);
+  // 落印面板要用的两个数：影响领地数（0）与赛后赛季分/名次
+  assert.equal(finish.affectedTerritoryCount, 0);
+  assert.ok(finish.seasonPoints > 0, '首次发放应记赛季分');
+  assert.equal(finish.seasonRank, 1);
+  assert.ok(finish.seasonTotal >= 1);
 
   const me = await getMe(api, user.token);
   assertAreaClose(me.layers.run.areaM2, 30000, 0.03, '跑步层');
