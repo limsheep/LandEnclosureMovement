@@ -172,3 +172,14 @@ test('EXP-MAP-15 镜头动画使用 480ms 统一时长，可被手势打断', ()
   assert.ok(map.includes('animateCamera(map.newCameraPosition(position), Motion22.BASE)'));
   assert.ok(map.includes('onUserDrag'));
 });
+
+test('EXP-MAP-16 标签避让：自己的优先，按投影矩形去重，越界不画', () => {
+  const map = readEts('components/MapCanvas.ets');
+  assert.ok(map.includes('class LabelCandidate'));
+  assert.ok(map.includes('candidates.sort'));
+  assert.ok(map.includes('this.reserveLabel(candidate.latitude, candidate.longitude, candidate.text)'));
+  assert.ok(map.includes('getProjection()'));
+  assert.ok(map.includes('toScreenLocation'));
+  assert.ok(map.includes('this.labelRects'));
+  assert.ok(map.includes('right > this.widthPx - 4'));
+});

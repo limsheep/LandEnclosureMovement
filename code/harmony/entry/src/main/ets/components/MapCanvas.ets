@@ -26,6 +26,14 @@ class TrackOverlay {
   pendingLatLngs: mapCommon.LatLng[] | null = null;
 }
 
+/** 候选领地标签：自己的优先，其次按名字长度稳定排序。 */
+class LabelCandidate {
+  latitude: number = 0;
+  longitude: number = 0;
+  text: string = '';
+  own: boolean = false;
+}
+
 /**
  * 地图操作桥。页面在 onReady 里拿到实例，此后只调这里的方法。
  * 所有坐标进入地图前从 WGS84 转 GCJ-02，查询视野时再转回 WGS84。
@@ -36,6 +44,8 @@ export class MapBridge {
   private territories: TerritoryOverlay[] = [];
   private ownMarkers: map.Marker[] = [];
   private labelMarkers: map.Marker[] = [];
+  /** 本次重绘已占用的标签矩形 [left, top, right, bottom]，单位为屏幕 px。 */
+  private labelRects: number[][] = [];
   private changePolygons: map.MapPolygon[] = [];
   private trackOverlays: TrackOverlay[] = [];
   private trackSeq: number = 0;
@@ -315,6 +325,8 @@ export class MapBridge {
     const configuredLabels = AppStorage.get<number>('map.labelLimit');
     let labelsLeft = configuredLabels === undefined ? 12 : Math.max(6, Math.min(20, configuredLabels));
     const labelsEnabled = AppStorage.get<boolean>('settings.mapLabels') !== false;
+    this.labelRects = [];
+    const candidates: LabelCandidate[] = [];
     for (const territory of list) {
       const own = territory.owner.id === ownUserId;
       this.addTerritoryPolygons(territory.geometry, territory.id, sport, own, false, seq);
@@ -325,13 +337,63 @@ export class MapBridge {
           this.addOwnMarker(center.latitude, center.longitude, seq);
           markersLeft--;
         }
-        // UX 2.0：自己的/他人的命名领地在足够缩放时显示名字；最多 12 个。
-        if (labelsEnabled && labelsLeft > 0 && territory.name.length > 0 &&
+        // UX 2.2：自己的命名领地优先；其余按缩放阈值进入候选，再做屏幕空间避让。
+        if (labelsEnabled && territory.name.length > 0 &&
           this.lastZoom >= (own ? 12 : 15)) {
-          this.addNameMarker(center.latitude, center.longitude, territory.name, own, seq);
-          labelsLeft--;
+          const candidate = new LabelCandidate();
+          candidate.latitude = center.latitude;
+          candidate.longitude = center.longitude;
+          candidate.text = territory.name;
+          candidate.own = own;
+          candidates.push(candidate);
         }
       }
+    }
+    candidates.sort((a: LabelCandidate, b: LabelCandidate): number => {
+      if (a.own !== b.own) {
+        return a.own ? -1 : 1;
+      }
+      return a.text.length - b.text.length;
+    });
+    for (const candidate of candidates) {
+      if (labelsLeft <= 0) {
+        break;
+      }
+      if (this.reserveLabel(candidate.latitude, candidate.longitude, candidate.text)) {
+        this.addNameMarker(candidate.latitude, candidate.longitude, candidate.text, candidate.own, seq);
+        labelsLeft--;
+      }
+    }
+  }
+
+  /** 用地图投影做屏幕矩形避让；重叠或越界的标签不画。 */
+  private reserveLabel(lat: number, lng: number, text: string): boolean {
+    if (this.controller === null) {
+      return false;
+    }
+    try {
+      const gcj = Coord.wgs84ToGcj02(lat, lng);
+      const point: mapCommon.MapPoint = this.controller.getProjection()
+        .toScreenLocation({ latitude: gcj[0], longitude: gcj[1] });
+      const width = Math.min(144, 16 + text.length * 14);
+      const left = point.positionX - width / 2;
+      const top = point.positionY - 28;
+      const right = point.positionX + width / 2;
+      const bottom = point.positionY - 2;
+      if (left < 4 || right > this.widthPx - 4 || top < 4 || bottom > this.heightPx - 4) {
+        return false;
+      }
+      for (const rect of this.labelRects) {
+        if (left < rect[2] + 6 && right > rect[0] - 6 &&
+          top < rect[3] + 6 && bottom > rect[1] - 6) {
+          return false;
+        }
+      }
+      this.labelRects.push([left, top, right, bottom]);
+      return true;
+    } catch (error) {
+      Logger.warn(TAG, 'reserve label failed ' + JSON.stringify(error));
+      return false;
     }
   }
 
