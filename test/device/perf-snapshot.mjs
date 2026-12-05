@@ -81,7 +81,8 @@ while (!pid && Date.now() - startedAt < 8000) {
   pid = shell(`pidof ${BUNDLE}`);
 }
 const coldStartMs = pid ? Date.now() - startedAt : null;
-sleep(2500);
+// 等地图首帧与 GC 稳定后再取 PSS；2.5s 时仍在上屏/资源加载峰值。
+sleep(8000);
 
 let pssKb = null;
 if (pid) {

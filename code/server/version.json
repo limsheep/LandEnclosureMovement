@@ -1,9 +1,17 @@
 {
-  "versionName": "2.1.0",
-  "versionCode": 2001000,
-  "buildNumber": 56,
-  "updatedAt": "2026-12-05T04:35:00.000Z",
+  "versionName": "2.2.0",
+  "versionCode": 2002000,
+  "buildNumber": 57,
+  "updatedAt": "2026-12-05T07:45:25.854Z",
   "changelog": [
+    {
+      "version": "2.2.0",
+      "versionCode": 2002000,
+      "date": "2026-12-05",
+      "notes": [
+        "2.2.0 精工：设计系统、动效、暗色地图、6 页与 72 基线"
+      ]
+    },
     {
       "version": "2.1.0",
       "versionCode": 2001000,

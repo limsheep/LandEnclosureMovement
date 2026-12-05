@@ -1,6 +1,6 @@
 {
   "name": "land-enclosure-server",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "description": "圈地运动 v1 服务端：轨迹闭合、领地结算、视野查询与排行榜（Node ESM + Express + JSON 快照）",
   "type": "module",

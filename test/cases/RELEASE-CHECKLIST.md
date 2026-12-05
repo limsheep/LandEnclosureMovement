@@ -4,7 +4,7 @@
 
 ## 0. 自动化门禁
 
-- [ ] `node test/run-all.mjs --gate` 全绿（服务端规则、客户端逻辑、体验链路、源码契约、用例映射）
+- [ ] `node test/run-all.mjs --gate` 全绿（服务端规则、客户端逻辑、体验链路、源码契约、视觉基线 72/72、用例映射）
 - [ ] 有真机时：`node test/run-all.mjs --gate --device` 全绿（DEV-01~03）
 - [ ] `powershell -ExecutionPolicy Bypass -File code\tools\verify-build.ps1` 通过（ArkTS 编译 / HAP 打包）
 - [ ] 服务端部署后：`node code\tools\verify-service.mjs --base <部署地址>/v1` 通过
@@ -84,6 +84,16 @@
 - [ ] MAN-23 低端机：玻璃显示磨砂降级，主题不被静默切回；设置页有降级说明
 - [ ] MAN-23 外观设置：降低透明度、减少动效三态、地图标签数量 6–20、恢复默认外观
 - [ ] MAN-23 质感校准台：设置 → 关于 → 版本号连点 5 次可进入，12 项可重放
+
+## 10. 2.2 精工
+
+- [ ] MAN-24 设计系统：页面无文字符号导航；页头/列表行/按钮使用 2.2 字阶与最小高度
+- [ ] MAN-24 72 张视觉基线：`node test/run-all.mjs --gate` 的 visual 套件 72/72
+- [ ] MAN-25 暗色地图：地图页、运动中、结算地图片段均为暗色底图或可读降级，领地和轨迹不被压暗
+- [ ] MAN-25 200% 字号：地图、运动中、结算、记录、赛季、排行榜、我的、设置不裁字、按钮不重叠
+- [ ] MAN-25 减少动效：页面无位移动画残留，结算直接到最终态
+- [ ] MAN-26 性能：`node test/device/perf-snapshot.mjs --hap test/.tmp/land-enclosure-2.2.0.hap`，冷启动 ≤1.0s、PSS ≤220MB
+- [ ] MAN-26 视觉夹具：校准台可打开结算/领地/登录/开场夹具，不写账本，返回不残留
 
 ## 记录
 
