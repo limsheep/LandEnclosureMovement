@@ -328,6 +328,7 @@
 | EXP-DS-08 | 主数字 | 运动时长 Display 40 + 等宽数字，结算净得 40 | 是（contract/two-two） |
 | EXP-DS-09 | 200% 字号 | 设置行/我的行/主按钮用 minHeight，可随字号长高 | 是（contract/two-two） |
 | EXP-DS-10 | 领地名片 | 标题/面积/编年史用字阶，关闭用线性图标 | 是（contract/two-two） |
+| EXP-DS-11 | 减少动效 | 主按钮在减少动效下不做按压缩放 | 是（contract/two-two） |
 | EXP-VIS-01 | 视觉矩阵 | 12 页 × 3 主题 × 2 明暗 = 72，命名唯一 | 是（contract/two-two） |
 | EXP-VIS-02 | 基线工具 | 抓取、清单、缺失检查可用 | 是（contract/two-two） |
 | EXP-MAP-14 | 深色地图 | 系统深色时瓦片压暗，遮罩不拦截手势 | 是（contract/two-two） |

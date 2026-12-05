@@ -150,6 +150,13 @@ test('EXP-DS-10 领地名片：字阶/图标/面积层级统一，无旧 26/32 �
   assert.ok(!sheet.includes('.fontSize(32)'));
 });
 
+test('EXP-DS-11 减少动效：主按钮不再做按压缩放', () => {
+  const button = readEts('components/PrimaryButton.ets');
+  assert.ok(button.includes('ThemeService.reduceMotion()'));
+  assert.ok(button.includes('ThemeService.duration(Motion22.INSTANT)'));
+  assert.ok(button.includes('this.pressScale = 1.0'));
+});
+
 test('EXP-VIS-01 视觉矩阵：12 页 × 3 主题 × 2 明暗 = 72，命名唯一', () => {
   const entries = matrix();
   assert.equal(entries.length, 72);

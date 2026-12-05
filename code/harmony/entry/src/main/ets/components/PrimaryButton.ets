@@ -44,12 +44,19 @@ export struct PrimaryButton {
   }
 
   private pressDown(): void {
-    animateTo({ duration: Motion22.INSTANT, curve: Curve.EaseOut }, () => {
+    if (ThemeService.reduceMotion()) {
+      return;
+    }
+    animateTo({ duration: ThemeService.duration(Motion22.INSTANT), curve: Curve.EaseOut }, () => {
       this.pressScale = Motion22.PRESS_SCALE;
     });
   }
 
   private pressUp(): void {
+    if (ThemeService.reduceMotion()) {
+      this.pressScale = 1.0;
+      return;
+    }
     animateTo({ curve: MotionEngine.pressCurve() }, () => {
       this.pressScale = 1.0;
     });
