@@ -77,8 +77,8 @@ export struct PassportPage {
       Blank()
     }
     .width('100%')
-    .height(56)
-    .padding({ left: 8, right: 20 })
+    .constraintSize({ minHeight: 56 })
+    .padding({ left: 8, right: 20, top: 4, bottom: 4 })
   }
 
   @Builder

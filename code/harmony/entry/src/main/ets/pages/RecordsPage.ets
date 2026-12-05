@@ -1,7 +1,8 @@
 import { promptAction } from '@kit.ArkUI';
 import { Copy } from '../common/Copy';
 import { Format } from '../common/Format';
-import { Palette, ThemeTokens } from '../common/Theme';
+import { ThemeTokens } from '../common/Theme';
+import { Space22 as Space } from '../common/DesignTokens';
 import { TerritoryResult } from '../common/Types';
 import { EmptyState } from '../components/EmptyState';
 import { SkeletonList } from '../components/SkeletonList';
@@ -321,8 +322,8 @@ export struct RecordsPage {
       Blank()
     }
     .width('100%')
-    .height(52)
-    .padding({ left: 16, right: 16 })
+    .constraintSize({ minHeight: 52 })
+    .padding({ left: 16, right: 16, top: 4, bottom: 4 })
   }
 
   @Builder
@@ -351,8 +352,8 @@ export struct RecordsPage {
   @Builder
   filterChip(key: string, label: string) {
     AppText({ text: label, role: 'caption', color: this.filter === key ? this.tokens().canvas : this.tokens().textSecondary })
-      .height(30)
-      .padding({ left: 12, right: 12 })
+      .constraintSize({ minHeight: 30 })
+      .padding({ left: 12, right: 12, top: 4, bottom: 4 })
       .borderRadius(15)
       .backgroundColor(this.filter === key ? ThemeService.tokens().text : this.tokens().overlay)
       .onClick(() => {
@@ -430,10 +431,11 @@ export struct RecordsPage {
       Text(group.count.toString() + ' 次 · ' + Format.distance(group.distanceM))
         .fontSize(11)
         .fontColor(this.tokens().textSecondary)
+        .margin({ left: Space.S })
     }
     .width('100%')
-    .height(38)
-    .padding({ left: 16, right: 16 })
+    .constraintSize({ minHeight: 38 })
+    .padding({ left: 16, right: 16, top: 6, bottom: 6 })
     .backgroundColor(this.tokens().surface)
   }
 

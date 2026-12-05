@@ -105,10 +105,12 @@ export struct SeasonPage {
       Text('第 ' + this.summary.weekId)
         .fontSize(10)
         .fontColor(this.tokens().textSecondary)
+        .maxLines(1)
+        .margin({ left: 8 })
     }
     .width('100%')
-    .height(52)
-    .padding({ left: 8, right: 16 })
+    .constraintSize({ minHeight: 52 })
+    .padding({ left: 8, right: 16, top: 4, bottom: 4 })
   }
 
   @Builder
@@ -208,8 +210,8 @@ export struct SeasonPage {
         Text('领取')
           .fontSize(12)
           .fontColor(ThemeService.tokens().onLayer(this.sport))
-          .height(28)
-          .padding({ left: 12, right: 12 })
+          .constraintSize({ minHeight: 28 })
+          .padding({ left: 12, right: 12, top: 4, bottom: 4 })
           .borderRadius(14)
           .backgroundColor(this.tokens().layer(this.sport))
           .onClick(() => {
@@ -222,8 +224,8 @@ export struct SeasonPage {
       }
     }
     .width('100%')
-    .height(44)
-    .padding({ left: 12, right: 12 })
+    .constraintSize({ minHeight: 44 })
+    .padding({ left: 12, right: 12, top: 6, bottom: 6 })
     .backgroundColor(this.tokens().surface)
   }
 
@@ -284,7 +286,7 @@ export struct SeasonPage {
       .opacity(this.relativeBounty(index) === 0 ? 1 : 0)
     }
     .width('100%')
-    .height(150)
+    .constraintSize({ minHeight: 150 })
     .borderRadius(20)
     .backgroundColor(this.tokens().surfaceRaised)
     .borderWidth(1)
@@ -351,7 +353,7 @@ export struct SeasonPage {
           }, (bounty: BountyItem) => bounty.id)
         }
         .width('100%')
-        .height(180)
+        .constraintSize({ minHeight: 190 })
         .onClick(() => {
           if (this.bounties.bounties.length > 1) {
             this.bountyIndex = (this.bountyIndex + 1) % this.bounties.bounties.length;
@@ -374,7 +376,7 @@ export struct SeasonPage {
             AppText({ text: '下一张', role: 'micro', color: this.tokens().text })
             AppIcon({ name: 'chevronRight', iconSize: 12, color: this.tokens().text })
           }
-          .height(44)
+          .constraintSize({ minHeight: 44 })
           .accessibilityText('下一张')
           .onClick(() => {
             this.bountyIndex = (this.bountyIndex + 1) % this.bounties.bounties.length;
@@ -445,8 +447,8 @@ export struct SeasonPage {
         .fontColor(mine ? this.tokens().layer(this.sport) : this.tokens().text)
     }
     .width('100%')
-    .height(44)
-    .padding({ left: 14, right: 14 })
+    .constraintSize({ minHeight: 44 })
+    .padding({ left: 14, right: 14, top: 6, bottom: 6 })
     .backgroundColor(mine ? this.tokens().line : this.tokens().surface)
   }
 
@@ -472,8 +474,8 @@ export struct SeasonPage {
             Text('重新加载')
               .fontSize(14)
               .fontColor(this.tokens().text)
-              .height(40)
-              .padding({ left: 16, right: 16 })
+              .constraintSize({ minHeight: 40 })
+              .padding({ left: 16, right: 16, top: 6, bottom: 6 })
               .borderRadius(20)
               .borderWidth(1)
               .borderColor(this.tokens().line)
@@ -492,7 +494,8 @@ export struct SeasonPage {
                   Text(Format.sportName(sport))
                     .fontSize(13)
                     .fontColor(this.sport === sport ? this.tokens().onLayer(sport) : this.tokens().text)
-                    .height(32)
+                    .constraintSize({ minHeight: 32 })
+                    .padding({ top: 4, bottom: 4 })
                     .layoutWeight(1)
                     .textAlign(TextAlign.Center)
                     .borderRadius(16)
@@ -532,8 +535,8 @@ export struct SeasonPage {
                   Text('本城')
                     .fontSize(12)
                     .fontColor(this.scope === 'city' ? this.tokens().canvas : this.tokens().text)
-                    .height(30)
-                    .padding({ left: 14, right: 14 })
+                    .constraintSize({ minHeight: 30 })
+                    .padding({ left: 14, right: 14, top: 4, bottom: 4 })
                     .borderRadius(15)
                     .backgroundColor(this.scope === 'city' ? ThemeService.tokens().text : this.tokens().overlay)
                     .onClick(() => {
@@ -542,8 +545,8 @@ export struct SeasonPage {
                   Text('全国')
                     .fontSize(12)
                     .fontColor(this.scope === 'national' ? this.tokens().canvas : this.tokens().text)
-                    .height(30)
-                    .padding({ left: 14, right: 14 })
+                    .constraintSize({ minHeight: 30 })
+                    .padding({ left: 14, right: 14, top: 4, bottom: 4 })
                     .borderRadius(15)
                     .backgroundColor(this.scope === 'national' ? ThemeService.tokens().text : this.tokens().overlay)
                     .onClick(() => {

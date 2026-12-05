@@ -447,7 +447,8 @@ export struct WorkoutPage {
       AppText({ text: Format.clock(this.snap.durationS), role: 'display', color: ThemeService.tokens().text, tabular: true,
         textAlignValue: TextAlign.Center })
         .width('100%')
-        .height(56)
+        .constraintSize({ minHeight: 72 })
+        .padding({ top: 4, bottom: 4 })
       Row() {
         AppText({ text: Format.distance(this.snap.distanceM), role: 'body', color: ThemeService.tokens().text,
           textAlignValue: TextAlign.Center })
@@ -457,12 +458,12 @@ export struct WorkoutPage {
           .layoutWeight(1)
       }
       .width('100%')
-      .height(28)
+      .constraintSize({ minHeight: 38 })
       if (this.snap.previewAreaM2 > 0) {
         AppText({ text: '预计圈住 ' + Format.area(this.snap.previewAreaM2), role: 'bodySmall',
           color: ThemeService.tokens().textSecondary, textAlignValue: TextAlign.Center })
           .width('100%')
-          .height(22)
+          .constraintSize({ minHeight: 30 })
       }
       Blank()
       Row({ space: Space.M }) {

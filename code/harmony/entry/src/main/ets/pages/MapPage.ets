@@ -963,7 +963,7 @@ export struct MapPage {
   @Builder
   header() {
     Row() {
-      AppText({ text: '圈地运动', role: 'h2', color: this.tokens().text })
+      AppText({ text: '圈地运动', role: 'h2', color: this.tokens().text, maxLinesValue: 1 })
       Blank()
       if (this.loading) {
         LoadingProgress()
@@ -979,12 +979,9 @@ export struct MapPage {
         }
       })
       Stack({ alignContent: Alignment.TopEnd }) {
-        Text('通知')
-          .fontSize(13)
-          .fontColor(this.tokens().textSecondary)
+        AppIcon({ name: 'bell', iconSize: 22, color: this.tokens().textSecondary })
           .width(Metric.TOUCH_MIN)
           .height(Metric.TOUCH_MIN)
-          .textAlign(TextAlign.Center)
         if (this.unread > 0) {
           Row()
             .width(8)
@@ -1000,12 +997,9 @@ export struct MapPage {
       .onClick(() => {
         Nav.push(Nav.NOTIFICATIONS);
       })
-      Text('定位')
-        .fontSize(13)
-        .fontColor(this.tokens().textSecondary)
+      AppIcon({ name: 'locate', iconSize: 22, color: this.tokens().textSecondary })
         .width(Metric.TOUCH_MIN)
         .height(Metric.TOUCH_MIN)
-        .textAlign(TextAlign.Center)
         .margin({ right: Space.XS })
         .accessibilityText('定位')
         .onClick(() => {
@@ -1013,8 +1007,8 @@ export struct MapPage {
         })
     }
     .width('100%')
-    .height(44)
-    .padding({ left: Space.PAGE, right: Space.S })
+    .constraintSize({ minHeight: 56 })
+    .padding({ left: Space.PAGE, right: Space.S, top: Space.XS, bottom: Space.XS })
     .alignItems(VerticalAlign.Center)
   }
 
@@ -1220,7 +1214,7 @@ export struct MapPage {
           .fontSize(13)
           .fontColor(this.tokens().textSecondary)
           .width('100%')
-          .height(Metric.TOUCH_MIN)
+          .constraintSize({ minHeight: Metric.TOUCH_MIN })
           .margin({ top: Space.XS })
           .onClick(() => {
             this.closeHint();
@@ -1487,7 +1481,8 @@ export struct MapPage {
         .fontSize(15)
         .fontColor(this.tokens().textSecondary)
         .width('100%')
-        .height(48)
+        .constraintSize({ minHeight: 48 })
+        .padding({ top: 6, bottom: 6 })
         .textAlign(TextAlign.Center)
         .onClick(() => {
           this.showPermissionSheet = false;
@@ -1496,7 +1491,7 @@ export struct MapPage {
     .width('100%')
     .height('100%')
     .padding({ left: Space.XL, right: Space.XL, top: 48, bottom: Space.XL })
-    .backgroundColor(this.tokens().surface)
+    .backgroundColor(this.tokens().canvas)
     .transition(TransitionEffect.OPACITY.animation({ duration: 240 }))
   }
 
@@ -1568,7 +1563,7 @@ export struct MapPage {
       }
       .width('100%')
       .padding({ left: Space.XL, right: Space.XL, top: Space.XL, bottom: Space.XL })
-      .backgroundColor(this.tokens().overlay)
+      .backgroundColor(this.tokens().canvas)
       .borderRadius({ topLeft: Metric.SHEET_RADIUS, topRight: Metric.SHEET_RADIUS })
       .onClick(() => {
       })
@@ -1629,7 +1624,7 @@ export struct MapPage {
       }
       .width('100%')
       .padding({ left: Space.XL, right: Space.XL, top: Space.XL, bottom: Space.XL })
-      .backgroundColor(this.tokens().overlay)
+      .backgroundColor(this.tokens().canvas)
       .borderRadius({ topLeft: Metric.SHEET_RADIUS, topRight: Metric.SHEET_RADIUS })
       .onClick(() => {
       })

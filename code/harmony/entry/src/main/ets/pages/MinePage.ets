@@ -374,8 +374,8 @@ export struct MinePage {
       Blank()
     }
     .width('100%')
-    .height(52)
-    .padding({ left: 16, right: 16 })
+    .constraintSize({ minHeight: 52 })
+    .padding({ left: 16, right: 16, top: 4, bottom: 4 })
   }
 
   @Builder
@@ -442,7 +442,7 @@ export struct MinePage {
             .textOverflow({ overflow: TextOverflow.Ellipsis })
           AppIcon({ name: 'chevronRight', iconSize: 18, color: ThemeService.tokens().textSecondary })
         }
-        .height(28)
+        .constraintSize({ minHeight: 28 })
 
         Text(this.shortCodeLine())
           .fontSize(13)
@@ -453,7 +453,7 @@ export struct MinePage {
             .fontSize(11)
             .fontColor(this.tokens().textSecondary)
             .width('100%')
-            .maxLines(1)
+            .maxLines(2)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
       }
@@ -464,47 +464,44 @@ export struct MinePage {
       })
     }
     .width('100%')
-    .height(72)
+    .constraintSize({ minHeight: 72 })
+    .padding({ top: 4, bottom: 4 })
+    .alignItems(VerticalAlign.Top)
   }
 
   @Builder
   layerRow(sport: Sport) {
-    Row({ space: 12 }) {
-      Column({ space: 3 }) {
+    Column({ space: 4 }) {
+      Row() {
         Text(Format.sportName(sport))
           .fontSize(12)
           .fontColor(ThemeService.tokens().layer(sport))
+        Blank()
         Text(this.layerArea(sport))
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
           .fontColor(this.tokens().text)
-        Text(this.layerSub(sport))
-          .fontSize(11)
-          .fontColor(this.tokens().textSecondary)
       }
-      .alignItems(HorizontalAlign.Start)
-      .width(96)
+      .width('100%')
 
-      Column({ space: 3 }) {
-        Text('得 ' + Format.area(layerOf(this.layers, sport).gainedTotalM2) +
-          ' · 失 ' + Format.area(layerOf(this.layers, sport).lostTotalM2))
-          .fontSize(11)
-          .fontColor(this.tokens().text)
-          .width('100%')
-        Text(layerOf(this.layers, sport).sessionCount.toString() + ' 次运动 · 闭合 ' +
-          layerOf(this.layers, sport).closedCount.toString())
-          .fontSize(11)
-          .fontColor(this.tokens().textSecondary)
-          .width('100%')
-        Text('总距离 ' + Format.distance(layerOf(this.layers, sport).distanceM))
-          .fontSize(11)
-          .fontColor(this.tokens().textSecondary)
-          .width('100%')
-      }
-      .alignItems(HorizontalAlign.Start)
-      .layoutWeight(1)
+      Text(this.layerSub(sport))
+        .fontSize(11)
+        .fontColor(this.tokens().textSecondary)
+        .width('100%')
+      Text('得 ' + Format.area(layerOf(this.layers, sport).gainedTotalM2) +
+        ' · 失 ' + Format.area(layerOf(this.layers, sport).lostTotalM2))
+        .fontSize(11)
+        .fontColor(this.tokens().text)
+        .width('100%')
+      Text(layerOf(this.layers, sport).sessionCount.toString() + ' 次运动 · 闭合 ' +
+        layerOf(this.layers, sport).closedCount.toString() +
+        ' · 总距离 ' + Format.distance(layerOf(this.layers, sport).distanceM))
+        .fontSize(11)
+        .fontColor(this.tokens().textSecondary)
+        .width('100%')
     }
     .width('100%')
+    .alignItems(HorizontalAlign.Start)
     .padding(12)
     .borderRadius(12)
     .backgroundColor(this.tokens().overlay)

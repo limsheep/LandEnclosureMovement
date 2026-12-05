@@ -1,7 +1,7 @@
 /**
  * 源码契约 · 权限、隐私、无障碍、导航、发布配置与关键接线
  *
- * 对应用例：EXP-PRIV-01~03、EXP-A11Y-01~03、EXP-NAV-01~02、
+ * 对应用例：EXP-PRIV-01~03、EXP-A11Y-01~05、EXP-NAV-01~02、
  * EXP-STYLE-01~02、EXP-REL-04、EXP-TRACK-01~04、EXP-OFFLINE-01、
  * EXP-NOTI-07、EXP-MAP-11、EXP-REC-08、EXP-AUTH-09。
  *
@@ -121,6 +121,36 @@ test('EXP-A11Y-03 信息板与摘要卡允许随字号增高，不固定高度�
   // 摘要卡容器：layoutWeight(1) + padding，不写死高度。
   assert.ok(map.includes('.layoutWeight(1)\n    .alignItems(HorizontalAlign.Start)\n    .padding(Space.M)'));
   assert.ok(!map.includes('.height(Metric.INFO_PANEL_HEIGHT)'));
+});
+
+test('EXP-A11Y-04 应用声明跟随系统字号，最大 2 倍', () => {
+  const app = readHarmony('AppScope/app.json5');
+  const profile = JSON.parse(readHarmony('AppScope/resources/base/profile/configuration.json'));
+  assert.ok(app.includes('"configuration": "$profile:configuration"'));
+  assert.equal(profile.configuration.fontSizeScale, 'followSystem');
+  assert.equal(profile.configuration.fontSizeMaxScale, '2');
+});
+
+test('EXP-A11Y-05 200% 字号下页头、行与弹层可增高且不透明', () => {
+  const map = readEts('pages/MapPage.ets');
+  const settings = readEts('pages/SettingsPage.ets');
+  const records = readEts('pages/RecordsPage.ets');
+  const mine = readEts('pages/MinePage.ets');
+  const leader = readEts('pages/LeaderboardPage.ets');
+  const settlement = readEts('pages/SettlementPage.ets');
+
+  // 主题选择在 200% 改为纵向卡片，不再三列裁字。
+  assert.ok(settings.includes('Column({ space: 8 })'));
+  assert.ok(settings.includes('this.themeCard(option)'));
+  assert.ok(settings.includes('.constraintSize({ minHeight: 150 })'));
+  assert.ok(!settings.includes('.height(150)'));
+  // 地图弹层用不透明画布，避免 200% 大字号下透出底图。
+  assert.ok(map.includes('.backgroundColor(this.tokens().canvas)'));
+  // 关键页头与列表行用最小高度随字号增高。
+  assert.ok(records.includes('.constraintSize({ minHeight: 52 })'));
+  assert.ok(mine.includes('.constraintSize({ minHeight: 72 })'));
+  assert.ok(leader.includes('.constraintSize({ minHeight: 56 })'));
+  assert.ok(settlement.includes('.constraintSize({ minHeight: Metric.TOUCH_MIN })'));
 });
 
 test('EXP-NAV-01 所有 Nav 目标都注册了页面，导航常量与文件名一致', () => {

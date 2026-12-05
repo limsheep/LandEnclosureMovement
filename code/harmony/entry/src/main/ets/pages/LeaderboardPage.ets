@@ -10,6 +10,7 @@ import { Nav } from '../services/Nav';
 import { EventBus, Events } from '../utils/EventBus';
 import { Logger } from '../utils/Logger';
 import { BackButton } from '../components/BackButton';
+import { AppText } from '../components/AppText';
 import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'LeaderboardPage';
@@ -102,16 +103,13 @@ export struct LeaderboardPage {
   titleBar() {
     Row() {
       BackButton()
-      Text('排行榜')
-        .fontSize(20)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(ThemeService.tokens().text)
+      AppText({ text: '排行榜', role: 'h2', color: ThemeService.tokens().text })
         .margin({ left: 4 })
       Blank()
     }
     .width('100%')
-    .height(52)
-    .padding({ left: 8, right: 16 })
+    .constraintSize({ minHeight: 52 })
+    .padding({ left: 8, right: 16, top: 4, bottom: 4 })
   }
 
   @Builder
@@ -123,7 +121,8 @@ export struct LeaderboardPage {
       .textAlign(TextAlign.Center)
       .maxLines(1)
       .textOverflow({ overflow: TextOverflow.Ellipsis })
-      .height(32)
+      .constraintSize({ minHeight: 32 })
+      .padding({ top: 4, bottom: 4 })
       .layoutWeight(1)
       .borderRadius(16)
       .backgroundColor(this.scope === value ? ThemeService.tokens().layer(this.sport) : Color.Transparent)
@@ -184,8 +183,8 @@ export struct LeaderboardPage {
         .fontColor(ThemeService.tokens().text)
     }
     .width('100%')
-    .height(56)
-    .padding({ left: 16, right: 16 })
+    .constraintSize({ minHeight: 56 })
+    .padding({ left: 16, right: 16, top: 6, bottom: 6 })
   }
 
   @Builder
@@ -200,8 +199,8 @@ export struct LeaderboardPage {
         .fontColor(ThemeService.tokens().textSecondary)
     }
     .width('100%')
-    .height(40)
-    .padding({ left: 16, right: 16 })
+    .constraintSize({ minHeight: 40 })
+    .padding({ left: 16, right: 16, top: 8, bottom: 8 })
     .backgroundColor(ThemeService.tokens().line)
     .onClick(() => {
       this.fetch();

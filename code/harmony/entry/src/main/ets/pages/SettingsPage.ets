@@ -140,8 +140,8 @@ export struct SettingsPage {
       Blank()
     }
     .width('100%')
-    .height(52)
-    .padding({ left: 8, right: 16 })
+    .constraintSize({ minHeight: 52 })
+    .padding({ left: 8, right: 16, top: 4, bottom: 4 })
   }
 
   @Builder
@@ -153,7 +153,7 @@ export struct SettingsPage {
 
   @Builder
   themeCard(option: ThemeOption) {
-    Column({ space: 4 }) {
+    Row({ space: 12 }) {
       Stack({ alignContent: Alignment.Center }) {
         Rect()
           .width('100%')
@@ -169,32 +169,42 @@ export struct SettingsPage {
           Row() {
             DrawCheck({ checked: true, boxSize: 14, color: ThemeLibrary.get(option.id, this.dark).accent })
           }
-          .position({ x: 56, y: 4 })
+          .position({ x: 68, y: 2 })
           .width(22)
           .height(22)
           .borderRadius(11)
           .backgroundColor(ThemeLibrary.get(option.id, this.dark).surfaceRaised)
         }
       }
-      .width('100%')
+      .width(96)
       .height(46)
       .clip(true)
-      Text(option.name)
-        .fontSize(12)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(this.tokens().text)
-        .maxLines(1)
-      if (option.recommended) {
-        Text('推荐')
-          .fontSize(9)
-          .fontColor(this.tokens().accentText)
-      } else {
-        Text(' ')
-          .fontSize(9)
+      Column({ space: 2 }) {
+        Row({ space: 8 }) {
+          Text(option.name)
+            .fontSize(15)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.tokens().text)
+            .maxLines(1)
+          if (option.recommended) {
+            Text('推荐')
+              .fontSize(10)
+              .fontColor(this.tokens().accentText)
+              .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+              .borderRadius(8)
+              .backgroundColor(this.tokens().surfaceSunken)
+          }
+        }
+        Text(option.desc)
+          .fontSize(11)
+          .fontColor(this.tokens().textSecondary)
+          .maxLines(2)
       }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
     }
-    .layoutWeight(1)
-    .padding(6)
+    .width('100%')
+    .padding(10)
     .borderRadius(14)
     .borderWidth(this.themeId === option.id ? 2 : 1)
     .borderColor(this.themeId === option.id ? this.tokens().accent : this.tokens().line)
@@ -218,6 +228,7 @@ export struct SettingsPage {
           Text('轻点翻面')
             .fontSize(10)
             .fontColor(this.tokens().textSecondary)
+            .maxLines(2)
         }
         .width('100%')
         Stack({ alignContent: Alignment.Center }) {
@@ -246,7 +257,7 @@ export struct SettingsPage {
           .fontSize(11)
           .fontColor(this.tokens().textSecondary)
           .width('100%')
-          .maxLines(1)
+          .maxLines(2)
       }
       .width('100%')
       .padding(12)
@@ -285,7 +296,7 @@ export struct SettingsPage {
       .rotate({ y: 1, angle: 180 })
     }
     .width('100%')
-    .height(150)
+    .constraintSize({ minHeight: 150 })
     .borderRadius(this.tokens().isClay() ? 24 : 20)
     .backgroundColor(this.tokens().isGlass() ? this.tokens().glassRegular : this.tokens().surface)
     .borderWidth(1)
@@ -323,8 +334,8 @@ export struct SettingsPage {
           Text(item.label)
             .fontSize(12)
             .fontColor(this.motionMode === item.id ? this.tokens().onRun : this.tokens().text)
-            .height(30)
-            .padding({ left: 10, right: 10 })
+            .constraintSize({ minHeight: 30 })
+            .padding({ left: 10, right: 10, top: 4, bottom: 4 })
             .borderRadius(15)
             .backgroundColor(this.motionMode === item.id ? this.tokens().text : this.tokens().surfaceSunken)
             .onClick(() => {
@@ -384,19 +395,13 @@ export struct SettingsPage {
   appearanceSection() {
     Column() {
       this.sectionTitle('外观')
-      Row({ space: 8 }) {
+      Column({ space: 8 }) {
         ForEach(ThemeService.options, (option: ThemeOption) => {
           this.themeCard(option)
         }, (option: ThemeOption) => option.id)
       }
       .width('100%')
       .padding({ left: 16, right: 16, top: 4 })
-
-      Text(ThemeService.option(this.themeId).desc)
-        .fontSize(11)
-        .fontColor(this.tokens().textSecondary)
-        .width('100%')
-        .padding({ left: 16, right: 16, top: 8, bottom: 8 })
 
       this.previewCard()
 

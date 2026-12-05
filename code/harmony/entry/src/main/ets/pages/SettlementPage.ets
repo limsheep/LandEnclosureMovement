@@ -473,8 +473,8 @@ export struct SettlementPage {
               Text('跳过')
                 .fontSize(12)
                 .fontColor(this.tokens().textSecondary)
-                .height(28)
-                .padding({ left: 10, right: 10 })
+                .constraintSize({ minHeight: 28 })
+                .padding({ left: 10, right: 10, top: 4, bottom: 4 })
                 .onClick(() => {
                   this.skipSeal();
                 })
@@ -567,7 +567,8 @@ export struct SettlementPage {
             .fontSize(15)
             .fontColor(this.tokens().textSecondary)
             .width('100%')
-            .height(Metric.TOUCH_MIN)
+            .constraintSize({ minHeight: Metric.TOUCH_MIN })
+            .padding({ top: 6, bottom: 6 })
             .textAlign(TextAlign.Center)
             .margin({ top: Space.XS })
             .onClick(() => {
@@ -596,7 +597,8 @@ export struct SettlementPage {
                 .fontColor(this.tokens().text)
                 .fontWeight(FontWeight.Medium)
                 .width('100%')
-                .height(48)
+                .constraintSize({ minHeight: 48 })
+                .padding({ top: 6, bottom: 6 })
                 .textAlign(TextAlign.Center)
                 .margin({ top: Space.XS })
                 .onClick(() => {
