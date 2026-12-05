@@ -91,7 +91,7 @@ test('EXP-A11Y-01 图标按钮与关键动作都有无障碍旁白', () => {
   }
   assert.ok(workout.includes("accessibilityText('收起到地图')"));
   assert.ok(workout.includes("accessibilityText('回到位置')"));
-  assert.ok(sheet.includes("accessibilityText('关闭')"));
+  assert.ok(sheet.includes("accessibilityText('关闭领地名片')"));
   assert.ok(sheet.includes("accessibilityText('放弃这块领地')"));
 });
 

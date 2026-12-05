@@ -10,6 +10,9 @@ import { SkeletonList } from '../components/SkeletonList';
 import { Nav } from '../services/Nav';
 import { BackButton } from '../components/BackButton';
 import { ThemeService } from '../services/ThemeService';
+import { TerritorySheet } from '../components/TerritorySheet';
+import { AppStore } from '../services/AppStore';
+import { Sport, Territory, TerritoryLineageEvent, User } from '../common/Types';
 
 @Component
 struct CraftCard {
@@ -335,6 +338,39 @@ export struct CraftBenchPage {
     .width('100%')
   }
 
+  private demoTerritory(): Territory {
+    const territory = new Territory();
+    territory.id = 'craft-demo';
+    territory.name = '荔红二路';
+    territory.sport = Sport.Run;
+    territory.areaM2 = 10800;
+    territory.acquiredAt = '2026-11-28T09:30:00+08:00';
+    territory.updatedAt = '2026-12-04T18:20:00+08:00';
+    const me = AppStore.get().user;
+    if (me !== null) {
+      territory.owner = me;
+    } else {
+      const owner = new User();
+      owner.id = 'craft-owner';
+      owner.nickname = '制图师';
+      owner.shortCode = 'DEMO01';
+      territory.owner = owner;
+    }
+    const created = new TerritoryLineageEvent();
+    created.type = 'created';
+    created.at = '2026-11-28T09:30:00+08:00';
+    const renamed = new TerritoryLineageEvent();
+    renamed.type = 'renamed';
+    renamed.from = '未命名';
+    renamed.to = '荔红二路';
+    renamed.at = '2026-12-01T20:10:00+08:00';
+    const transferred = new TerritoryLineageEvent();
+    transferred.type = 'transferred';
+    transferred.at = '2026-12-04T18:20:00+08:00';
+    territory.lineageEvents = [created, renamed, transferred];
+    return territory;
+  }
+
   build() {
     NavDestination() {
       Column() {
@@ -417,6 +453,44 @@ export struct CraftBenchPage {
             CraftCard({ index: '12', title: '分段抽屉' }) {
               this.sheetDemo()
             }
+            Column({ space: 8 }) {
+              Row() {
+                Text('P0 预览  领地名片')
+                  .fontSize(13)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(this.tokens().text)
+                Blank()
+                Text('静态数据')
+                  .fontSize(11)
+                  .fontColor(this.tokens().textSecondary)
+              }
+              .width('100%')
+              Column() {
+                TerritorySheet({
+                  territory: this.demoTerritory(),
+                  onClose: () => {
+                  },
+                  onAbandon: (id: string) => {
+                  },
+                  onChronicle: (id: string) => {
+                  },
+                  onBattleReport: (id: string) => {
+                  }
+                })
+              }
+              .width('100%')
+              .height(620)
+              .clip(true)
+              .borderRadius(24)
+              .borderWidth(1)
+              .borderColor(this.tokens().line)
+            }
+            .width('100%')
+            .padding(12)
+            .borderRadius(16)
+            .borderWidth(1)
+            .borderColor(this.tokens().line)
+            .backgroundColor(this.tokens().surface)
             Text('内部页面：不采集用户数据；正式包不可达。')
               .fontSize(10)
               .fontColor(this.tokens().textTertiary)

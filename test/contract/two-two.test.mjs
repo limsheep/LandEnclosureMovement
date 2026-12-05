@@ -138,6 +138,18 @@ test('EXP-DS-09 200% 字号不裁字：列表行与主按钮用 minHeight 而非
   assert.ok(button.includes('top: 6, bottom: 6'));
 });
 
+test('EXP-DS-10 领地名片：字阶/图标/面积层级统一，无旧 26/32 字号', () => {
+  const sheet = readEts('components/TerritorySheet.ets');
+  assert.ok(sheet.includes("from './AppText'"));
+  assert.ok(sheet.includes("from './AppIcon'"));
+  assert.ok(sheet.includes("name: 'close'"));
+  assert.ok(sheet.includes("role: 'h1'"));
+  assert.ok(sheet.includes('surfaceSunken'));
+  assert.ok(sheet.includes('tabular: true'));
+  assert.ok(!sheet.includes('.fontSize(26)'));
+  assert.ok(!sheet.includes('.fontSize(32)'));
+});
+
 test('EXP-VIS-01 视觉矩阵：12 页 × 3 主题 × 2 明暗 = 72，命名唯一', () => {
   const entries = matrix();
   assert.equal(entries.length, 72);

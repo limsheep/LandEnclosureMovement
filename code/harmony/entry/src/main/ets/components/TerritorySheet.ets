@@ -1,10 +1,12 @@
 import { AppStore } from '../services/AppStore';
 import { Format } from '../common/Format';
-import { Metrics as Metric, Space, ThemeTokens } from '../common/Theme';
+import { Space, Metrics as Metric, ThemeTokens } from '../common/Theme';
 import { Territory, TerritoryLineageEvent } from '../common/Types';
 import { EmblemItem } from '../services/ApiModels';
 import { AppError } from '../utils/Logger';
 import { ThemeService } from '../services/ThemeService';
+import { AppText } from './AppText';
+import { AppIcon } from './AppIcon';
 
 /**
  * 领地名片：名字、主人、面积、编年史与命名入口。
@@ -139,37 +141,42 @@ export struct TerritorySheet {
 
   @Builder
   chronicle() {
-    Column({ space: 8 }) {
-      Text('编年史')
-        .fontSize(12)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(this.tokens().textSecondary)
-        .width('100%')
+    Column({ space: Space.S }) {
+      Row() {
+        AppText({ text: '编年史', role: 'caption', color: this.tokens().textSecondary })
+        Blank()
+        if (this.territory.lineageEvents.length > 0) {
+          AppText({
+            text: this.territory.lineageEvents.length.toString() + ' 条',
+            role: 'micro',
+            color: this.tokens().textTertiary
+          })
+        }
+      }
+      .width('100%')
       if (this.territory.lineageEvents.length === 0) {
-        Text('还没有故事。下一次落印、改名或划转，会被记在这里。')
-          .fontSize(12)
-          .fontColor(this.tokens().textSecondary)
-          .width('100%')
-          .lineHeight(18)
+        AppText({
+          text: '还没有故事。下一次落印、改名或划转，会被记在这里。',
+          role: 'bodySmall',
+          color: this.tokens().textSecondary
+        })
       } else {
-        ForEach(this.territory.lineageEvents.slice(-4).reverse(),
+        ForEach(this.territory.lineageEvents.slice(-3).reverse(),
           (event: TerritoryLineageEvent) => {
-            Row({ space: 8 }) {
+            Row({ space: Space.M }) {
               Column()
                 .width(6)
                 .height(6)
                 .borderRadius(3)
-                .backgroundColor(ThemeService.tokens().accent)
-                .margin({ top: 6 })
-              Column({ space: 2 }) {
-                Text(this.eventLabel(event))
-                  .fontSize(12)
-                  .fontColor(this.tokens().text)
-                  .width('100%')
-                Text(Format.chineseDate(event.at))
-                  .fontSize(10)
-                  .fontColor(this.tokens().textSecondary)
-                  .width('100%')
+                .backgroundColor(this.tokens().accent)
+                .margin({ top: 8 })
+              Column({ space: 1 }) {
+                AppText({ text: this.eventLabel(event), role: 'bodySmall', color: this.tokens().text })
+                AppText({
+                  text: Format.chineseDate(event.at),
+                  role: 'micro',
+                  color: this.tokens().textTertiary
+                })
               }
               .alignItems(HorizontalAlign.Start)
               .layoutWeight(1)
@@ -181,11 +188,10 @@ export struct TerritorySheet {
     }
     .alignItems(HorizontalAlign.Start)
     .width('100%')
-    .padding({ top: 4 })
   }
 
   build() {
-    Column({ space: Space.S }) {
+    Column({ space: Space.M }) {
       Row() {
         Row()
           .width(36)
@@ -198,68 +204,69 @@ export struct TerritorySheet {
       .margin({ top: Space.S })
 
       Row() {
-        Text(Format.sportName(this.territory.sport))
-          .fontSize(12)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.tokens().onLayer(this.territory.sport))
+        AppText({
+          text: Format.sportName(this.territory.sport),
+          role: 'caption',
+          color: this.tokens().onLayer(this.territory.sport)
+        })
+          .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+          .borderRadius(10)
           .backgroundColor(this.tokens().layer(this.territory.sport))
-          .padding({ left: 8, right: 8, top: 2, bottom: 2 })
-          .borderRadius(8)
         Blank()
-        Text('关闭')
-          .fontSize(13)
-          .fontColor(this.tokens().textSecondary)
-          .width(Metric.TOUCH_MIN)
-          .height(Metric.TOUCH_MIN)
-          .textAlign(TextAlign.Center)
-          .accessibilityText('关闭')
-          .onClick(() => {
-            this.onClose();
-          })
+        Stack() {
+          AppIcon({ name: 'close', iconSize: 22, color: this.tokens().textSecondary })
+        }
+        .width(Metric.TOUCH_MIN)
+        .height(Metric.TOUCH_MIN)
+        .accessibilityText('关闭领地名片')
+        .onClick(() => {
+          this.onClose();
+        })
       }
       .width('100%')
       .alignItems(VerticalAlign.Center)
 
-      Row({ space: 6 }) {
+      Row({ space: Space.S }) {
         if (this.emblemSymbol().length > 0) {
           Text(this.emblemSymbol())
-            .fontSize(18)
+            .fontSize(17)
             .fontWeight(FontWeight.Medium)
-            .fontColor(ThemeService.tokens().accent)
-            .width(32)
-            .height(32)
+            .fontColor(this.tokens().accent)
+            .width(40)
+            .height(40)
             .textAlign(TextAlign.Center)
-            .borderRadius(16)
+            .borderRadius(20)
             .borderWidth(1)
-            .borderColor(ThemeService.tokens().accent)
+            .borderColor(this.tokens().accent)
         }
-        Text(this.nameLabel())
-          .fontSize(26)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(this.tokens().text)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        AppText({
+          text: this.nameLabel(),
+          role: 'h1',
+          color: this.tokens().text,
+          maxLinesValue: 2,
+          ellipsisValue: true
+        })
           .layoutWeight(1)
         if (this.isMine() && !this.editing) {
-          Text(this.territory.name.length > 0 ? '改名' : '命名')
-            .fontSize(12)
-            .fontColor(this.tokens().text)
-            .height(32)
-            .padding({ left: 10, right: 10 })
+          AppText({
+            text: this.territory.name.length > 0 ? '改名' : '命名',
+            role: 'caption',
+            color: this.tokens().text
+          })
+            .padding({ left: 12, right: 12, top: 8, bottom: 8 })
             .borderRadius(16)
             .borderWidth(1)
             .borderColor(this.tokens().line)
+            .accessibilityText(this.territory.name.length > 0 ? '给领地改名' : '给领地命名')
             .onClick(() => {
               this.startEdit();
             })
-          Text('徽记')
-            .fontSize(12)
-            .fontColor(this.tokens().text)
-            .height(32)
-            .padding({ left: 10, right: 10 })
+          AppText({ text: '徽记', role: 'caption', color: this.tokens().text })
+            .padding({ left: 12, right: 12, top: 8, bottom: 8 })
             .borderRadius(16)
             .borderWidth(1)
             .borderColor(this.tokens().line)
+            .accessibilityText('更换领地徽记')
             .onClick(() => {
               this.emblemEditing = !this.emblemEditing;
               this.emblemError = '';
@@ -269,54 +276,71 @@ export struct TerritorySheet {
       .width('100%')
       .alignItems(VerticalAlign.Center)
 
+      AppText({ text: this.ownerLabel(), role: 'bodySmall', color: this.tokens().textSecondary })
+
+      Column({ space: 2 }) {
+        AppText({
+          text: Format.area(this.territory.areaM2),
+          role: 'h1',
+          color: this.tokens().text,
+          tabular: true
+        })
+        AppText({ text: '领地面积', role: 'caption', color: this.tokens().textSecondary })
+        if (this.acquiredLabel().length > 0) {
+          AppText({ text: this.acquiredLabel(), role: 'micro', color: this.tokens().textTertiary })
+            .margin({ top: 4 })
+        }
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+      .padding(Space.L)
+      .borderRadius(20)
+      .backgroundColor(this.tokens().surfaceSunken)
+
       if (this.editing) {
-        Column({ space: 6 }) {
+        Column({ space: Space.S }) {
           TextInput({ text: this.draft, placeholder: '给这块地起个名字（2–8 字）' })
             .fontSize(15)
-            .height(44)
+            .constraintSize({ minHeight: 44 })
             .maxLength(8)
             .onChange((value: string) => {
               this.draft = value;
             })
-          Row({ space: 8 }) {
-            Text('取消')
-              .fontSize(13)
-              .fontColor(this.tokens().textSecondary)
-              .height(36)
-              .padding({ left: 10, right: 10 })
+          Row({ space: Space.S }) {
+            AppText({ text: '取消', role: 'caption', color: this.tokens().textSecondary })
+              .padding({ left: 10, right: 10, top: 10, bottom: 10 })
+              .accessibilityText('取消改名')
               .onClick(() => {
                 this.editing = false;
                 this.error = '';
               })
             Blank()
-            Text(this.saving ? '保存中' : '保存名字')
-              .fontSize(13)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(ThemeService.tokens().canvas)
-              .height(36)
-              .padding({ left: 14, right: 14 })
+            AppText({
+              text: this.saving ? '保存中' : '保存名字',
+              role: 'caption',
+              color: this.tokens().canvas
+            })
+              .padding({ left: 14, right: 14, top: 10, bottom: 10 })
               .borderRadius(18)
-              .backgroundColor(ThemeService.tokens().text)
+              .backgroundColor(this.tokens().text)
+              .accessibilityText(this.saving ? '正在保存名字' : '保存领地名字')
               .onClick(() => {
                 this.saveName();
               })
           }
           .width('100%')
           if (this.error.length > 0) {
-            Text(this.error)
-              .fontSize(12)
-              .fontColor(this.tokens().danger)
-              .width('100%')
+            AppText({ text: this.error, role: 'caption', color: this.tokens().danger })
           }
         }
         .width('100%')
-        .padding(10)
-        .borderRadius(12)
-        .backgroundColor(this.tokens().surface)
+        .padding(Space.M)
+        .borderRadius(16)
+        .backgroundColor(this.tokens().surfaceSunken)
       }
 
       if (this.emblemEditing) {
-        Column({ space: 6 }) {
+        Column({ space: Space.S }) {
           Grid() {
             ForEach(this.emblems, (emblem: EmblemItem) => {
               GridItem() {
@@ -324,19 +348,23 @@ export struct TerritorySheet {
                   Text(emblem.name)
                     .fontSize(16)
                     .fontWeight(FontWeight.Medium)
-                    .fontColor(emblem.unlocked ? ThemeService.tokens().accent : this.tokens().textSecondary)
+                    .fontColor(emblem.unlocked ? this.tokens().accent : this.tokens().textSecondary)
                     .width(34)
                     .height(34)
                     .textAlign(TextAlign.Center)
                     .borderRadius(17)
                     .borderWidth(1)
-                    .borderColor(emblem.unlocked ? ThemeService.tokens().accent : this.tokens().line)
+                    .borderColor(emblem.unlocked ? this.tokens().accent : this.tokens().line)
                     .opacity(emblem.unlocked ? 1 : 0.45)
-                  Text(emblem.unlocked ? '可用' : emblem.threshold.toString() + ' 印')
-                    .fontSize(8)
-                    .fontColor(this.tokens().textSecondary)
+                  AppText({
+                    text: emblem.unlocked ? '可用' : emblem.threshold.toString() + ' 印',
+                    role: 'micro',
+                    color: this.tokens().textSecondary
+                  })
                 }
                 .width('100%')
+                .accessibilityText(emblem.unlocked ? '徽记 ' + emblem.name + ' 可用' :
+                  '徽记 ' + emblem.name + ' 未解锁')
                 .onClick(() => {
                   this.selectEmblem(emblem);
                 })
@@ -347,84 +375,69 @@ export struct TerritorySheet {
           .rowsGap(6)
           .columnsGap(4)
           .width('100%')
-          .height(96)
+          .constraintSize({ minHeight: 96 })
           .scrollBar(BarState.Off)
           if (this.emblemError.length > 0) {
-            Text(this.emblemError)
-              .fontSize(11)
-              .fontColor(this.tokens().danger)
-              .width('100%')
+            AppText({ text: this.emblemError, role: 'caption', color: this.tokens().danger })
           }
         }
         .width('100%')
-        .padding(10)
-        .borderRadius(12)
-        .backgroundColor(this.tokens().surface)
-      }
-
-      Text(this.ownerLabel())
-        .fontSize(14)
-        .fontColor(this.tokens().textSecondary)
-        .width('100%')
-        .margin({ top: 2 })
-
-      Text(Format.area(this.territory.areaM2))
-        .fontSize(32)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(this.tokens().text)
-        .width('100%')
-
-      if (this.acquiredLabel().length > 0) {
-        Text(this.acquiredLabel())
-          .fontSize(13)
-          .fontColor(this.tokens().textSecondary)
-          .width('100%')
+        .padding(Space.M)
+        .borderRadius(16)
+        .backgroundColor(this.tokens().surfaceSunken)
       }
 
       Divider()
         .color(this.tokens().line)
-        .margin({ top: 6, bottom: 6 })
+        .margin({ top: Space.XS, bottom: Space.XS })
 
       this.chronicle()
 
-      Row() {
-        Text('查看完整编年史  ›')
-          .fontSize(13)
-          .fontColor(this.tokens().text)
-          .layoutWeight(1)
-          .height(36)
-          .onClick(() => {
-            this.onChronicle(this.territory.id);
-          })
-        Text('生成战报  ›')
-          .fontSize(13)
-          .fontColor(this.tokens().text)
-          .height(36)
-          .onClick(() => {
-            this.onBattleReport(this.territory.id);
-          })
+      Column() {
+        Row() {
+          AppText({ text: '查看完整编年史', role: 'body', color: this.tokens().text })
+            .layoutWeight(1)
+          AppIcon({ name: 'chevronRight', iconSize: 20, color: this.tokens().textTertiary })
+        }
+        .width('100%')
+        .constraintSize({ minHeight: 48 })
+        .accessibilityText('查看完整编年史')
+        .onClick(() => {
+          this.onChronicle(this.territory.id);
+        })
+        Divider().color(this.tokens().line)
+        Row() {
+          AppText({ text: '生成战报', role: 'body', color: this.tokens().text })
+            .layoutWeight(1)
+          AppIcon({ name: 'chevronRight', iconSize: 20, color: this.tokens().textTertiary })
+        }
+        .width('100%')
+        .constraintSize({ minHeight: 48 })
+        .accessibilityText('生成领地战报')
+        .onClick(() => {
+          this.onBattleReport(this.territory.id);
+        })
       }
       .width('100%')
 
       if (this.isMine()) {
-        Text('放弃这块领地')
-          .fontSize(16)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.tokens().danger)
-          .width('100%')
-          .height(48)
-          .textAlign(TextAlign.Center)
-          .margin({ top: Space.S })
-          .accessibilityText('放弃这块领地')
-          .onClick(() => {
-            this.onAbandon(this.territory.id);
-          })
+        Row() {
+          Blank()
+          AppText({ text: '放弃这块领地', role: 'body', color: this.tokens().danger })
+          Blank()
+        }
+        .width('100%')
+        .constraintSize({ minHeight: 48 })
+        .accessibilityText('放弃这块领地')
+        .onClick(() => {
+          this.onAbandon(this.territory.id);
+        })
       }
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)
     .padding({ left: Space.XL, right: Space.XL, top: 0, bottom: Space.XL })
-    .backgroundColor(this.tokens().overlay)
+    .backgroundColor(this.tokens().surface)
     .borderRadius({ topLeft: Metric.SHEET_RADIUS, topRight: Metric.SHEET_RADIUS })
     .onClick(() => {
     })
