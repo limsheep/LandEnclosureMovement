@@ -154,7 +154,7 @@
 | EXP-RECLAIM-01 | 精确夺回 | 整块失去时通知里存几何，7 天内新圈按真实多边形求交 ≥50% 才算夺回；老数据退回 bbox | 是（server + contract） |
 | EXP-CITY-02 | 城市周报 | /me/city/weekly 汇总本周各城市 gained/lost 与会话数；护照页展示前三个城市 | 是（server + contract + experience） |
 | EXP-CITY-01 | 城市印章 | /me/city/stamps 按城市聚合当前持有领地（面积/块数/首次落印）；护照页展示城市与面积 | 是（server + contract + experience） |
-| EXP-STAMP-01 | 落印面板 | 结算页在印章后分两段浮现「本次影响 N 块领地」与「赛季 +X 分 / 本周第 Y 名」；减少动效时直接显示 | 是（contract/source + experience） |
+| EXP-STAMP-01 | 落印面板 | 结算页印章后分两段浮现「本次影响 N 块领地」与「赛季 +X 分 / 本周第 Y 名」；视觉三段为纸色蒙版（轨迹淡出）、渗墨、印章边缘收紧；减少动效直接终态 | 是（contract/source + experience） |
 | EXP-PG-01 | PG 主写 | PG_PRIMARY=1 时启动从 PG 回读、每次保存先 PG 事务后 JSON 快照；PG 失败即失败；无 PG 时行为不变 | 是（contract/source + server） |
 | EXP-BATTLE-01 | 战报卡分享 | 战报卡 360×480 vp 按 3 倍截图成 1080×1440；保存到相册与系统分享共用同一张卡；分享不含轨迹点 | 是（contract/source） |
 | CL-FMT-11~13 | 记录时间/原因短句 | 今天/昨天/月日/跨年；未发放短句；领地待确认 | 是（client-logic/format） |

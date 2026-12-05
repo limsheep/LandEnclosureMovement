@@ -44,6 +44,11 @@ export struct SettlementPage {
   @State seasonPoints: number = 0;
   @State seasonRank: number = 0;
   @State stampStage: number = 0;
+  /** 落印视觉三段：纸色蒙版（轨迹淡出）、渗墨、印章边缘收紧。 */
+  @State stampWash: number = 0;
+  @State inkScale: number = 0;
+  @State inkOpacity: number = 0;
+  @State ringProgress: number = 0;
 
   private localId: string = '';
   private trackPoints: TrackPoint[] = [];
@@ -201,6 +206,10 @@ export struct SettlementPage {
     this.sealScale = 1;
     this.sealOpacity = 1;
     this.stampStage = 2;
+    this.stampWash = 1;
+    this.inkScale = 1;
+    this.inkOpacity = 0.18;
+    this.ringProgress = 1;
   }
 
   private startSeal(target: number): void {
@@ -209,6 +218,10 @@ export struct SettlementPage {
     this.showSeal = false;
     this.showSkip = true;
     this.stampStage = 0;
+    this.stampWash = 0;
+    this.inkScale = 0.2;
+    this.inkOpacity = 0;
+    this.ringProgress = 0;
     if (AppStorage.get<boolean>('settings.reduceMotion') === true) {
       this.finishSeal(target);
       return;
@@ -216,6 +229,25 @@ export struct SettlementPage {
     this.sealScale = 0.7;
     this.sealOpacity = 0;
     const started = Date.now();
+    // 第一段：纸色蒙版盖上，轨迹淡出
+    setTimeout(() => {
+      animateTo({ duration: 420, curve: Curve.EaseOut }, () => {
+        this.stampWash = 1;
+      });
+    }, 0);
+    // 第二段：渗墨
+    setTimeout(() => {
+      animateTo({ duration: 460, curve: Curve.Friction }, () => {
+        this.inkScale = 1;
+        this.inkOpacity = 0.18;
+      });
+    }, 220);
+    // 第三段：印章边缘收紧（边界绘制感）
+    setTimeout(() => {
+      animateTo({ duration: 420, curve: Curve.EaseInOut }, () => {
+        this.ringProgress = 1;
+      });
+    }, 420);
     this.sealShowTimer = setTimeout(() => {
       this.showSeal = true;
       animateTo({ duration: 360, curve: Curve.Friction }, () => {
@@ -339,6 +371,14 @@ export struct SettlementPage {
   seal() {
     Column({ space: 4 }) {
       Stack({ alignContent: Alignment.Center }) {
+        // 渗墨：印章落下前先洇开一圈
+        Circle()
+          .width(132)
+          .height(132)
+          .fill(Palette.layer(this.sport))
+          .opacity(this.inkOpacity)
+          .scale({ x: this.inkScale, y: this.inkScale })
+          .blur(10)
         Circle()
           .width(88)
           .height(88)
@@ -349,7 +389,7 @@ export struct SettlementPage {
           .height(76)
           .fill(Color.Transparent)
           .stroke(Palette.layer(this.sport))
-          .strokeWidth(2)
+          .strokeWidth(2 + (1 - this.ringProgress) * 8)
         Text('印')
           .fontSize(36)
           .fontWeight(FontWeight.Bold)
@@ -588,6 +628,13 @@ export struct SettlementPage {
             onUserDrag: () => {
             }
           })
+          // 落印第一段：纸色蒙版盖上，轨迹随之淡出。
+          Rect()
+            .width('100%')
+            .height('100%')
+            .fill($r('app.color.paper'))
+            .opacity(this.stampWash * 0.32)
+            .hitTestBehavior(HitTestMode.None)
         }
         .width('100%')
         .layoutWeight(1)

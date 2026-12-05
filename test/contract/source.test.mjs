@@ -391,6 +391,13 @@ test('EXP-STAMP-01 落印面板：影响领地数、赛季分与名次分段浮�
     assert.ok(page.includes(text), `结算页缺少：${text}`);
   }
   assert.ok(page.includes('this.stampStage = 1;'), '分段浮现要推进到第 1 段');
+  // 落印视觉三段：纸色蒙版（轨迹淡出）/ 渗墨 / 印章边缘收紧
+  for (const state of ['stampWash', 'inkScale', 'inkOpacity', 'ringProgress']) {
+    assert.ok(page.includes(state), '落印缺少视觉状态：' + state);
+  }
+  assert.ok(page.includes('.blur(10)'), '渗墨要有柔边');
+  assert.ok(page.includes('this.stampWash * 0.32'), '纸色蒙版要盖住轨迹');
+  assert.ok(page.includes('settings.reduceMotion'), '减少动效要直接给终态');
   assert.ok(page.includes('this.stampStage = 2;'), '分段浮现要推进到第 2 段');
 
   const types = readEts('common/Types.ets');

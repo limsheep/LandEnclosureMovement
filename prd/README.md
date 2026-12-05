@@ -1,13 +1,13 @@
 # 圈地运动 · 产品文档版本管理
 
-> 本目录管理 **PRD / UX 的产品版本**；App 构建版本见根目录 [VERSIONING.md](../VERSIONING.md)。两者不是一套版本号：PRD v2.0 可以由 App 1.2.x–1.4.x 分批实现。
+> 本目录管理 **PRD / UX 的产品版本**；App 构建版本见根目录 [VERSIONING.md](../VERSIONING.md)。两者不是一套版本号：PRD v2.0 可以由 App 1.x 分批实现。
 
-## 当前版本
+## 当前与下一版
 
 | 版本 | 状态 | 文档 | 对应 |
 | --- | --- | --- | --- |
-| **v2.0「制图局」** | 已评审（根目录当前版） | [PRD.md](./PRD.md) · [UX.md](./UX.md) | App 1.2.x–1.4.x（2.0 alpha 分批） |
-| **v2.1「手感」** | 草案，待评审 | [drafts/2.1/PRD.md](./drafts/2.1/PRD.md) · [drafts/2.1/UX.md](./drafts/2.1/UX.md) | App 2.1.x（待排期） |
+| **v2.0「制图局」** | 已评审（根目录当前版） | [PRD.md](./PRD.md) · [UX.md](./UX.md) | App 1.x（2.0 alpha 分批，当前 1.20.x） |
+| **v2.1「手感」** | 草案，待评审 | [drafts/2.1/PRD.md](./drafts/2.1/PRD.md) · [drafts/2.1/UX.md](./drafts/2.1/UX.md) | App 2.x（待排期） |
 | v3.0 商业模型 v0.2 | 草案，待评审 | [drafts/3.0/BUSINESS.md](./drafts/3.0/BUSINESS.md) | 尚未进入 3.0 PRD/UX |
 | v0.9（v1 规范） | 已归档 | [versions/v0.9/](./versions/v0.9/) | App 1.0.x |
 
@@ -77,13 +77,15 @@ node prd\tools\archive-version.mjs 0.9 --from-git 611de03 --status "已评审（
 - 或 `git show <commit>:prd/PRD.md`；
 - 每个快照的 `meta.json` 有来源 commit 与哈希，可校验完整性。
 
-### 提升草案
+### 提升草案（以 v2.1 为例）
 
-1. 评审 `drafts/3.0/` 的方案；
-2. 通过后，在 `drafts/3.0/` 写完整 PRD/UX；
-3. 先归档当前 v2.0；
-4. 把草案提升为根目录 `PRD.md` / `UX.md`，状态改「已评审」；
-5. 在 `CHANGELOG.md` 记录 v3.0 的日期、范围、评审结论。
+1. 评审 [drafts/2.1/](./drafts/2.1/) 的 PRD/UX；
+2. 评审通过后，把两份文档提升为根目录 `PRD.md` / `UX.md`，状态改「已评审」；
+3. v2.0 快照已冻结在 `versions/v2.0/`，无需重复归档；若 2.1 需要保留草案快照，先复制到 `versions/v2.1-draft/` 再提升；
+4. 更新本文件「当前与下一版」与版本索引；
+5. 在 `CHANGELOG.md` 记录 2.1 的日期、范围、评审结论。
+
+v3.0 等大版本仍按「先归档当前版本，再提升草案」执行。
 
 ## 版本索引
 
