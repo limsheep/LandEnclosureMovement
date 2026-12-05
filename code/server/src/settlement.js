@@ -114,7 +114,9 @@ export function planSettlement({ store, user, session, geometry, areaM2, nowIso,
         areaM2: oldArea,
         counterPartyUserId: user.id,
         territoryId: territory.id,
-        bbox: oldBox
+        bbox: oldBox,
+        // 精确夺回判定用：整块划转也保留原几何
+        geometry: territory.geometry
       });
       continue;
     }
@@ -164,7 +166,9 @@ export function planSettlement({ store, user, session, geometry, areaM2, nowIso,
         areaM2: lostArea,
         counterPartyUserId: user.id,
         territoryId: territory.id,
-        bbox: oldBox
+        bbox: oldBox,
+        // 精确夺回判定用：整块失去时保留原几何
+        geometry: territory.geometry
       });
     } else {
       changes.push({
@@ -359,6 +363,30 @@ export function planSettlement({ store, user, session, geometry, areaM2, nowIso,
     acquiredAreaM2: areaM2,
     maxAreaM2: cfg.maxAreaM2
   };
+}
+
+
+/**
+ * 失地被本次闭合圈覆盖的比例：优先用失地几何做真实求交，
+ * 没有几何（老数据/部分失去）才退回 bbox 近似。
+ */
+export function lostCoverageRatio(lost, closureGeometry, closureBox) {
+  const precise = lost === null || lost === undefined ? null : lost.geometry;
+  if (precise !== null && precise !== undefined && precise.type === 'MultiPolygon') {
+    const lostArea = geometryAreaM2(precise);
+    if (lostArea > 0) {
+      return intersectionAreaM2(precise, closureGeometry) / lostArea;
+    }
+  }
+  const box = lost !== null && lost !== undefined &&
+    Array.isArray(lost.bbox) && lost.bbox.length === 4 ? lost.bbox : null;
+  if (box === null || !Array.isArray(closureBox) || closureBox.length !== 4) {
+    return 0;
+  }
+  const width = Math.max(0, Math.min(closureBox[2], box[2]) - Math.max(closureBox[0], box[0]));
+  const height = Math.max(0, Math.min(closureBox[3], box[3]) - Math.max(closureBox[1], box[1]));
+  const lostArea = Math.max(1e-12, (box[2] - box[0]) * (box[3] - box[1]));
+  return (width * height) / lostArea;
 }
 
 function applyPlan(store, plan) {
@@ -579,17 +607,11 @@ export async function finishSession({ store, user, sessionId, body = {}, now = n
   const lostItems = store.listNotifications(user.id, 500).filter((item) =>
     (item.event === 'whole_lost' || item.event === 'partial_lost') &&
     item.reclaimed !== true &&
-    Array.isArray(item.bbox) && item.bbox.length === 4 &&
     Date.parse(item.occurredAt) >= now.getTime() - 7 * 24 * 60 * 60 * 1000);
   for (const lost of lostItems) {
-    const lostBox = lost.bbox;
-    const width = Math.max(0, Math.min(closureBox[2], lostBox[2]) -
-      Math.max(closureBox[0], lostBox[0]));
-    const height = Math.max(0, Math.min(closureBox[3], lostBox[3]) -
-      Math.max(closureBox[1], lostBox[1]));
-    const lostArea = Math.max(1e-12,
-      (lostBox[2] - lostBox[0]) * (lostBox[3] - lostBox[1]));
-    if ((width * height) / lostArea < 0.5) {
+    // 有失地几何时按真实多边形求交，没有才退回 bbox 近似。
+    
+    if (lostCoverageRatio(lost, closure.geometry, closureBox) < 0.5) {
       continue;
     }
     lost.reclaimed = true;

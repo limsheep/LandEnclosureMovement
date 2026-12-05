@@ -168,14 +168,14 @@ export async function mirrorSnapshot(db) {
       }
       await client.query(
         `INSERT INTO notifications (id, user_id, sport, event, area_m2, counter_party_user_id,
-          territory_id, bbox, read, reclaimed, occurred_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
-         ON CONFLICT (id) DO UPDATE SET bbox = EXCLUDED.bbox, read = EXCLUDED.read,
-           reclaimed = EXCLUDED.reclaimed, area_m2 = EXCLUDED.area_m2`,
+          territory_id, bbox, geometry, read, reclaimed, occurred_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+         ON CONFLICT (id) DO UPDATE SET bbox = EXCLUDED.bbox, geometry = EXCLUDED.geometry,
+           read = EXCLUDED.read, reclaimed = EXCLUDED.reclaimed, area_m2 = EXCLUDED.area_m2`,
         [item.id, item.userId, item.sport, item.event, item.areaM2 ?? 0,
           item.counterPartyUserId ?? null, item.territoryId ?? null,
-          JSON.stringify(item.bbox ?? null), item.read === true, item.reclaimed === true,
-          item.occurredAt]
+          JSON.stringify(item.bbox ?? null), JSON.stringify(item.geometry ?? null),
+          item.read === true, item.reclaimed === true, item.occurredAt]
       );
     }
     for (const item of db.feedback ?? []) {

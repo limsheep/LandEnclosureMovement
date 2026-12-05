@@ -6,7 +6,8 @@
 
 | 版本 | 状态 | 文档 | 对应 |
 | --- | --- | --- | --- |
-| **v2.0「制图局」** | 已评审 | [PRD.md](./PRD.md) · [UX.md](./UX.md) | App 1.2.x–1.4.x（2.0 alpha 分批） |
+| **v2.0「制图局」** | 已评审（根目录当前版） | [PRD.md](./PRD.md) · [UX.md](./UX.md) | App 1.2.x–1.4.x（2.0 alpha 分批） |
+| **v2.1「手感」** | 草案，待评审 | [drafts/2.1/PRD.md](./drafts/2.1/PRD.md) · [drafts/2.1/UX.md](./drafts/2.1/UX.md) | App 2.1.x（待排期） |
 | v3.0 商业模型 v0.2 | 草案，待评审 | [drafts/3.0/BUSINESS.md](./drafts/3.0/BUSINESS.md) | 尚未进入 3.0 PRD/UX |
 | v0.9（v1 规范） | 已归档 | [versions/v0.9/](./versions/v0.9/) | App 1.0.x |
 
@@ -31,6 +32,9 @@ prd/
 │       ├── README.md
 │       └── meta.json
 ├── drafts/                   未评审的下一版本草案
+│   ├── 2.1/
+│   │   ├── PRD.md            v2.1「手感」：三材质 + 12 项手感
+│   │   └── UX.md             v2.1 交互、材质与验收
 │   └── 3.0/
 │       ├── BUSINESS.md       v0.2 当前：低价会员 + 打赏
 │       └── BUSINESS-v0.1.md  v0.1 历史：Plus/Pro
@@ -87,6 +91,7 @@ node prd\tools\archive-version.mjs 0.9 --from-git 611de03 --status "已评审（
 | --- | --- | --- | --- | --- |
 | v0.9 | 2026-12-02 | 已评审（历史） | v1：三层领地、结算、覆盖、榜单 | [v0.9](./versions/v0.9/) |
 | v2.0 | 2026-12-03 | 已评审 | 制图局：仪式、领地人格、赛季、战报 | [v2.0](./versions/v2.0/) |
+| v2.1 | 2026-12-05 | 草案，待评审 | 手感：三材质、12 项交互、外观设置 | [drafts/2.1](./drafts/2.1/) |
 | v3.0 | 2026-12-04 | 草案 | 低价会员 + 打赏（v0.2） | [BUSINESS.md](./drafts/3.0/BUSINESS.md) |
 
 ## 归档检查清单

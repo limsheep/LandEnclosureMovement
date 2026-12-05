@@ -126,6 +126,7 @@ export function buildSnapshotFromRows(rows) {
     counterPartyUserId: row.counter_party_user_id ?? null,
     territoryId: row.territory_id ?? null,
     bbox: jsonValue(row.bbox, null),
+    geometry: jsonValue(row.geometry, null),
     read: row.read === true,
     reclaimed: row.reclaimed === true,
     occurredAt: iso(row.occurred_at)
@@ -231,7 +232,7 @@ export async function readPgSnapshot() {
          FROM ledger`);
     const notifications = await client.query(
       `SELECT id, user_id, sport, event, area_m2, counter_party_user_id, territory_id, bbox,
-              read, reclaimed, occurred_at
+              geometry, read, reclaimed, occurred_at
          FROM notifications`);
     const feedback = await client.query(
       `SELECT id, user_id, nickname_snapshot, type, category, content, contact, app_version,

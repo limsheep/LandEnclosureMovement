@@ -342,6 +342,23 @@ test('EXP-REC-09 删除记录后不会被云端合并补回来：本机墓碑 + 
   assert.ok(db.includes("new relationalStore.RdbPredicates(TABLE_DELETED)"));
 });
 
+test('EXP-RECLAIM-01 精确夺回：有失地几何按真实求交，无几何退回 bbox', () => {
+  const settlement = readHarmony('../../code/server/src/settlement.js');
+  assert.ok(settlement.includes('export function lostCoverageRatio'), '缺少覆盖率函数');
+  assert.ok(settlement.includes('intersectionAreaM2(precise, closureGeometry)'), '按真实多边形求交');
+  assert.ok(settlement.includes('geometry: territory.geometry'), '整块失去时要把几何写进通知');
+  assert.ok(settlement.includes('lostCoverageRatio(lost, closure.geometry, closureBox)'),
+    '夺回判定要走覆盖率函数');
+
+  const store = readHarmony('../../code/server/src/store.js');
+  assert.ok(store.includes('geometry = null'), 'addNotification 要接收几何');
+  const mirror = readHarmony('../../code/server/src/pg-mirror.js');
+  assert.ok(mirror.includes('geometry = EXCLUDED.geometry'), '镜像要同步通知几何');
+  const hydrate = readHarmony('../../code/server/src/pg-primary.js');
+  assert.ok(hydrate.includes('geometry: jsonValue(row.geometry, null)'));
+  const schema = readHarmony('../../code/server/schema.sql');
+  assert.ok(schema.includes('geometry jsonb'), 'notifications 要有 geometry 列');
+});
 test('EXP-CITY-01 城市印章：按城市聚合，护照页展示城市与面积', () => {
   const api = readHarmony('../../code/server/src/api.js');
   assert.ok(api.includes("'/me/city/stamps'"), '缺少城市印章接口');

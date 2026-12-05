@@ -90,6 +90,7 @@ CREATE TABLE IF NOT EXISTS notifications (
   counter_party_user_id text,
   territory_id text,
   bbox jsonb,
+  geometry jsonb,
   read boolean NOT NULL DEFAULT false,
   reclaimed boolean NOT NULL DEFAULT false,
   occurred_at timestamptz NOT NULL

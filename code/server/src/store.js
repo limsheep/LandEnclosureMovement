@@ -610,7 +610,8 @@ export function createStore({ filePath = null, avatarDir = null, pgPrimary = nul
     /* ---------------------------------- 通知 ---------------------------------- */
 
     addNotification({ userId, sport, event, areaM2, counterPartyUserId,
-      counterPartyNickname, territoryId = null, bbox = null, occurredAt = nowIso() }) {
+      counterPartyNickname, territoryId = null, bbox = null, geometry = null,
+      occurredAt = nowIso() }) {
       const notification = {
         id: randomUUID(),
         userId,
@@ -621,6 +622,7 @@ export function createStore({ filePath = null, avatarDir = null, pgPrimary = nul
         counterPartyNickname,
         territoryId,
         bbox,
+        geometry,
         read: false,
         occurredAt
       };
