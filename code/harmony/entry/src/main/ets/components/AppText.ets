@@ -13,6 +13,7 @@ export struct AppText {
   @Prop textAlignValue: TextAlign = TextAlign.Start;
   @Prop maxLinesValue: number = 0;
   @Prop ellipsisValue: boolean = false;
+  @Prop tabular: boolean = false;
 
   private spec(): TypeSpec {
     return TypeScale.of(this.role);
@@ -32,5 +33,6 @@ export struct AppText {
       .textAlign(this.textAlignValue)
       .maxLines(this.maxLinesValue > 0 ? this.maxLinesValue : 999)
       .textOverflow({ overflow: this.ellipsisValue ? TextOverflow.Ellipsis : TextOverflow.Clip })
+      .fontFeature(this.tabular ? '"tnum" 1' : '')
   }
 }

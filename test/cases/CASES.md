@@ -325,6 +325,9 @@
 | EXP-DS-05 | 统一返回 | 24 图标 + 44 触控区，回到上一页 | 是（contract/two-two） |
 | EXP-DS-06 | P0 页头 | 地图/记录/我的/赛季/设置使用 H2 字阶，页面无字符图标 | 是（contract/two-two） |
 | EXP-DS-07 | 动效入口 | 按压/开关/温和曲线统一，错峰与退出比集中 | 是（contract/two-two） |
+| EXP-DS-08 | 主数字 | 运动时长 Display 40 + 等宽数字，结算净得 40 | 是（contract/two-two） |
+| EXP-VIS-01 | 视觉矩阵 | 12 页 × 3 主题 × 2 明暗 = 72，命名唯一 | 是（contract/two-two） |
+| EXP-VIS-02 | 基线工具 | 抓取、清单、缺失检查可用 | 是（contract/two-two） |
 | EXP-MAP-14 | 深色地图 | 系统深色时瓦片压暗，遮罩不拦截手势 | 是（contract/two-two） |
 | EXP-MAP-15 | 镜头时长 | 定位/框选 480ms，缩放 180ms，手势可打断 | 是（contract/two-two） |
 

@@ -16,6 +16,7 @@ import { MapBridge, MapCanvas } from '../components/MapCanvas';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { DrawCheck } from '../components/DrawCheck';
 import { RollingNumber } from '../components/RollingNumber';
+import { AppText } from '../components/AppText';
 import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'SettlementPage';
@@ -488,24 +489,19 @@ export struct SettlementPage {
           if (this.result === TerritoryResult.Granted) {
             DrawCheck({ checked: true, boxSize: 22, color: this.tokens().layer(this.sport) })
           }
-          Text(this.titleText())
-            .fontSize(20)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(this.tokens().text)
+          AppText({ text: this.titleText(), role: 'h2', color: this.tokens().text })
             .layoutWeight(1)
         }
         .width('100%')
         .alignItems(VerticalAlign.Center)
         if (this.auxText().length > 0) {
-          Text(this.auxText())
-            .fontSize(13)
-            .fontColor(this.tokens().textSecondary)
+          AppText({ text: this.auxText(), role: 'bodySmall', color: this.tokens().textSecondary })
             .width('100%')
         }
         if (this.result === TerritoryResult.Granted) {
           RollingNumber({
             value: this.displayNetGain,
-            fontSize: 32,
+            fontSize: 40,
             signed: true,
             color: this.tokens().layer(this.sport)
           })

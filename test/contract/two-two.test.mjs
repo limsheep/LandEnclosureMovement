@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { readEts, listEtsFiles } from '../lib/source.mjs';
 import { ROOT } from '../lib/paths.mjs';
+import { matrix } from '../visual/matrix.mjs';
 
 const TOKEN_FILE = path.join(ROOT, 'design', 'tokens', '2.2.json');
 
@@ -114,6 +115,36 @@ test('EXP-DS-07 动效统一入口：按压/开关/温和曲线与错峰/退出�
   assert.ok(button.includes('MotionEngine.pressCurve()'));
   const toggle = readEts('components/ElasticSwitch.ets');
   assert.ok(toggle.includes('MotionEngine.toggleCurve()'));
+});
+
+test('EXP-DS-08 运动主数字用 Display 40 + 等宽数字，结算净得 40', () => {
+  const workout = readEts('pages/WorkoutPage.ets');
+  assert.ok(workout.includes("role: 'display'"));
+  assert.ok(workout.includes('tabular: true'));
+  assert.ok(workout.includes(".height(56)"));
+  const settlement = readEts('pages/SettlementPage.ets');
+  assert.ok(settlement.includes('fontSize: 40'));
+  assert.ok(settlement.includes("role: 'h2'"));
+});
+
+test('EXP-VIS-01 视觉矩阵：12 页 × 3 主题 × 2 明暗 = 72，命名唯一', () => {
+  const entries = matrix();
+  assert.equal(entries.length, 72);
+  assert.equal(new Set(entries.map((entry) => entry.name)).size, 72);
+  for (const page of ['map', 'workout', 'settlement', 'records', 'season', 'mine',
+    'settings', 'leaderboard', 'passport', 'territory', 'login', 'onboarding']) {
+    assert.equal(entries.filter((entry) => entry.page === page).length, 6, `${page} 缺少 6 张`);
+  }
+});
+
+test('EXP-VIS-02 基线工具有抓取、清单与缺失检查', () => {
+  const capture = fs.readFileSync(path.join(ROOT, 'test', 'visual', 'capture.mjs'), 'utf8');
+  const check = fs.readFileSync(path.join(ROOT, 'test', 'visual', 'check.mjs'), 'utf8');
+  assert.ok(capture.includes('snapshot_display'));
+  assert.ok(capture.includes('--list'));
+  assert.ok(capture.includes('matrix()'));
+  assert.ok(check.includes('--require-all'));
+  assert.ok(check.includes('72'));
 });
 
 test('EXP-MAP-14 深色地图降级：压暗瓦片、不拦截手势', () => {

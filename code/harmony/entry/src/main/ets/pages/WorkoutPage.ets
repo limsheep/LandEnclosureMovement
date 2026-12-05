@@ -444,34 +444,25 @@ export struct WorkoutPage {
   infoPanel() {
     Column({ space: Space.XS }) {
       this.closureCompass()
-      Text(Format.clock(this.snap.durationS))
-        .fontSize(32)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(ThemeService.tokens().text)
+      AppText({ text: Format.clock(this.snap.durationS), role: 'display', color: ThemeService.tokens().text, tabular: true,
+        textAlignValue: TextAlign.Center })
         .width('100%')
-        .height(36)
-        .textAlign(TextAlign.Center)
+        .height(56)
       Row() {
-        Text(Format.distance(this.snap.distanceM))
-          .fontSize(16)
-          .fontColor(ThemeService.tokens().text)
+        AppText({ text: Format.distance(this.snap.distanceM), role: 'body', color: ThemeService.tokens().text,
+          textAlignValue: TextAlign.Center })
           .layoutWeight(1)
-          .textAlign(TextAlign.Center)
-        Text(this.paceText())
-          .fontSize(16)
-          .fontColor(ThemeService.tokens().text)
+        AppText({ text: this.paceText(), role: 'body', color: ThemeService.tokens().text,
+          textAlignValue: TextAlign.Center })
           .layoutWeight(1)
-          .textAlign(TextAlign.Center)
       }
       .width('100%')
-      .height(24)
+      .height(28)
       if (this.snap.previewAreaM2 > 0) {
-        Text('预计圈住 ' + Format.area(this.snap.previewAreaM2))
-          .fontSize(13)
-          .fontColor(ThemeService.tokens().textSecondary)
+        AppText({ text: '预计圈住 ' + Format.area(this.snap.previewAreaM2), role: 'bodySmall',
+          color: ThemeService.tokens().textSecondary, textAlignValue: TextAlign.Center })
           .width('100%')
-          .height(20)
-          .textAlign(TextAlign.Center)
+          .height(22)
       }
       Blank()
       Row({ space: Space.M }) {

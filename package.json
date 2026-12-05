@@ -14,6 +14,8 @@
     "version:show": "node scripts/version.mjs show",
     "version:sync": "node scripts/version.mjs sync",
     "version:bump": "node scripts/version.mjs bump",
-    "design:gen": "node scripts/gen-design-tokens.mjs"
+    "design:gen": "node scripts/gen-design-tokens.mjs",
+    "visual:list": "node test/visual/capture.mjs --list",
+    "visual:check": "node test/visual/check.mjs"
   }
 }

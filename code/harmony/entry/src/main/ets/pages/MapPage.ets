@@ -1035,13 +1035,9 @@ export struct MapPage {
       .height(30)
       .padding({ left: 8, right: 8 })
       Row() {
-        Text('图例')
-          .fontSize(14)
-          .fontColor(this.tokens().text)
+        AppText({ text: '图例', role: 'bodySmall', color: this.tokens().text })
         Blank()
-        Text(this.legendVisible ? '开' : '关')
-          .fontSize(12)
-          .fontColor(this.tokens().textSecondary)
+        AppText({ text: this.legendVisible ? '开' : '关', role: 'caption', color: this.tokens().textSecondary })
       }
       .width('100%')
       .height(44)
@@ -1050,13 +1046,9 @@ export struct MapPage {
         this.legendVisible = !this.legendVisible;
       })
       Row() {
-        Text('变化图层')
-          .fontSize(14)
-          .fontColor(this.tokens().text)
+        AppText({ text: '变化图层', role: 'bodySmall', color: this.tokens().text })
         Blank()
-        Text(this.changesOn ? '开' : '关')
-          .fontSize(12)
-          .fontColor(this.tokens().textSecondary)
+        AppText({ text: this.changesOn ? '开' : '关', role: 'caption', color: this.tokens().textSecondary })
       }
       .width('100%')
       .height(44)
@@ -1080,13 +1072,9 @@ export struct MapPage {
         Nav.push(Nav.OPPONENTS);
       })
       Row() {
-        Text('领地标签')
-          .fontSize(14)
-          .fontColor(this.tokens().text)
+        AppText({ text: '领地标签', role: 'bodySmall', color: this.tokens().text })
         Blank()
-        Text(this.mapLabelsOn ? '开' : '关')
-          .fontSize(12)
-          .fontColor(this.tokens().textSecondary)
+        AppText({ text: this.mapLabelsOn ? '开' : '关', role: 'caption', color: this.tokens().textSecondary })
       }
       .width('100%')
       .height(44)

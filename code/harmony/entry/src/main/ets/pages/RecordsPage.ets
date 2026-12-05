@@ -350,9 +350,7 @@ export struct RecordsPage {
 
   @Builder
   filterChip(key: string, label: string) {
-    Text(label)
-      .fontSize(12)
-      .fontColor(this.filter === key ? this.tokens().canvas : this.tokens().textSecondary)
+    AppText({ text: label, role: 'caption', color: this.filter === key ? this.tokens().canvas : this.tokens().textSecondary })
       .height(30)
       .padding({ left: 12, right: 12 })
       .borderRadius(15)
@@ -368,19 +366,13 @@ export struct RecordsPage {
       this.thumbnail(item)
       Column({ space: 4 }) {
         Row() {
-          Text(Format.sportName(item.sport))
-            .fontSize(16)
-            .fontColor(this.tokens().text)
+          AppText({ text: Format.sportName(item.sport), role: 'body', color: this.tokens().text })
           Blank()
-          Text(Format.recordTime(this.startedIso(item)))
-            .fontSize(13)
-            .fontColor(this.tokens().textSecondary)
+          AppText({ text: Format.recordTime(this.startedIso(item)), role: 'caption', color: this.tokens().textSecondary })
         }
         .width('100%')
 
-        Text(Format.distance(item.distanceM) + ' · ' + Format.durationShort(item.durationS))
-          .fontSize(13)
-          .fontColor(this.tokens().textSecondary)
+        AppText({ text: Format.distance(item.distanceM) + ' · ' + Format.durationShort(item.durationS), role: 'bodySmall', color: this.tokens().textSecondary })
 
         if (item.pendingSync) {
           Text('领地待确认')

@@ -146,9 +146,7 @@ export struct SettingsPage {
 
   @Builder
   sectionTitle(title: string) {
-    Text(title)
-      .fontSize(12)
-      .fontColor(this.tokens().textSecondary)
+    AppText({ text: title, role: 'caption', color: this.tokens().textSecondary })
       .width('100%')
       .padding({ left: 16, top: 18, bottom: 6 })
   }
@@ -309,12 +307,8 @@ export struct SettingsPage {
     Column({ space: 8 }) {
       Row() {
         Column({ space: 2 }) {
-          Text('减少动效')
-            .fontSize(15)
-            .fontColor(this.tokens().text)
-          Text('减少位移、粒子与 3D，不影响信息')
-            .fontSize(11)
-            .fontColor(this.tokens().textSecondary)
+          AppText({ text: '减少动效', role: 'body', color: this.tokens().text })
+          AppText({ text: '减少位移、粒子与 3D，不影响信息', role: 'caption', color: this.tokens().textSecondary })
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
@@ -349,14 +343,10 @@ export struct SettingsPage {
   switchRow(title: string, desc: string, isOn: boolean, onChange: (value: boolean) => void) {
     Row({ space: 12 }) {
       Column({ space: 3 }) {
-        Text(title)
-          .fontSize(15)
-          .fontColor(this.tokens().text)
+        AppText({ text: title, role: 'body', color: this.tokens().text })
           .width('100%')
         if (desc.length > 0) {
-          Text(desc)
-            .fontSize(11)
-            .fontColor(this.tokens().textSecondary)
+          AppText({ text: desc, role: 'caption', color: this.tokens().textSecondary })
             .width('100%')
         }
       }
@@ -377,9 +367,7 @@ export struct SettingsPage {
   @Builder
   linkRow(title: string, action: () => void) {
     Row() {
-      Text(title)
-        .fontSize(15)
-        .fontColor(this.tokens().text)
+      AppText({ text: title, role: 'body', color: this.tokens().text })
       Blank()
       AppIcon({ name: 'chevronRight', iconSize: 18, color: ThemeService.tokens().textSecondary })
     }
@@ -522,12 +510,8 @@ export struct SettingsPage {
             Column() {
               Row({ space: 12 }) {
                 Column({ space: 3 }) {
-                  Text('失地通知')
-                    .fontSize(15)
-                    .fontColor(this.tokens().text)
-                  Text('应用内不可关闭；系统推送可单独关闭')
-                    .fontSize(11)
-                    .fontColor(this.tokens().textSecondary)
+                  AppText({ text: '失地通知', role: 'body', color: this.tokens().text })
+                  AppText({ text: '应用内不可关闭；系统推送可单独关闭', role: 'caption', color: this.tokens().textSecondary })
                 }
                 .alignItems(HorizontalAlign.Start)
                 .layoutWeight(1)

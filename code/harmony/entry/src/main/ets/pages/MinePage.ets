@@ -7,6 +7,7 @@ import { Copy } from '../common/Copy';
 import { AppVersion } from '../common/Version';
 import { AppIcon } from '../components/AppIcon';
 import { AppText } from '../components/AppText';
+import { Layout22 } from '../common/DesignTokens';
 import { ThemeService } from '../services/ThemeService';
 import { Palette, ThemeTokens } from '../common/Theme';
 import { LayerSet, layerOf, emptyLayerSet, Sport, User } from '../common/Types';
@@ -590,9 +591,7 @@ export struct MinePage {
   @Builder
   entryRow(key: string, label: string, danger: boolean, showBadge: boolean) {
     Row() {
-      Text(label)
-        .fontSize(16)
-        .fontColor(danger ? this.tokens().danger : this.tokens().text)
+      AppText({ text: label, role: 'body', color: danger ? this.tokens().danger : this.tokens().text })
       Blank()
       if (showBadge && this.unread > 0) {
         Text(this.unread > 99 ? '99+' : String(this.unread))
@@ -609,7 +608,7 @@ export struct MinePage {
       AppIcon({ name: 'chevronRight', iconSize: 18, color: ThemeService.tokens().textSecondary })
     }
     .width('100%')
-    .height(48)
+    .height(Layout22.ROW_HEIGHT)
     .padding({ left: 16, right: 16 })
     .onClick(() => {
       this.onEntryTap(key);
