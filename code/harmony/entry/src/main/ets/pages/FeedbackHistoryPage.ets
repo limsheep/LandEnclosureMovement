@@ -83,10 +83,10 @@ export struct FeedbackHistoryPage {
         Text(FeedbackLabels.status(item.status))
           .fontSize(12)
           .fontWeight(FontWeight.Medium)
-          .fontColor(Palette.WHITE)
+          .fontColor(ThemeService.tokens().surfaceRaised)
           .padding({ left: 8, right: 8, top: 3, bottom: 3 })
           .borderRadius(99)
-          .backgroundColor(FeedbackLabels.statusColor(item.status))
+          .backgroundColor(FeedbackLabels.statusColor(item.status, ThemeService.tokens()))
       }
       .width('100%')
 
@@ -101,7 +101,7 @@ export struct FeedbackHistoryPage {
         Column({ space: 3 }) {
           Text('官方答复')
             .fontSize(11)
-            .fontColor(Palette.RIDE)
+            .fontColor(ThemeService.tokens().ride)
           Text(item.reply)
             .fontSize(13)
             .fontColor(ThemeService.tokens().text)

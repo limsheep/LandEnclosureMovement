@@ -116,8 +116,8 @@ export struct LoginPage {
       PrimaryButton({
         label: this.devBusy ? '正在登录…' : '登录',
         isEnabled: !this.devBusy,
-        fillColor: Palette.INK,
-        textColor: Palette.WHITE,
+        fillColor: ThemeService.tokens().text,
+        textColor: ThemeService.tokens().canvas,
         onTap: () => {
           this.devLogin();
         }
@@ -158,8 +158,8 @@ export struct LoginPage {
         PrimaryButton({
           label: this.loggingIn ? '正在登录…' : '使用华为账号登录',
           isEnabled: !this.loggingIn,
-          fillColor: Palette.INK,
-          textColor: Palette.WHITE,
+          fillColor: ThemeService.tokens().text,
+          textColor: ThemeService.tokens().canvas,
           onTap: () => {
             this.loginWithHuawei();
           }

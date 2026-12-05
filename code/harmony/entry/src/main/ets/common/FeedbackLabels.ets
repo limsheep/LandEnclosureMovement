@@ -1,4 +1,4 @@
-import { Palette } from './Theme';
+import { ThemeTokens } from './Theme';
 
 /** 反馈状态 / 类型 / 分类的统一文案。 */
 export class FeedbackLabels {
@@ -15,17 +15,17 @@ export class FeedbackLabels {
     return '待处理';
   }
 
-  static statusColor(status: string): string {
+  static statusColor(status: string, tokens: ThemeTokens): string {
     if (status === 'in_progress') {
-      return Palette.PENDING;
+      return tokens.accent;
     }
     if (status === 'resolved') {
-      return Palette.RIDE;
+      return tokens.ride;
     }
     if (status === 'closed') {
-      return Palette.INK_SECONDARY;
+      return tokens.textSecondary;
     }
-    return Palette.RUN;
+    return tokens.run;
   }
 
   static type(type: string): string {

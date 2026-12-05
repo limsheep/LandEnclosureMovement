@@ -56,7 +56,7 @@ test('EXP-MAP-12 地图图例：我的 / 他人 / 待确认，颜色与层色一
   }
   assert.ok(page.includes('backgroundColor(this.tokens().layer(this.sport))'));
   assert.ok(page.includes('backgroundColor(this.tokens().textSecondary)'));
-  assert.ok(page.includes('backgroundColor(Palette.PENDING)'));
+  assert.ok(page.includes('backgroundColor(ThemeService.tokens().accent)'));
   assert.ok(page.includes('.position({ x: 16, y: 64 })'));
 });
 

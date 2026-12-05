@@ -331,7 +331,7 @@ export class ThemeLibrary {
     t.overlay = '#FBF8F1';
     t.text = '#161D19';
     t.textSecondary = '#5C675F';
-    t.textTertiary = '#8A938C';
+    t.textTertiary = '#7C857D';
     t.line = '#DCD4C6';
     t.accent = '#A67C2E';
     t.accentText = '#7C5F2A';

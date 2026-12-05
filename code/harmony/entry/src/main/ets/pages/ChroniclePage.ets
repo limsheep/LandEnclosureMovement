@@ -162,7 +162,7 @@ export struct ChroniclePage {
                         .width(8)
                         .height(8)
                         .borderRadius(4)
-                        .backgroundColor(event.type === 'renamed' ? Palette.PENDING :
+                        .backgroundColor(event.type === 'renamed' ? ThemeService.tokens().accent :
                           ThemeService.tokens().layer(Sport.Run))
                         .margin({ top: 5 })
                       Column({ space: 3 }) {

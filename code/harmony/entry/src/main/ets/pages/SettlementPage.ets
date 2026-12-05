@@ -455,8 +455,8 @@ export struct SettlementPage {
         Column() {
           PrimaryButton({
             label: '完成',
-            fillColor: Palette.INK,
-            textColor: Palette.WHITE,
+            fillColor: ThemeService.tokens().text,
+            textColor: ThemeService.tokens().canvas,
             onTap: () => {
               this.complete();
             }
@@ -611,8 +611,8 @@ export struct SettlementPage {
             Column() {
               PrimaryButton({
                 label: '完成',
-                fillColor: Palette.INK,
-                textColor: Palette.WHITE,
+                fillColor: ThemeService.tokens().text,
+                textColor: ThemeService.tokens().canvas,
                 onTap: () => {
                   this.complete();
                 }
@@ -625,8 +625,8 @@ export struct SettlementPage {
           Column() {
             PrimaryButton({
               label: '完成',
-              fillColor: Palette.INK,
-              textColor: Palette.WHITE,
+              fillColor: ThemeService.tokens().text,
+              textColor: ThemeService.tokens().canvas,
               onTap: () => {
                 this.complete();
               }

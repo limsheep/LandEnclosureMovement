@@ -210,7 +210,7 @@ export class MapBridge {
         const gcj = Coord.wgs84ToGcj02(pair[1], pair[0]);
         points.push({ latitude: gcj[0], longitude: gcj[1] });
       }
-      const color = item.type === 'gained' ? Palette.RIDE : Palette.DANGER;
+      const color = item.type === 'gained' ? ThemeService.tokens().ride : ThemeService.tokens().danger;
       const options: mapCommon.MapPolygonOptions = {
         points: points,
         clickable: false,
@@ -440,8 +440,9 @@ export class MapBridge {
     const fillAlpha = own ? (pending ? 0.10 : 0.32) : 0.16;
     const strokeAlpha = own ? 1.0 : 0.7;
     const widthVp = own ? 3 : 1.5;
-    const fillColor = Palette.argb(pending ? Palette.PENDING : ThemeService.tokens().layer(sport), fillAlpha);
-    const strokeColor = Palette.argb(pending ? Palette.PENDING : ThemeService.tokens().layer(sport), strokeAlpha);
+    const pendingColor = ThemeService.tokens().accent;
+    const fillColor = Palette.argb(pending ? pendingColor : ThemeService.tokens().layer(sport), fillAlpha);
+    const strokeColor = Palette.argb(pending ? pendingColor : ThemeService.tokens().layer(sport), strokeAlpha);
     for (const polygonRings of geometry.coordinates) {
       if (polygonRings.length === 0) {
         continue;

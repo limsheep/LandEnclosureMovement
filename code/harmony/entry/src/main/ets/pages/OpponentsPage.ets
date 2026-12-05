@@ -100,7 +100,7 @@ export struct OpponentsPage {
       Row({ space: 8 }) {
         Text((index + 1).toString())
           .fontSize(14)
-          .fontColor(index === 0 ? Palette.PENDING : ThemeService.tokens().textSecondary)
+          .fontColor(index === 0 ? ThemeService.tokens().accent : ThemeService.tokens().textSecondary)
           .width(20)
         Text(entry.user.nickname)
           .fontSize(15)

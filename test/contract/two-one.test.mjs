@@ -1,7 +1,7 @@
 /**
  * 源码契约 · 2.1 主题与 12 项手感
  *
- * 对应用例：EXP-UI-01 ~ EXP-UI-11。
+ * 对应用例：EXP-UI-01 ~ EXP-UI-24。
  * 只验证「产品结构不允许被无意改掉」：主题入口、12 项宿主、迁移键、
  * 校准台与玻璃纪律；行为由 client-logic 与真机清单覆盖。
  */
@@ -192,4 +192,136 @@ test('EXP-UI-11 深色模式可在校准台走查', () => {
   assert.ok(service.includes('setColorMode'));
   assert.ok(page.includes("this.dark ? '日' : '夜'"));
   assert.ok(page.includes("@StorageLink('app.dark')"));
+});
+
+test('EXP-UI-12 按压回弹：按下 0.96，松手弹性回 1', () => {
+  const button = readEts('components/PrimaryButton.ets');
+  assert.ok(button.includes('this.pressScale = 0.96'));
+  assert.ok(button.includes('springMotion(0.28, 0.62)'));
+  assert.ok(button.includes('TouchType.Up'));
+  assert.ok(button.includes('.scale({ x: this.pressScale'));
+  assert.ok(button.includes('duration: 280'));
+});
+
+test('EXP-UI-13 弹性开关：44×26、拖动拉长、到位回弹', () => {
+  const toggle = readEts('components/ElasticSwitch.ets');
+  assert.ok(toggle.includes('.width(44)'));
+  assert.ok(toggle.includes('.height(26)'));
+  assert.ok(toggle.includes('1 + 0.18 * k'));
+  assert.ok(toggle.includes('.scale({ x: this.stretch'));
+  assert.ok(toggle.includes('translate({ x: 18 * this.progress })'));
+  assert.ok(toggle.includes('springMotion(0.32, 0.78)'));
+});
+
+test('EXP-UI-14 绘制勾选：44 长度路径、一笔画出', () => {
+  const check = readEts('components/DrawCheck.ets');
+  assert.ok(check.includes('CHECK_LENGTH: number = 44'));
+  assert.ok(check.includes("commands('M 2 12 L 9 19 L 26 3')"));
+  assert.ok(check.includes('strokeDashArray([CHECK_LENGTH, CHECK_LENGTH])'));
+  assert.ok(check.includes('strokeDashOffset(this.dashOffset)'));
+  assert.ok(check.includes('duration: ThemeService.reduceMotion() ? 120 : 260'));
+});
+
+test('EXP-UI-15 跟手波纹：圆心取自触点', () => {
+  const segmented = readEts('components/SportSegmented.ets');
+  assert.ok(segmented.includes('event.touches[0].x'));
+  assert.ok(segmented.includes('event.touches[0].y'));
+  assert.ok(segmented.includes('this.rippleX - 36 * this.rippleProgress'));
+  assert.ok(segmented.includes('72 * this.rippleProgress'));
+});
+
+test('EXP-UI-16 点赞级落印：6 颗粒子、克制时长', () => {
+  const craft = readEts('pages/CraftBenchPage.ets');
+  const settlement = readEts('pages/SettlementPage.ets');
+  assert.ok(craft.includes('ForEach([0, 1, 2, 3, 4, 5]'));
+  assert.ok(settlement.includes('ForEach([0, 1, 2, 3, 4, 5]'));
+  assert.ok(settlement.includes('particleProgress'));
+  assert.ok(settlement.includes('duration: 360, curve: Curve.Friction'));
+});
+
+test('EXP-UI-17 液态滑块：圆点、填充、数字同一进度', () => {
+  const slider = readEts('components/LiquidSlider.ets');
+  assert.ok(slider.includes('this.progress * this.trackWidth'));
+  assert.ok(slider.includes('this.progress * (this.trackWidth - 24)'));
+  assert.ok(slider.includes("Text(this.value.toString() + ' 个')"));
+  assert.ok(slider.includes('onChanged: (value: number) => void'));
+});
+
+test('EXP-UI-18 缓动数字：600ms 先快后慢、最终值精确', () => {
+  const number = readEts('components/RollingNumber.ets');
+  assert.ok(number.includes('duration: 600'));
+  assert.ok(number.includes('1 - Math.pow(1 - progress, 3)'));
+  assert.ok(number.includes('this.display = next'));
+  assert.ok(number.includes('animator.onFinish'));
+  assert.ok(!number.includes('setInterval('));
+});
+
+test('EXP-UI-19 等高骨架：行高固定、内容到达不跳版', () => {
+  const skeleton = readEts('components/SkeletonList.ets');
+  const records = readEts('pages/RecordsPage.ets');
+  assert.ok(skeleton.includes('.height(this.rowHeight)'));
+  assert.ok(skeleton.includes('Rect()'));
+  assert.ok(records.includes('SkeletonList({ rows: 5, rowHeight: 72 })'));
+});
+
+test('EXP-UI-20 3D 翻面：透视 1200、背面预旋转、阴影跟随', () => {
+  const settings = readEts('pages/SettingsPage.ets');
+  assert.ok(settings.includes('perspective: 1200'));
+  assert.ok(settings.includes('this.flipAngle = this.flipped ? 180 : 0'));
+  assert.ok(settings.includes('.rotate({ y: 1, angle: 180 })'));
+  assert.ok(settings.includes('this.flipAngle >= 90'));
+  assert.ok(settings.includes('.shadow({'));
+});
+
+test('EXP-UI-21 汉堡变形：三条线 280ms 顺势成叉', () => {
+  const hamburger = readEts('components/HamburgerButton.ets');
+  assert.ok(hamburger.includes('this.topAngle = open ? 45 : 0'));
+  assert.ok(hamburger.includes('this.bottomAngle = open ? -45 : 0'));
+  assert.ok(hamburger.includes('duration: 280'));
+  assert.ok(hamburger.includes('this.middleOpacity = open ? 0 : 1'));
+});
+
+test('EXP-UI-22 堆叠卡片：下一张露边、顶层可滑动、后续补位', () => {
+  const season = readEts('pages/SeasonPage.ets');
+  assert.ok(season.includes('this.relativeBounty(index) * 8'));
+  assert.ok(season.includes('.opacity(this.relativeBounty(index) === 0 ? 1 : 0)'));
+  assert.ok(season.includes('.zIndex(10 - this.relativeBounty(index))'));
+  assert.ok(season.includes('PanDirection.Horizontal'));
+  assert.ok(season.includes('SwipeDirection.Horizontal'));
+  assert.ok(season.includes('this.bountyIndex = (this.bountyIndex + 1) % this.bounties.bounties.length'));
+});
+
+test('EXP-UI-23 分段抽屉：先 45%，上拉 88%，下拉回半屏', () => {
+  const map = readEts('pages/MapPage.ets');
+  assert.ok(map.includes("this.sheetExpanded ? '88%' : '45%'"));
+  assert.ok(map.includes('PanDirection.Vertical'));
+  assert.ok(map.includes('this.sheetExpanded = true'));
+  assert.ok(map.includes('this.sheetExpanded = false'));
+  assert.ok(map.includes('closeSheet()'));
+});
+
+test('EXP-UI-24 页面与通用组件不再写死 2.0 语义色', () => {
+  const forbidden = [
+    'Palette.WHITE', 'Palette.INK', 'Palette.INK_SECONDARY',
+    'Palette.PENDING', 'Palette.RUN', 'Palette.RIDE', 'Palette.DANGER'
+  ];
+  for (const page of [
+    'MapPage.ets', 'RecordsPage.ets', 'MinePage.ets', 'SettingsPage.ets',
+    'SeasonPage.ets', 'SettlementPage.ets', 'LeaderboardPage.ets',
+    'FeedbackPage.ets', 'FeedbackDetailPage.ets', 'FeedbackHistoryPage.ets',
+    'LoginPage.ets', 'OnboardingPage.ets', 'RecordsPage.ets', 'RecordDetailPage.ets'
+  ]) {
+    const source = readEts(`pages/${page}`);
+    for (const color of forbidden) {
+      assert.ok(!source.includes(color), `${page} 仍写死 ${color}`);
+    }
+  }
+  for (const component of ['PrimaryButton.ets', 'TerritorySheet.ets', 'FeedbackLabels.ets']) {
+    const source = component === 'FeedbackLabels.ets'
+      ? readEts('common/FeedbackLabels.ets')
+      : readEts(`components/${component}`);
+    for (const color of forbidden) {
+      assert.ok(!source.includes(color), `${component} 仍写死 ${color}`);
+    }
+  }
 });

@@ -199,24 +199,24 @@ export struct FeedbackPage {
       Text('问题')
         .fontSize(14)
         .fontWeight(this.type === 'issue' ? FontWeight.Medium : FontWeight.Normal)
-        .fontColor(this.type === 'issue' ? Palette.WHITE : ThemeService.tokens().text)
+        .fontColor(this.type === 'issue' ? ThemeService.tokens().canvas : ThemeService.tokens().text)
         .layoutWeight(1)
         .height(38)
         .textAlign(TextAlign.Center)
         .borderRadius(10)
-        .backgroundColor(this.type === 'issue' ? Palette.INK : Color.Transparent)
+        .backgroundColor(this.type === 'issue' ? ThemeService.tokens().text : Color.Transparent)
         .onClick(() => {
           this.type = 'issue';
         })
       Text('建议')
         .fontSize(14)
         .fontWeight(this.type === 'suggestion' ? FontWeight.Medium : FontWeight.Normal)
-        .fontColor(this.type === 'suggestion' ? Palette.WHITE : ThemeService.tokens().text)
+        .fontColor(this.type === 'suggestion' ? ThemeService.tokens().canvas : ThemeService.tokens().text)
         .layoutWeight(1)
         .height(38)
         .textAlign(TextAlign.Center)
         .borderRadius(10)
-        .backgroundColor(this.type === 'suggestion' ? Palette.INK : Color.Transparent)
+        .backgroundColor(this.type === 'suggestion' ? ThemeService.tokens().text : Color.Transparent)
         .onClick(() => {
           this.type = 'suggestion';
         })
@@ -234,12 +234,12 @@ export struct FeedbackPage {
       ForEach(CATEGORIES, (item: FeedbackCategory) => {
         Text(item.label)
           .fontSize(13)
-          .fontColor(this.category === item.key ? Palette.WHITE : ThemeService.tokens().textSecondary)
+          .fontColor(this.category === item.key ? ThemeService.tokens().canvas : ThemeService.tokens().textSecondary)
           .height(32)
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
           .borderRadius(8)
-          .backgroundColor(this.category === item.key ? Palette.INK : ThemeService.tokens().line)
+          .backgroundColor(this.category === item.key ? ThemeService.tokens().text : ThemeService.tokens().line)
           .onClick(() => {
             this.category = item.key;
           })
@@ -369,12 +369,12 @@ export struct FeedbackPage {
                 .backgroundColor(ThemeService.tokens().line)
               Text('×')
                 .fontSize(13)
-                .fontColor(Palette.WHITE)
+                .fontColor(ThemeService.tokens().canvas)
                 .width(20)
                 .height(20)
                 .textAlign(TextAlign.Center)
                 .borderRadius(10)
-                .backgroundColor(Palette.INK)
+                .backgroundColor(ThemeService.tokens().text)
                 .onClick(() => {
                   this.removeImage(index);
                 })
@@ -448,8 +448,8 @@ export struct FeedbackPage {
       PrimaryButton({
         label: this.submitting ? '正在提交…' : '提交反馈',
         isEnabled: this.canSubmit(),
-        fillColor: Palette.INK,
-        textColor: Palette.WHITE,
+        fillColor: ThemeService.tokens().text,
+        textColor: ThemeService.tokens().canvas,
         onTap: () => {
           this.submit();
         }
@@ -482,8 +482,8 @@ export struct FeedbackPage {
         })
       PrimaryButton({
         label: '返回',
-        fillColor: Palette.INK,
-        textColor: Palette.WHITE,
+        fillColor: ThemeService.tokens().text,
+        textColor: ThemeService.tokens().canvas,
         onTap: () => {
           Nav.pop();
         }

@@ -290,7 +290,7 @@ export struct NotificationsPage {
         if (this.lostDaysLeft(item) >= 0) {
           Text('剩 ' + this.lostDaysLeft(item).toString() + ' 天可夺回 · 去看看')
             .fontSize(11)
-            .fontColor(Palette.PENDING)
+            .fontColor(ThemeService.tokens().accent)
         }
       }
       .alignItems(HorizontalAlign.Start)

@@ -1,6 +1,6 @@
 import { AppStore } from '../services/AppStore';
 import { Format } from '../common/Format';
-import { Palette, Metrics as Metric, Space, ThemeTokens } from '../common/Theme';
+import { Metrics as Metric, Space, ThemeTokens } from '../common/Theme';
 import { Territory, TerritoryLineageEvent } from '../common/Types';
 import { EmblemItem } from '../services/ApiModels';
 import { AppError } from '../utils/Logger';
@@ -159,7 +159,7 @@ export struct TerritorySheet {
                 .width(6)
                 .height(6)
                 .borderRadius(3)
-                .backgroundColor(Palette.PENDING)
+                .backgroundColor(ThemeService.tokens().accent)
                 .margin({ top: 6 })
               Column({ space: 2 }) {
                 Text(this.eventLabel(event))
@@ -225,13 +225,13 @@ export struct TerritorySheet {
           Text(this.emblemSymbol())
             .fontSize(18)
             .fontWeight(FontWeight.Medium)
-            .fontColor(Palette.PENDING)
+            .fontColor(ThemeService.tokens().accent)
             .width(32)
             .height(32)
             .textAlign(TextAlign.Center)
             .borderRadius(16)
             .borderWidth(1)
-            .borderColor(Palette.PENDING)
+            .borderColor(ThemeService.tokens().accent)
         }
         Text(this.nameLabel())
           .fontSize(26)
@@ -292,11 +292,11 @@ export struct TerritorySheet {
             Text(this.saving ? '保存中' : '保存名字')
               .fontSize(13)
               .fontWeight(FontWeight.Medium)
-              .fontColor(Palette.WHITE)
+              .fontColor(ThemeService.tokens().canvas)
               .height(36)
               .padding({ left: 14, right: 14 })
               .borderRadius(18)
-              .backgroundColor(Palette.INK)
+              .backgroundColor(ThemeService.tokens().text)
               .onClick(() => {
                 this.saveName();
               })
@@ -324,13 +324,13 @@ export struct TerritorySheet {
                   Text(emblem.name)
                     .fontSize(16)
                     .fontWeight(FontWeight.Medium)
-                    .fontColor(emblem.unlocked ? Palette.PENDING : this.tokens().textSecondary)
+                    .fontColor(emblem.unlocked ? ThemeService.tokens().accent : this.tokens().textSecondary)
                     .width(34)
                     .height(34)
                     .textAlign(TextAlign.Center)
                     .borderRadius(17)
                     .borderWidth(1)
-                    .borderColor(emblem.unlocked ? Palette.PENDING : this.tokens().line)
+                    .borderColor(emblem.unlocked ? ThemeService.tokens().accent : this.tokens().line)
                     .opacity(emblem.unlocked ? 1 : 0.45)
                   Text(emblem.unlocked ? '可用' : emblem.threshold.toString() + ' 印')
                     .fontSize(8)

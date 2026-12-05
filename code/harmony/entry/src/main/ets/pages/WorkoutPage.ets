@@ -332,7 +332,7 @@ export struct WorkoutPage {
         Blank()
         Text(this.snap.signalWeak ? '信号弱' : Copy.signalGood())
           .fontSize(13)
-          .fontColor(this.snap.signalWeak ? Palette.PENDING : ThemeService.tokens().textSecondary)
+          .fontColor(this.snap.signalWeak ? ThemeService.tokens().accent : ThemeService.tokens().textSecondary)
       }
       .width('100%')
       .height(Metric.TOUCH_MIN)
@@ -388,12 +388,12 @@ export struct WorkoutPage {
 
   private closeColor(): string {
     if (this.snap.closeButSmall) {
-      return Palette.PENDING;
+      return ThemeService.tokens().accent;
     }
     if (this.snap.canClose) {
       return ThemeService.tokens().layer(this.sport);
     }
-    return Palette.INK_SECONDARY;
+    return ThemeService.tokens().textSecondary;
   }
 
   @Builder

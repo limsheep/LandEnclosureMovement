@@ -12,7 +12,7 @@ import { assertTypeScriptRuntime, importCommon } from '../lib/client-logic.mjs';
 assertTypeScriptRuntime();
 const { FeedbackLabels } = await importCommon('FeedbackLabels');
 const { AppVersion } = await importCommon('Version');
-const { Palette } = await importCommon('Theme');
+const { ThemeLibrary, Themes } = await importCommon('Theme');
 
 test('CL-FBL-01 反馈状态文案：待处理 / 处理中 / 已解决 / 已关闭', () => {
   assert.equal(FeedbackLabels.status('new'), '待处理');
@@ -23,12 +23,13 @@ test('CL-FBL-01 反馈状态文案：待处理 / 处理中 / 已解决 / 已关�
   assert.equal(FeedbackLabels.status(''), '待处理');
 });
 
-test('CL-FBL-02 反馈状态颜色：处理中待确认色、已解决骑行绿、已关闭次墨', () => {
-  assert.equal(FeedbackLabels.statusColor('new'), Palette.RUN);
-  assert.equal(FeedbackLabels.statusColor('in_progress'), Palette.PENDING);
-  assert.equal(FeedbackLabels.statusColor('resolved'), Palette.RIDE);
-  assert.equal(FeedbackLabels.statusColor('closed'), Palette.INK_SECONDARY);
-  assert.equal(FeedbackLabels.statusColor('unknown'), Palette.RUN);
+test('CL-FBL-02 反馈状态颜色：处理中主题色、已解决骑行绿、已关闭次级', () => {
+  const tokens = ThemeLibrary.get(Themes.GLASS, false);
+  assert.equal(FeedbackLabels.statusColor('new', tokens), tokens.run);
+  assert.equal(FeedbackLabels.statusColor('in_progress', tokens), tokens.accent);
+  assert.equal(FeedbackLabels.statusColor('resolved', tokens), tokens.ride);
+  assert.equal(FeedbackLabels.statusColor('closed', tokens), tokens.textSecondary);
+  assert.equal(FeedbackLabels.statusColor('unknown', tokens), tokens.run);
 });
 
 test('CL-FBL-03 反馈类型：问题 / 建议', () => {

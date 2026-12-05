@@ -78,7 +78,7 @@ export struct ChangesPage {
         .width(8)
         .height(8)
         .borderRadius(4)
-        .backgroundColor(item.type === 'gained' ? Palette.RIDE : ThemeService.tokens().danger)
+        .backgroundColor(item.type === 'gained' ? ThemeService.tokens().ride : ThemeService.tokens().danger)
         .margin({ top: 6 })
       Column({ space: 3 }) {
         Text(item.type === 'gained'

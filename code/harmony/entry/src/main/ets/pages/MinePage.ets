@@ -767,7 +767,7 @@ export struct MinePage {
         }
         .width('100%')
         .height('100%')
-        .backgroundColor(Palette.rgba(Palette.INK, 0.4))
+        .backgroundColor(Palette.rgba(ThemeService.tokens().text, 0.4))
         .onClick(() => {
           this.closeEditor();
         })

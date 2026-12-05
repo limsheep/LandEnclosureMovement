@@ -224,7 +224,7 @@ export struct BattleReportPage {
         Text(Format.area(this.territory !== null ? this.territory.areaM2 : 0))
           .fontSize(28)
           .fontWeight(FontWeight.Bold)
-          .fontColor(this.territory !== null ? ThemeService.tokens().layer(this.territory.sport) : Palette.RUN)
+          .fontColor(this.territory !== null ? ThemeService.tokens().layer(this.territory.sport) : ThemeService.tokens().run)
           .width('100%')
         Blank()
         if (this.showNickname && this.territory !== null) {
@@ -328,7 +328,7 @@ export struct BattleReportPage {
                 Text('保存到相册')
                   .fontSize(15)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor(Palette.INK)
+                  .fontColor(ThemeService.tokens().text)
                   .height(48)
                   .layoutWeight(1)
                   .textAlign(TextAlign.Center)
@@ -340,12 +340,12 @@ export struct BattleReportPage {
                 Text(this.saving ? '正在处理…' : '分享')
                   .fontSize(15)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor(Palette.WHITE)
+                  .fontColor(ThemeService.tokens().canvas)
                   .height(48)
                   .layoutWeight(1)
                   .textAlign(TextAlign.Center)
                   .borderRadius(24)
-                  .backgroundColor(Palette.INK)
+                  .backgroundColor(ThemeService.tokens().text)
                   .onClick(() => {
                     this.shareCard();
                   })

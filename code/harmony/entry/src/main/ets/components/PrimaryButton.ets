@@ -1,5 +1,5 @@
 import curves from '@ohos.curves';
-import { Palette, ThemeTokens } from '../common/Theme';
+import { ThemeTokens } from '../common/Theme';
 import { ThemeService } from '../services/ThemeService';
 
 /**
@@ -30,12 +30,6 @@ export struct PrimaryButton {
 
   private fill(t: ThemeTokens): string {
     if (this.fillColor.length > 0) {
-      if (this.fillColor === Palette.INK) {
-        return t.text;
-      }
-      if (this.fillColor === Palette.PAPER) {
-        return t.surfaceRaised;
-      }
       return this.fillColor;
     }
     return this.outlined ? '#00000000' : t.text;
@@ -43,15 +37,9 @@ export struct PrimaryButton {
 
   private labelColor(t: ThemeTokens): string {
     if (this.textColor.length > 0) {
-      if (this.textColor === Palette.WHITE) {
-        return t.surfaceRaised;
-      }
-      if (this.textColor === Palette.INK) {
-        return t.text;
-      }
       return this.textColor;
     }
-    return this.outlined ? t.text : (this.fillColor.length > 0 ? Palette.WHITE : t.surfaceRaised);
+    return this.outlined ? t.text : t.onRun;
   }
 
   private pressDown(): void {

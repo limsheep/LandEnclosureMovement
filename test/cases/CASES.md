@@ -279,6 +279,11 @@
 | CL-THEME-08 | 2.1 深色层色 | 深色层色统一深墨字；玻璃厚度 token 为 #AARRGGBB | 是（client-logic/theme） |
 | CL-THEME-09 | 2.1 动效性格 | 系统 < 玻璃 < 黏土的时长/过冲倍率 | 是（client-logic/theme） |
 | CL-THEME-10 | 2.1 未知主题 | 回退液态玻璃，不崩溃 | 是（client-logic/theme） |
+| CL-THEME-11 | 2.1 正文对比度 | 六套主题正文 ≥7:1、次级 ≥4.5:1、三级 ≥3:1 | 是（client-logic/theme） |
+| CL-THEME-12 | 2.1 主题色对比度 | 主题色 ≥3:1、强调文字 ≥4.5:1 | 是（client-logic/theme） |
+| CL-THEME-13 | 2.1 层色对比度 | run/ride/walk 与 onRun/onRide/onWalk ≥4.5:1 | 是（client-logic/theme） |
+| CL-THEME-14 | 2.1 表面层级 | 画布/卡片/浮起/下沉四档可区分 | 是（client-logic/theme） |
+| CL-THEME-15 | 2.1 材质参数 | 圆角、阴影、描边随主题变化 | 是（client-logic/theme） |
 
 ## 13.1 2.1 主题与手感
 
@@ -295,6 +300,19 @@
 | EXP-UI-09 | 性能档位 | performanceClass 自动识别，C 档实体表面 | 是（contract/two-one） |
 | EXP-UI-10 | P1 页面主题 | 14 个 P1 页面不再直接引用 paper/ink/sheet 资源色 | 是（contract/two-one） |
 | EXP-UI-11 | 深色走查 | 校准台可切换日夜，驱动 app.dark | 是（contract/two-one） |
+| EXP-UI-12 | 按压回弹 | 按下 0.96，松手弹性回 1，280ms | 是（contract/two-one） |
+| EXP-UI-13 | 弹性开关 | 44×26，拖动拉长 1.18，到位回弹 | 是（contract/two-one） |
+| EXP-UI-14 | 绘制勾选 | 44 长度路径、dash 偏移动画一笔画出 | 是（contract/two-one） |
+| EXP-UI-15 | 跟手波纹 | 圆心取触点，半径随进度扩散 | 是（contract/two-one） |
+| EXP-UI-16 | 点赞级落印 | 6 颗粒子、360ms 克制动效 | 是（contract/two-one） |
+| EXP-UI-17 | 液态滑块 | 圆点、填充、数字共用 progress | 是（contract/two-one） |
+| EXP-UI-18 | 缓动数字 | 600ms、三次缓出、最终值精确 | 是（contract/two-one） |
+| EXP-UI-19 | 等高骨架 | 行高固定，内容到达不跳版 | 是（contract/two-one） |
+| EXP-UI-20 | 3D 翻面 | 透视 1200、背面预旋转、阴影跟随 | 是（contract/two-one） |
+| EXP-UI-21 | 汉堡变形 | 三条线 280ms 变 45° 叉号 | 是（contract/two-one） |
+| EXP-UI-22 | 堆叠卡片 | 下一张露边 8vp、顶层透明、滑动补位 | 是（contract/two-one） |
+| EXP-UI-23 | 分段抽屉 | 45% → 88% → 45%，纵向手势 | 是（contract/two-one） |
+| EXP-UI-24 | 颜色收口 | 页面与通用组件不再写死 2.0 语义色 | 是（contract/two-one） |
 
 ## 14. 源码契约与无障碍
 

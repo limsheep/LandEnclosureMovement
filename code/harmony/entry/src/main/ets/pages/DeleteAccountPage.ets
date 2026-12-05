@@ -214,7 +214,7 @@ export struct DeleteAccountPage {
             .borderRadius(24)
             .fontSize(16)
             .fontWeight(FontWeight.Medium)
-            .fontColor(this.pressing ? Palette.WHITE : ThemeService.tokens().danger)
+            .fontColor(this.pressing ? ThemeService.tokens().onRun : ThemeService.tokens().danger)
             .backgroundColor(this.pressing ? ThemeService.tokens().danger : Color.Transparent)
             .borderWidth(1)
             .borderColor(ThemeService.tokens().danger)

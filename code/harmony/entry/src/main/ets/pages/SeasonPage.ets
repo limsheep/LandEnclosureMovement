@@ -215,7 +215,7 @@ export struct SeasonPage {
       } else if (this.summary.points >= threshold) {
         Text('领取')
           .fontSize(12)
-          .fontColor(Palette.PAPER)
+          .fontColor(ThemeService.tokens().onLayer(this.sport))
           .height(28)
           .padding({ left: 12, right: 12 })
           .borderRadius(14)
@@ -257,7 +257,7 @@ export struct SeasonPage {
             .layoutWeight(1)
           Text(bounty.completed ? '已领取' : '+' + bounty.points.toString() + ' 分')
             .fontSize(12)
-            .fontColor(bounty.completed ? Palette.PENDING : this.tokens().accentText)
+            .fontColor(bounty.completed ? ThemeService.tokens().accent : this.tokens().accentText)
         }
         .width('100%')
         Text(bounty.description)
@@ -272,7 +272,7 @@ export struct SeasonPage {
         })
           .width('100%')
           .height(5)
-          .color(bounty.completed ? Palette.PENDING : this.tokens().layer(this.sport))
+          .color(bounty.completed ? ThemeService.tokens().accent : this.tokens().layer(this.sport))
           .backgroundColor(this.tokens().line)
         Row() {
           Text(Math.min(bounty.progress, bounty.target).toString() + ' / ' +
@@ -402,7 +402,7 @@ export struct SeasonPage {
         Blank()
         Text(bounty.completed ? '已领取' : '+' + bounty.points.toString() + ' 分')
           .fontSize(11)
-          .fontColor(bounty.completed ? Palette.PENDING : this.tokens().textSecondary)
+          .fontColor(bounty.completed ? ThemeService.tokens().accent : this.tokens().textSecondary)
       }
       .width('100%')
       Text(bounty.description)
@@ -416,7 +416,7 @@ export struct SeasonPage {
       })
         .width('100%')
         .height(5)
-        .color(bounty.completed ? Palette.PENDING : this.tokens().layer(this.sport))
+        .color(bounty.completed ? ThemeService.tokens().accent : this.tokens().layer(this.sport))
         .backgroundColor(this.tokens().line)
       Text(Math.min(bounty.progress, bounty.target).toString() + ' / ' +
         bounty.target.toString())
@@ -436,7 +436,7 @@ export struct SeasonPage {
     Row({ space: 10 }) {
       Text(entry.rank.toString())
         .fontSize(13)
-        .fontColor(entry.rank <= 3 ? Palette.PENDING : this.tokens().textSecondary)
+        .fontColor(entry.rank <= 3 ? ThemeService.tokens().accent : this.tokens().textSecondary)
         .width(24)
       Text(entry.user.nickname)
         .fontSize(14)
@@ -496,7 +496,7 @@ export struct SeasonPage {
                 ForEach([Sport.Run, Sport.Ride, Sport.Walk], (sport: Sport) => {
                   Text(Format.sportName(sport))
                     .fontSize(13)
-                    .fontColor(this.sport === sport ? Palette.WHITE : this.tokens().text)
+                    .fontColor(this.sport === sport ? this.tokens().onLayer(sport) : this.tokens().text)
                     .height(32)
                     .layoutWeight(1)
                     .textAlign(TextAlign.Center)
@@ -536,21 +536,21 @@ export struct SeasonPage {
                 Row({ space: 8 }) {
                   Text('本城')
                     .fontSize(12)
-                    .fontColor(this.scope === 'city' ? Palette.WHITE : this.tokens().text)
+                    .fontColor(this.scope === 'city' ? this.tokens().canvas : this.tokens().text)
                     .height(30)
                     .padding({ left: 14, right: 14 })
                     .borderRadius(15)
-                    .backgroundColor(this.scope === 'city' ? Palette.INK : this.tokens().overlay)
+                    .backgroundColor(this.scope === 'city' ? ThemeService.tokens().text : this.tokens().overlay)
                     .onClick(() => {
                       this.changeScope('city');
                     })
                   Text('全国')
                     .fontSize(12)
-                    .fontColor(this.scope === 'national' ? Palette.WHITE : this.tokens().text)
+                    .fontColor(this.scope === 'national' ? this.tokens().canvas : this.tokens().text)
                     .height(30)
                     .padding({ left: 14, right: 14 })
                     .borderRadius(15)
-                    .backgroundColor(this.scope === 'national' ? Palette.INK : this.tokens().overlay)
+                    .backgroundColor(this.scope === 'national' ? ThemeService.tokens().text : this.tokens().overlay)
                     .onClick(() => {
                       this.changeScope('national');
                     })

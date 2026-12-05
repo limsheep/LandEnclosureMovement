@@ -354,11 +354,11 @@ export struct RecordsPage {
   filterChip(key: string, label: string) {
     Text(label)
       .fontSize(12)
-      .fontColor(this.filter === key ? Palette.WHITE : this.tokens().textSecondary)
+      .fontColor(this.filter === key ? this.tokens().canvas : this.tokens().textSecondary)
       .height(30)
       .padding({ left: 12, right: 12 })
       .borderRadius(15)
-      .backgroundColor(this.filter === key ? Palette.INK : this.tokens().overlay)
+      .backgroundColor(this.filter === key ? ThemeService.tokens().text : this.tokens().overlay)
       .onClick(() => {
         this.selectFilter(key);
       })
@@ -387,7 +387,7 @@ export struct RecordsPage {
         if (item.pendingSync) {
           Text('领地待确认')
             .fontSize(13)
-            .fontColor(Palette.PENDING)
+            .fontColor(ThemeService.tokens().accent)
         } else if (item.result === TerritoryResult.Granted) {
           Text('已圈地  ' + Format.signedArea(item.netGainM2))
             .fontSize(13)
@@ -415,7 +415,7 @@ export struct RecordsPage {
     Row() {
       Text('删除')
         .fontSize(15)
-        .fontColor(Palette.WHITE)
+        .fontColor(ThemeService.tokens().onRun)
         .textAlign(TextAlign.Center)
         .width(72)
         .height('100%')

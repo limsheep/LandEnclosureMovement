@@ -855,7 +855,7 @@ export struct MapPage {
       },
       secondaryButton: {
         value: '放弃',
-        fontColor: Palette.DANGER,
+        fontColor: ThemeService.tokens().danger,
         action: () => {
           this.doAbandon(id);
         }
@@ -1339,7 +1339,7 @@ export struct MapPage {
               .width(8)
               .height(8)
               .borderRadius(4)
-              .backgroundColor(Palette.PENDING)
+              .backgroundColor(ThemeService.tokens().accent)
             Text('待确认')
               .fontSize(10)
               .fontColor(this.tokens().textSecondary)
@@ -1487,8 +1487,8 @@ export struct MapPage {
       Blank()
       PrimaryButton({
         label: '继续',
-        fillColor: Palette.INK,
-        textColor: Palette.WHITE,
+        fillColor: ThemeService.tokens().text,
+        textColor: ThemeService.tokens().canvas,
         onTap: () => {
           this.requestForeground();
         }
@@ -1542,10 +1542,10 @@ export struct MapPage {
             .width(8)
             .height(8)
             .borderRadius(4)
-            .backgroundColor(this.signalWeak ? Palette.PENDING : this.tokens().layer(this.sport))
+            .backgroundColor(this.signalWeak ? ThemeService.tokens().accent : this.tokens().layer(this.sport))
           Text(this.signalWeak ? Copy.signalWeak() : Copy.signalGood())
             .fontSize(13)
-            .fontColor(this.signalWeak ? Palette.PENDING : this.tokens().textSecondary)
+            .fontColor(this.signalWeak ? ThemeService.tokens().accent : this.tokens().textSecondary)
             .layoutWeight(1)
         }
         .width('100%')

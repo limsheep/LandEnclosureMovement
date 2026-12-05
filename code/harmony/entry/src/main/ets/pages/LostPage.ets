@@ -81,7 +81,7 @@ export struct LostPage {
         Blank()
         Text('剩 ' + item.daysLeft.toString() + ' 天可夺回')
           .fontSize(11)
-          .fontColor(Palette.PENDING)
+          .fontColor(ThemeService.tokens().accent)
       }
       .width('100%')
       Text('被 ' + item.counterPartyNickname + ' 拿走 ' + Format.area(item.areaM2))

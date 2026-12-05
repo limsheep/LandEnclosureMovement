@@ -51,7 +51,7 @@ export struct OnboardingPage {
           .width(index === this.step ? 20 : 6)
           .height(6)
           .borderRadius(3)
-          .backgroundColor(index === this.step ? Palette.INK : ThemeService.tokens().line)
+          .backgroundColor(index === this.step ? ThemeService.tokens().text : ThemeService.tokens().line)
       }, (item: OnboardingStep) => item.eyebrow)
     }
     .width('100%')
@@ -71,11 +71,11 @@ export struct OnboardingPage {
         .height(150)
         .borderRadius(75)
         .borderWidth(2)
-        .borderColor(Palette.RUN)
+        .borderColor(ThemeService.tokens().run)
       Text(step.eyebrow.substring(0, 2))
         .fontSize(44)
         .fontWeight(FontWeight.Bold)
-        .fontColor(Palette.INK)
+        .fontColor(ThemeService.tokens().text)
     }
     .width('100%')
     .height(250)
@@ -122,8 +122,8 @@ export struct OnboardingPage {
         this.stepDots()
         PrimaryButton({
           label: this.isLast() ? '开始制图' : '下一步',
-          fillColor: Palette.INK,
-          textColor: Palette.WHITE,
+          fillColor: ThemeService.tokens().text,
+          textColor: ThemeService.tokens().canvas,
           onTap: () => {
             this.next();
           }
