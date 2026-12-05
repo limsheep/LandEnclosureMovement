@@ -250,6 +250,10 @@ export async function mirrorSnapshot(db) {
   }
 }
 
+/** 把刚从 PG 读回或刚迁移完的快照记为基线，避免下一次 save 全量重写。 */
+export function seedMirrorSnapshot(db) {
+  lastSnapshot = JSON.parse(JSON.stringify(db));
+}
 export function mirrorStatus() {
   return {
     enabled: enabled(),

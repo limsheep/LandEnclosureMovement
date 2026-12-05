@@ -13,6 +13,7 @@ import path from 'node:path';
 import { SPORTS, RESULTS } from './config.js';
 import { normalizeMultiPolygon } from './geo.js';
 import { mirrorSnapshot } from './pg-mirror.js';
+import { pgPrimaryEnabled, readPgSnapshot, seedPgBaseline, writePgSnapshot } from './pg-primary.js';
 
 const DEFAULT_DB = () => ({
   version: 1,
@@ -137,7 +138,7 @@ function removeAvatarFiles(dir, userId) {
   }
 }
 
-export function createStore({ filePath = null, avatarDir = null } = {}) {
+export function createStore({ filePath = null, avatarDir = null, pgPrimary = null } = {}) {
   let db = DEFAULT_DB();
   let saveChain = Promise.resolve();
   const resolvedAvatarDir = avatarDir !== null
@@ -205,44 +206,80 @@ export function createStore({ filePath = null, avatarDir = null } = {}) {
     }
   }
 
-  function persist() {
-    if (!filePath) {
-      return Promise.resolve();
+  // PG 主写：默认跟随 PG_PRIMARY 环境变量；显式传参优先。
+  const pgModeRequested = pgPrimary === null ? pgPrimaryEnabled() : pgPrimary === true;
+  let pgMode = false;
+  let readyPromise = null;
+
+  async function hydrateFromPg() {
+    if (!pgModeRequested) {
+      return;
     }
-    saveChain = saveChain.then(async () => {
-      const dir = path.dirname(filePath);
-      await fs.promises.mkdir(dir, { recursive: true });
-      const tmp = `${filePath}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
-      await fs.promises.writeFile(tmp, JSON.stringify(db), 'utf8');
-      try {
+    const snapshot = await readPgSnapshot();
+    if (snapshot === null) {
+      // PG 还是空的（没跑过迁移）：继续用 db.json，不做主写。
+      console.warn('[pg-primary] PG 没有数据，继续使用 db.json 快照');
+      return;
+    }
+    db = { ...db, ...snapshot };
+    seedPgBaseline(db);
+    pgMode = true;
+  }
+  async function writeJsonSnapshot() {
+    if (!filePath) {
+      return;
+    }
+    const dir = path.dirname(filePath);
+    await fs.promises.mkdir(dir, { recursive: true });
+    const tmp = `${filePath}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
+    await fs.promises.writeFile(tmp, JSON.stringify(db), 'utf8');
+    try {
+      await fs.promises.rename(tmp, filePath);
+    } catch (error) {
+      if (error.code === 'EEXIST' || error.code === 'EPERM' || error.code === 'EACCES') {
+        await fs.promises.rm(filePath, { force: true });
         await fs.promises.rename(tmp, filePath);
-      } catch (error) {
-        if (error.code === 'EEXIST' || error.code === 'EPERM' || error.code === 'EACCES') {
-          await fs.promises.rm(filePath, { force: true });
-          await fs.promises.rename(tmp, filePath);
-        } else {
-          await fs.promises.rm(tmp, { force: true });
-          throw error;
+      } else {
+        await fs.promises.rm(tmp, { force: true });
+        throw error;
+      }
+    }
+  }
+
+  /**
+   * 落库顺序：PG 主写模式先写 PG 事务，成功后才写 JSON 快照；
+   * 非主写模式维持旧行为（先 JSON，再尽力镜像 PG，镜像失败只记日志）。
+   */
+  function persist() {
+    const task = async () => {
+      if (pgMode) {
+        // PG 写失败直接抛出，让接口返回失败，避免静默分叉。
+        await writePgSnapshot(db);
+      }
+      await writeJsonSnapshot();
+      if (!pgMode) {
+        try {
+          await mirrorSnapshot(db);
+        } catch (error) {
+          console.error('[pg-mirror] save failed: ' + String(error?.message ?? error));
         }
       }
-      try {
-        await mirrorSnapshot(db);
-      } catch (error) {
-        console.error('[pg-mirror] save failed: ' + String(error?.message ?? error));
-      }
-    }, async () => {
-      const dir = path.dirname(filePath);
-      await fs.promises.mkdir(dir, { recursive: true });
-      const tmp = `${filePath}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
-      await fs.promises.writeFile(tmp, JSON.stringify(db), 'utf8');
-      await fs.promises.rename(tmp, filePath);
-    });
+    };
+    saveChain = saveChain.then(task, task);
     return saveChain;
   }
 
   const store = {
     filePath,
     avatarDir: resolvedAvatarDir,
+    /** PG 主写模式要先完成一次回读；没开主写时直接 resolve。 */
+    ready() {
+      if (readyPromise === null) {
+        readyPromise = hydrateFromPg();
+      }
+      return readyPromise;
+    },
+
     get db() {
       return db;
     },

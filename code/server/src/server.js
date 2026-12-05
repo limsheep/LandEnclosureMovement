@@ -44,11 +44,20 @@ function readAdminToken() {
   }
 }
 
-const store = createStore({ filePath: dataFile });
+const store = createStore({ filePath: dataFile, pgPrimary: process.env.PG_PRIMARY === '1' });
 const huaweiConfig = huaweiConfigFromEnv();
 const huaweiAuth = createHuaweiAuth(huaweiConfig);
 const adminToken = readAdminToken();
 const app = createApp({ store, allowDevAuth, huaweiAuth, adminToken });
+
+// PG 主写模式：先把 PG 里的数据回读到内存，失败则不启动（systemd 会看到失败，便于回滚）。
+try {
+  await store.ready();
+} catch (error) {
+  console.error('[pg-primary] 回读失败，拒绝启动: ' + String(error?.message ?? error));
+  process.exit(1);
+}
+
 
 const server = app.listen(port, host, () => {
   console.log(`圈地运动服务端已启动: http://${host}:${port}/v1`);

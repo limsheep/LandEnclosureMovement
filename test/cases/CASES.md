@@ -151,6 +151,7 @@
 | EXP-REC-09 | 删除后不被补回 | 删记录写本机墓碑，云端合并跳过；服务端删除失败也不会复活；换账号清墓碑 | 是（contract/source） |
 | EXP-REC-10 | 记录本地优先与云端缩略图 | 列表先读本机（运动结束立即出现），云端后台补齐；云端记录用服务端 preview 画缩略图 | 是（contract/two-oh） |
 | EXP-REC-11 | 回看轨迹不留断点 | 已结束的记录把暂停/丢星分段连成一条线；运动中仍按分段画（缺口是真的没记录到） | 是（contract/source） |
+| EXP-PG-01 | PG 主写 | PG_PRIMARY=1 时启动从 PG 回读、每次保存先 PG 事务后 JSON 快照；PG 失败即失败；无 PG 时行为不变 | 是（contract/source + server） |
 | EXP-BATTLE-01 | 战报卡分享 | 战报卡 360×480 vp 按 3 倍截图成 1080×1440；保存到相册与系统分享共用同一张卡；分享不含轨迹点 | 是（contract/source） |
 | CL-FMT-11~13 | 记录时间/原因短句 | 今天/昨天/月日/跨年；未发放短句；领地待确认 | 是（client-logic/format） |
 

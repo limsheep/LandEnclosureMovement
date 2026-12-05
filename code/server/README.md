@@ -250,7 +250,19 @@ sudo -u postgres /usr/pgsql-16/bin/psql -d land_enclosure -f /tmp/land-enclosure
 
 双写：设置 `PG_URL` 后，每次 JSON save 会与上一份快照做行级 diff，仅 upsert 变化行，
 并删除快照中已不存在的领地/会话/账本/通知/token。diff 仍是内存比较，不是业务脏页标记，
-主写仍是 JSON。结算已叠加 PG advisory lock。
+默认主写仍是 JSON。结算已叠加 PG advisory lock。
+
+**PG 主写**：同时设置 `PG_URL` 与 `PG_PRIMARY=1` 时切换为数据库主写：
+
+- 启动先从 PG 回读整份快照（`pg-primary.js`），PG 里没有用户行时回退 `db.json` 并打日志；
+  回读异常直接退出，systemd 能看到失败，便于回滚；
+- 每次保存先在 PG 事务里落库，提交成功后才写 `db.json` 快照；PG 写失败则整个保存失败，
+  接口返回错误，不会出现“界面成功、库里没有”的静默分叉；
+- `db.json` 降为迁移/回滚快照，不再是运行时事实来源。
+
+启用前先核对 `scripts/migrate-pg.mjs` 导出的行数与 `db.json` 一致，并复制一份 `db.json` 备份；
+回滚只需去掉 `PG_PRIMARY` 并重启，服务会按旧行为读 JSON。
+
 设置 `PG_READ_TERRITORIES=1` 后，`/territories` 视口查询走 PostGIS；设置 `PG_READ_ME=1`
 后 `/me` 三层汇总走 PG；`PG_READ_SESSIONS=1` 记录列表/详情；`PG_READ_NOTIFICATIONS=1`
 通知；`PG_READ_LEDGER=1` 账本；`PG_READ_LEADERBOARD=1` 全国榜 + 城市榜。护照/徽记/赛季等仍读 JSON。

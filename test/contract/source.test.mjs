@@ -342,6 +342,25 @@ test('EXP-REC-09 删除记录后不会被云端合并补回来：本机墓碑 + 
   assert.ok(db.includes("new relationalStore.RdbPredicates(TABLE_DELETED)"));
 });
 
+test('EXP-PG-01 PG 主写：启动回读、写穿透、JSON 降为快照', () => {
+  const store = readHarmony('../../code/server/src/store.js');
+  assert.ok(store.includes('hydrateFromPg'), 'store 要支持从 PG 回读');
+  assert.ok(store.includes('pgModeRequested'), 'store 要识别主写开关');
+  assert.ok(store.includes('seedPgBaseline(db)'), '回读后要把快照记为镜像基线');
+  const pgWrite = store.indexOf('await writePgSnapshot(db)');
+  const jsonWrite = store.indexOf('await writeJsonSnapshot()');
+  assert.ok(pgWrite > 0 && jsonWrite > 0, '主写路径要同时有 PG 与 JSON 落库');
+  assert.ok(pgWrite < jsonWrite, '先写 PG 事务，成功后再写 JSON 快照');
+
+  const server = readHarmony('../../code/server/src/server.js');
+  assert.ok(server.includes('await store.ready()'), '启动前要等回读完成');
+  assert.ok(server.includes("PG_PRIMARY === '1'"), '用 PG_PRIMARY 开关');
+
+  const pg = readHarmony('../../code/server/src/pg-primary.js');
+  assert.ok(pg.includes('export function buildSnapshotFromRows'), '行映射要可单测');
+  assert.ok(pg.includes('ST_AsGeoJSON(geom)'), '领地几何从 PostGIS 读回');
+  assert.ok(pg.includes('export async function readPgSnapshot'), '要有整份回读');
+});
 test('EXP-BATTLE-01 战报卡 1080×1440 并可系统分享', () => {
   const page = readEts('pages/BattleReportPage.ets');
   assert.ok(page.includes('CARD_W: number = 360') && page.includes('CARD_H: number = 480'),
