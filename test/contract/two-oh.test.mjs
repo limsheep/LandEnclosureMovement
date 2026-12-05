@@ -54,8 +54,8 @@ test('EXP-MAP-12 地图图例：我的 / 他人 / 待确认，颜色与层色一
   for (const label of ["Text('我的')", "Text('他人')", "Text('待确认')"]) {
     assert.ok(page.includes(label), `图例缺少 ${label}`);
   }
-  assert.ok(page.includes('backgroundColor(Palette.layer(this.sport))'));
-  assert.ok(page.includes('backgroundColor(Palette.INK_SECONDARY)'));
+  assert.ok(page.includes('backgroundColor(this.tokens().layer(this.sport))'));
+  assert.ok(page.includes('backgroundColor(this.tokens().textSecondary)'));
   assert.ok(page.includes('backgroundColor(Palette.PENDING)'));
   assert.ok(page.includes('.position({ x: 16, y: 64 })'));
 });

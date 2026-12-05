@@ -274,6 +274,27 @@
 | CL-GEO-01~05 | 几何 | 距离、面积、点在环内、bbox、简化 | 是（client-logic/geometry） |
 | CL-COORD-01~02 | 坐标 | 仅境内偏移；往返误差 <5 m | 是 |
 | CL-THEME-01~05 | 视觉 | 颜色/层色/间距/地图样式/深色模式 | 是（client-logic/theme） |
+| CL-THEME-06 | 2.1 三主题 token | 系统/玻璃/黏土的 light/dark token 完整；材质与 ID 正确 | 是（client-logic/theme） |
+| CL-THEME-07 | 2.1 默认与材质 | 默认液态玻璃；三主题 canvas/圆角/材质可区分 | 是（client-logic/theme） |
+| CL-THEME-08 | 2.1 深色层色 | 深色层色统一深墨字；玻璃厚度 token 为 #AARRGGBB | 是（client-logic/theme） |
+| CL-THEME-09 | 2.1 动效性格 | 系统 < 玻璃 < 黏土的时长/过冲倍率 | 是（client-logic/theme） |
+| CL-THEME-10 | 2.1 未知主题 | 回退液态玻璃，不崩溃 | 是（client-logic/theme） |
+
+## 13.1 2.1 主题与手感
+
+| ID | 场景 / 操作 | 预期 | 自动化 |
+| --- | --- | --- | --- |
+| EXP-UI-01 | 外观设置 | 三主题、透明度、动效、标签数量、恢复默认齐全 | 是（contract/two-one） |
+| EXP-UI-02 | 12 项手感 | 12 个组件存在并接入真实宿主 | 是（contract/two-one） |
+| EXP-UI-03 | 主题迁移 | Index 持久化 appearance.* 与 map.labelLimit；默认玻璃 | 是（contract/two-one） |
+| EXP-UI-04 | 地图工具 | 汉堡、图例/变化/对手/标签、升级提示 | 是（contract/two-one） |
+| EXP-UI-05 | 质感校准台 | 12 项、内部入口、可重放 | 是（contract/two-one） |
+| EXP-UI-06 | 结算手感 | 勾选、数字、粒子、减少动效 | 是（contract/two-one） |
+| EXP-UI-07 | 骨架/卡组/抽屉 | 记录骨架、悬赏卡组、45/88 抽屉 | 是（contract/two-one） |
+| EXP-UI-08 | 玻璃纪律 | 厚度 token、C 档/降低透明度降级 | 是（contract/two-one） |
+| EXP-UI-09 | 性能档位 | performanceClass 自动识别，C 档实体表面 | 是（contract/two-one） |
+| EXP-UI-10 | P1 页面主题 | 14 个 P1 页面不再直接引用 paper/ink/sheet 资源色 | 是（contract/two-one） |
+| EXP-UI-11 | 深色走查 | 校准台可切换日夜，驱动 app.dark | 是（contract/two-one） |
 
 ## 14. 源码契约与无障碍
 
@@ -282,7 +303,7 @@
 | EXP-PRIV-01 | 权限声明 | 五项权限齐全；定位理由文案存在；后台定位声明 | 是（contract/source） |
 | EXP-PRIV-02 | 隐私说明 | 五条正文与 UX 5.12 逐字一致 | 是 |
 | EXP-A11Y-01 | 图标按钮旁白 | 通知/定位/开始/继续/收起/回到位置/关闭/放弃 | 是 |
-| EXP-A11Y-02 | 点击目标 | 不小于 40×40；主按钮 48 高 24 圆角 | 是 |
+| EXP-A11Y-02 | 点击目标 | 不小于 44×44；主按钮 52 高 26 圆角 | 是 |
 | EXP-A11Y-03 | 大字号 | 信息板可增高；摘要卡不写死高度 | 是 |
 | EXP-NAV-01 | 页面注册 | 所有 Nav 目标都注册且文件存在 | 是 |
 | EXP-NAV-02 | 全屏页面 | 运动中/结算压栈，底部只有三 Tab | 是 |
@@ -292,6 +313,8 @@
 | MAN-11 | 大字号/横屏 | 不裁切、不重排导航 | 人工 |
 | MAN-12 | 对比度 | 正文 ≥7:1；层色按钮白字 ≥4.5:1；步行黄用墨色字 | 人工 |
 | MAN-15 | 无障碍朗读 | 旁白顺序合理，图标按钮可读 | 人工 |
+| MAN-22 | 12 项手感真机走查 | 三主题 × 明暗逐项通过；减少动效有替代 | 人工 |
+| MAN-23 | 主题切换与降级 | 切换无白闪、保留滚动/弹层；低端机磨砂降级不换主题 | 人工 |
 
 ## 15. 真机自动化冒烟
 
@@ -309,7 +332,8 @@
 列入 [RELEASE-CHECKLIST.md](./RELEASE-CHECKLIST.md)，每次发布前在真机确认：
 
 MAN-01、MAN-02、MAN-03、MAN-04、MAN-05、MAN-06、MAN-07、MAN-08、MAN-09、MAN-10、
-MAN-11、MAN-12、MAN-13、MAN-14、MAN-15、MAN-16、MAN-17、MAN-18、MAN-19、MAN-20、MAN-21。
+MAN-11、MAN-12、MAN-13、MAN-14、MAN-15、MAN-16、MAN-17、MAN-18、MAN-19、MAN-20、MAN-21、
+MAN-22、MAN-23。
 
 ## 17. 明确不在自动化范围
 

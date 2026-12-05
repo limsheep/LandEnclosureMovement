@@ -12,7 +12,7 @@ import { assertTypeScriptRuntime, importCommon } from '../lib/client-logic.mjs';
 import { RESOURCES_DIR } from '../lib/paths.mjs';
 
 assertTypeScriptRuntime();
-const { Palette, Space, FontSize, Metrics, MapStyle } = await importCommon('Theme');
+const { Palette, Space, FontSize, Metrics, MapStyle, ThemeLibrary, ThemeTokens, Themes } = await importCommon('Theme');
 const { Sport } = await importCommon('Types');
 
 function readColors(file) {
@@ -56,11 +56,11 @@ test('CL-THEME-03 间距与控件尺寸符合 UX 3.3', () => {
     [FontSize.HERO, FontSize.TITLE, FontSize.BODY, FontSize.AUX, FontSize.LABEL],
     [32, 20, 16, 13, 12]
   );
-  assert.equal(Metrics.PRIMARY_BUTTON_HEIGHT, 48);
-  assert.equal(Metrics.PRIMARY_BUTTON_RADIUS, 24);
+  assert.equal(Metrics.PRIMARY_BUTTON_HEIGHT, 52);
+  assert.equal(Metrics.PRIMARY_BUTTON_RADIUS, 26);
   assert.equal(Metrics.START_BUTTON, 64);
-  assert.equal(Metrics.TOUCH_MIN, 40);
-  assert.equal(Metrics.SHEET_RADIUS, 20);
+  assert.equal(Metrics.TOUCH_MIN, 44);
+  assert.equal(Metrics.SHEET_RADIUS, 28);
   assert.equal(Metrics.INFO_PANEL_HEIGHT, 196);
 });
 
@@ -90,4 +90,63 @@ test('CL-THEME-05 深色模式资源：背景更深、文字反色、层色不�
     assert.ok(dark[key], `深色模式缺少 ${key}`);
     assert.ok(light[key], `浅色模式缺少 ${key}`);
   }
+});
+
+test('CL-THEME-06 三主题 token 完整：ID/材质/表面/文字/层色', () => {
+  for (const id of [Themes.SYSTEM, Themes.GLASS, Themes.CLAY]) {
+    const light = ThemeLibrary.get(id, false);
+    const dark = ThemeLibrary.get(id, true);
+    assert.equal(light.id, id);
+    assert.equal(dark.id, id);
+    assert.equal(light.dark, false);
+    assert.equal(dark.dark, true);
+    for (const token of [
+      light.canvas, light.surface, light.text, light.textSecondary,
+      light.line, light.accent, light.run, light.ride, light.walk,
+      light.glassThin, light.glassRegular, light.glassThick
+    ]) {
+      assert.ok(token.length > 0, `${id} 缺少 token`);
+    }
+  }
+});
+
+test('CL-THEME-07 液态玻璃是默认主题，且三主题材质不同', () => {
+  assert.equal(ThemeLibrary.get(Themes.GLASS, false).material, 'glass');
+  assert.equal(ThemeLibrary.get(Themes.SYSTEM, false).material, 'system');
+  assert.equal(ThemeLibrary.get(Themes.CLAY, false).material, 'clay');
+  const glass = ThemeLibrary.get(Themes.GLASS, false);
+  const clay = ThemeLibrary.get(Themes.CLAY, false);
+  assert.notEqual(glass.canvas, clay.canvas);
+  assert.notEqual(glass.cardRadius, clay.cardRadius);
+  assert.equal(glass.isGlass(), true);
+  assert.equal(clay.isClay(), true);
+});
+
+test('CL-THEME-08 深色层色与层上文字：深色统一深墨字', () => {
+  for (const id of [Themes.SYSTEM, Themes.GLASS, Themes.CLAY]) {
+    const dark = ThemeLibrary.get(id, true);
+    assert.equal(dark.onRun, dark.onWalk);
+    assert.ok(dark.text.length > 0);
+    assert.notEqual(dark.canvas, dark.text);
+  }
+  const glass = ThemeLibrary.get(Themes.GLASS, true);
+  assert.equal(glass.onRun, '#0B1210');
+  assert.equal(glass.glassThin.length, 9);
+});
+
+test('CL-THEME-09 主题动效性格：系统克制、玻璃标准、黏土更软', () => {
+  const system = ThemeLibrary.get(Themes.SYSTEM, false);
+  const glass = ThemeLibrary.get(Themes.GLASS, false);
+  const clay = ThemeLibrary.get(Themes.CLAY, false);
+  assert.ok(system.motionScale < glass.motionScale);
+  assert.ok(clay.motionScale > glass.motionScale);
+  assert.ok(system.overshoot < glass.overshoot);
+  assert.ok(clay.overshoot > glass.overshoot);
+});
+
+test('CL-THEME-10 未知主题回退到液态玻璃', () => {
+  const fallback = ThemeLibrary.get('unknown-theme', false);
+  assert.equal(fallback.id, Themes.GLASS);
+  assert.equal(fallback.name, '液态玻璃');
+  assert.ok(fallback instanceof ThemeTokens);
 });
