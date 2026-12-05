@@ -68,11 +68,13 @@ export async function mirrorSnapshot(db) {
         continue;
       }
       await client.query(
-        `INSERT INTO users (id, nickname, short_code, avatar_url, created_at)
-         VALUES ($1,$2,$3,$4,$5)
+        `INSERT INTO users (id, nickname, short_code, avatar_url, open_id, created_at)
+         VALUES ($1,$2,$3,$4,$5,$6)
          ON CONFLICT (id) DO UPDATE SET nickname = EXCLUDED.nickname,
-           short_code = EXCLUDED.short_code, avatar_url = EXCLUDED.avatar_url`,
-        [user.id, user.nickname, user.shortCode, user.avatarUrl ?? null, user.createdAt]
+           short_code = EXCLUDED.short_code, avatar_url = EXCLUDED.avatar_url,
+           open_id = EXCLUDED.open_id`,
+        [user.id, user.nickname, user.shortCode, user.avatarUrl ?? null,
+          user.openId ?? null, user.createdAt]
       );
     }
     for (const [token, meta] of Object.entries(db.tokens ?? {})) {
@@ -111,8 +113,9 @@ export async function mirrorSnapshot(db) {
       await client.query(
         `INSERT INTO sessions (id, user_id, sport, status, started_at, ended_at, distance_m,
           duration_s, moving_duration_s, result, net_gain_m2, gained_from_others_m2,
-          granted_area_m2, reason, points, finish, paused_at, pauses)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+          granted_area_m2, reason, points, finish, paused_at, pauses,
+          created_at, paused_total_ms)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
          ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, ended_at = EXCLUDED.ended_at,
            distance_m = EXCLUDED.distance_m, duration_s = EXCLUDED.duration_s,
            moving_duration_s = EXCLUDED.moving_duration_s, result = EXCLUDED.result,
@@ -120,13 +123,16 @@ export async function mirrorSnapshot(db) {
            gained_from_others_m2 = EXCLUDED.gained_from_others_m2,
            granted_area_m2 = EXCLUDED.granted_area_m2, reason = EXCLUDED.reason,
            points = EXCLUDED.points, finish = EXCLUDED.finish,
-           paused_at = EXCLUDED.paused_at, pauses = EXCLUDED.pauses`,
+           paused_at = EXCLUDED.paused_at, pauses = EXCLUDED.pauses,
+           created_at = EXCLUDED.created_at,
+           paused_total_ms = EXCLUDED.paused_total_ms`,
         [session.id, session.userId, session.sport, session.status, session.startedAt,
           session.endedAt ?? null, session.distanceM ?? 0, session.durationS ?? 0,
           session.movingDurationS ?? 0, session.result ?? null, session.netGainM2 ?? 0,
           session.gainedFromOthersM2 ?? 0, session.grantedAreaM2 ?? 0, session.reason ?? null,
           JSON.stringify(session.points ?? []), JSON.stringify(session.finish ?? null),
-          session.pausedAt ?? null, JSON.stringify(session.pauses ?? [])]
+          session.pausedAt ?? null, JSON.stringify(session.pauses ?? []),
+          session.createdAt ?? null, session.pausedTotalMs ?? 0]
       );
     }
     for (const item of db.ledger ?? []) {
@@ -134,10 +140,12 @@ export async function mirrorSnapshot(db) {
         continue;
       }
       await client.query(
-        `INSERT INTO ledger (id, user_id, sport, event, area_m2, counter_party_user_id, session_id, occurred_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (id) DO NOTHING`,
+        `INSERT INTO ledger (id, user_id, sport, event, area_m2, counter_party_user_id,
+           counter_party_nickname, session_id, occurred_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (id) DO NOTHING`,
         [item.id, item.userId, item.sport, item.event, item.areaM2 ?? 0,
-          item.counterPartyUserId ?? null, item.sessionId ?? null, item.occurredAt]
+          item.counterPartyUserId ?? null, item.counterPartyNickname ?? null,
+          item.sessionId ?? null, item.occurredAt]
       );
     }
     for (const item of db.notifications ?? []) {
@@ -162,17 +170,18 @@ export async function mirrorSnapshot(db) {
       }
       await client.query(
         `INSERT INTO feedback (id, user_id, nickname_snapshot, type, category, content, contact,
-          app_version, version_code, platform, device_model, os_version, log_text, status,
-          reply, admin_note, history, created_at, updated_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
+           app_version, version_code, platform, device_model, os_version, log_text, status,
+           reply, admin_note, history, images, created_at, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)
          ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, reply = EXCLUDED.reply,
            admin_note = EXCLUDED.admin_note, history = EXCLUDED.history,
-           updated_at = EXCLUDED.updated_at`,
+           images = EXCLUDED.images, updated_at = EXCLUDED.updated_at`,
         [item.id, item.userId, item.nicknameSnapshot, item.type, item.category, item.content,
           item.contact ?? null, item.appVersion ?? null, item.versionCode ?? 0,
           item.platform ?? null, item.deviceModel ?? null, item.osVersion ?? null,
           item.logText ?? null, item.status, item.reply ?? '', item.adminNote ?? '',
-          JSON.stringify(item.history ?? []), item.createdAt, item.updatedAt]
+          JSON.stringify(item.history ?? []), JSON.stringify(item.images ?? []),
+          item.createdAt, item.updatedAt]
       );
     }
     for (const item of db.seasonScores ?? []) {
@@ -223,6 +232,12 @@ export async function mirrorSnapshot(db) {
           JSON.stringify(item.bbox ?? null), item.at]
       );
     }
+    // 用户与反馈也要按快照收敛：早期镜像只删领地/会话/账本/通知/token，
+    // 删掉的账号和反馈会留在 PG 里，切主写回读时会被“复活”。
+    await client.query('DELETE FROM feedback WHERE NOT (id = ANY($1::text[]))',
+      [(db.feedback ?? []).map((item) => item.id)]);
+    await client.query('DELETE FROM users WHERE NOT (id = ANY($1::text[]))',
+      [valuesOf(db.users).map((item) => item.id)]);
     await client.query('DELETE FROM territories WHERE NOT (id = ANY($1::text[]))',
       [valuesOf(db.territories).map((item) => item.id)]);
     await client.query('DELETE FROM sessions WHERE NOT (id = ANY($1::text[]))',

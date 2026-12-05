@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
   nickname text NOT NULL,
   short_code text NOT NULL UNIQUE,
   avatar_url text,
+  open_id text,
   created_at timestamptz NOT NULL
 );
 
@@ -61,7 +62,9 @@ CREATE TABLE IF NOT EXISTS sessions (
   points jsonb NOT NULL DEFAULT '[]'::jsonb,
   finish jsonb,
   paused_at timestamptz,
-  pauses jsonb NOT NULL DEFAULT '[]'::jsonb
+  pauses jsonb NOT NULL DEFAULT '[]'::jsonb,
+  created_at timestamptz,
+  paused_total_ms double precision NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS sessions_user_started_idx ON sessions (user_id, started_at DESC);
 
@@ -72,6 +75,7 @@ CREATE TABLE IF NOT EXISTS ledger (
   event text NOT NULL,
   area_m2 double precision NOT NULL DEFAULT 0,
   counter_party_user_id text,
+  counter_party_nickname text,
   session_id text,
   occurred_at timestamptz NOT NULL
 );
@@ -110,6 +114,7 @@ CREATE TABLE IF NOT EXISTS feedback (
   reply text NOT NULL DEFAULT '',
   admin_note text NOT NULL DEFAULT '',
   history jsonb NOT NULL DEFAULT '[]'::jsonb,
+  images jsonb NOT NULL DEFAULT '[]'::jsonb,
   created_at timestamptz NOT NULL,
   updated_at timestamptz NOT NULL
 );

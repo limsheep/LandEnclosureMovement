@@ -56,6 +56,7 @@ export function buildSnapshotFromRows(rows) {
       nickname: row.nickname,
       shortCode: row.short_code,
       avatarUrl: row.avatar_url === undefined ? null : row.avatar_url,
+      openId: row.open_id === undefined ? null : row.open_id,
       createdAt: iso(row.created_at)
     };
   }
@@ -100,7 +101,9 @@ export function buildSnapshotFromRows(rows) {
       points: jsonValue(row.points, []),
       finish: jsonValue(row.finish, null),
       pausedAt: iso(row.paused_at),
-      pauses: jsonValue(row.pauses, [])
+      pauses: jsonValue(row.pauses, []),
+      createdAt: iso(row.created_at),
+      pausedTotalMs: row.paused_total_ms ?? 0
     };
   }
   const ledger = (rows.ledger ?? []).map((row) => ({
@@ -110,6 +113,7 @@ export function buildSnapshotFromRows(rows) {
     event: row.event,
     areaM2: row.area_m2 ?? 0,
     counterPartyUserId: row.counter_party_user_id ?? null,
+    counterPartyNickname: row.counter_party_nickname ?? null,
     sessionId: row.session_id ?? null,
     occurredAt: iso(row.occurred_at)
   }));
@@ -144,6 +148,7 @@ export function buildSnapshotFromRows(rows) {
     reply: row.reply ?? '',
     adminNote: row.admin_note ?? '',
     history: jsonValue(row.history, []),
+    images: jsonValue(row.images, []),
     createdAt: iso(row.created_at),
     updatedAt: iso(row.updated_at)
   }));
@@ -205,7 +210,7 @@ export async function readPgSnapshot() {
   const client = await clientPool.connect();
   try {
     const users = await client.query(
-      'SELECT id, nickname, short_code, avatar_url, created_at FROM users');
+      'SELECT id, nickname, short_code, avatar_url, open_id, created_at FROM users');
     if (users.rowCount === 0) {
       return null;
     }
@@ -218,10 +223,11 @@ export async function readPgSnapshot() {
     const sessions = await client.query(
       `SELECT id, user_id, sport, status, started_at, ended_at, distance_m, duration_s,
               moving_duration_s, result, net_gain_m2, gained_from_others_m2, granted_area_m2,
-              reason, points, finish, paused_at, pauses
+              reason, points, finish, paused_at, pauses, created_at, paused_total_ms
          FROM sessions`);
     const ledger = await client.query(
-      `SELECT id, user_id, sport, event, area_m2, counter_party_user_id, session_id, occurred_at
+      `SELECT id, user_id, sport, event, area_m2, counter_party_user_id,
+              counter_party_nickname, session_id, occurred_at
          FROM ledger`);
     const notifications = await client.query(
       `SELECT id, user_id, sport, event, area_m2, counter_party_user_id, territory_id, bbox,
@@ -230,7 +236,7 @@ export async function readPgSnapshot() {
     const feedback = await client.query(
       `SELECT id, user_id, nickname_snapshot, type, category, content, contact, app_version,
               version_code, platform, device_model, os_version, log_text, status, reply,
-              admin_note, history, created_at, updated_at
+              admin_note, history, images, created_at, updated_at
          FROM feedback`);
     const seasonScores = await client.query(
       'SELECT user_id, sport, week_id, points, daily_points, day_key, updated_at FROM season_scores');
