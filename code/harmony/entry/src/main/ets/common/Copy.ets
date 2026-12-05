@@ -238,4 +238,54 @@ export class Copy {
   static territoryGone(): string {
     return '这块领地后来又变化了';
   }
+
+  /**
+   * 记录列表把「没走成圈」的短记录收起来（2.2.1 体验修正）。
+   * 之前 0 m / 6 秒的记录按时间平铺，真实记录被挤到第二屏。
+   */
+  static hiddenRecords(count: number): string {
+    return '另有 ' + count + ' 条没走成圈';
+  }
+
+  static hiddenRecordsHint(): string {
+    return '距离太短或没绕回起点';
+  }
+
+  static hiddenRecordsExpand(): string {
+    return '展开';
+  }
+
+  static hiddenRecordsCollapse(): string {
+    return '收起';
+  }
+
+  /** 城市战绩里「有运动次数但没拿到面积」的情况，比 0 m² 更好懂。 */
+  static cityNoLoop(): string {
+    return '未成圈';
+  }
+
+  static hintGotIt(): string {
+    return '知道了';
+  }
+
+  static startSport(): string {
+    return '开始';
+  }
+
+  /** 记录详情里未闭合的解释，避免只给一个结论词。 */
+  static unclosedExplain(): string {
+    return '没绕回起点附近，这一趟不算领地。下次沿原路走回起点再结束。';
+  }
+
+  static emptyLeaderboardHint(): string {
+    return '同一个城市里先圈到地的人会排在前面。';
+  }
+
+  static emptyLostHint(): string {
+    return '被圈走的地会记在这里，方便你找回来。';
+  }
+
+  static emptyNotificationsHint(): string {
+    return '有人圈走你的地、领地结算，都会在这里留一条。';
+  }
 }

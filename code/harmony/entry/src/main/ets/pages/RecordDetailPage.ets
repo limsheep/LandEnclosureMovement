@@ -271,6 +271,28 @@ export struct RecordDetailPage {
           .fontColor(ThemeService.tokens().layer(session.sport))
       }
 
+      if (!session.pendingSync && session.result === TerritoryResult.Open) {
+        Text(Copy.unclosedExplain())
+          .fontSize(13)
+          .fontColor(ThemeService.tokens().textSecondary)
+          .width('100%')
+        Text('去地图再跑一圈')
+          .fontSize(13)
+          .fontColor(ThemeService.tokens().text)
+          .constraintSize({ minHeight: 36 })
+          .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+          .borderRadius(18)
+          .borderWidth(1)
+          .borderColor(ThemeService.tokens().line)
+          .margin({ top: Space.S })
+          .onClick(() => {
+            AppStorage.setOrCreate<number>('homeTabIndex', 0);
+            if (Nav.canGoBack()) {
+              Nav.clearToRoot();
+            }
+          })
+      }
+
       if (session.pendingSync) {
         Column() {
           PrimaryButton({

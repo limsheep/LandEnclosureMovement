@@ -1,6 +1,7 @@
 import { ThemeTokens } from '../common/Theme';
 import { PassportResponse, StampItem } from '../services/ApiModels';
 import { CityStamp, CityWeeklyResponse, CityWeeklyRow } from '../common/Types';
+import { Copy } from '../common/Copy';
 import { Format } from '../common/Format';
 import { ApiClient } from '../services/ApiClient';
 import { Nav } from '../services/Nav';
@@ -209,8 +210,12 @@ export struct PassportPage {
                 Row() {
                   AppText({ text: row.city, role: 'bodySmall', color: this.tokens().text })
                   Blank()
-                  AppText({ text: Format.signedArea(row.netM2), role: 'bodySmall',
-                    color: row.netM2 >= 0 ? ThemeService.tokens().text : ThemeService.tokens().run })
+                  if (row.netM2 === 0 && row.sessionCount > 0) {
+                    AppText({ text: Copy.cityNoLoop(), role: 'bodySmall', color: this.tokens().textSecondary })
+                  } else {
+                    AppText({ text: Format.signedArea(row.netM2), role: 'bodySmall',
+                      color: row.netM2 >= 0 ? ThemeService.tokens().text : ThemeService.tokens().run })
+                  }
                   AppText({ text: ' · ' + row.sessionCount.toString() + ' 次', role: 'micro',
                     color: this.tokens().textSecondary })
                 }
@@ -239,9 +244,9 @@ export struct PassportPage {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor(this.tokens().surface)
+      .backgroundColor(this.tokens().canvas)
     }
     .hideTitleBar(true)
-    .backgroundColor(this.tokens().surface)
+    .backgroundColor(this.tokens().canvas)
   }
 }

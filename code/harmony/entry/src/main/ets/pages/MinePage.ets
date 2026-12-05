@@ -410,15 +410,17 @@ export struct MinePage {
         .backgroundColor('#66000000')
       } else {
         Text('＋')
-          .fontSize(13)
+          .fontSize(12)
           .fontWeight(FontWeight.Bold)
           .fontColor(Color.White)
-          .width(18)
-          .height(18)
+          .width(20)
+          .height(20)
           .textAlign(TextAlign.Center)
-          .borderRadius(9)
+          .borderRadius(10)
           .backgroundColor(this.tokens().run)
-          .position({ x: 38, y: 38 })
+          .borderWidth(2)
+          .borderColor(this.tokens().canvas)
+          .position({ x: 36, y: 36 })
       }
     }
     .width(56)
@@ -488,8 +490,9 @@ export struct MinePage {
         .fontSize(11)
         .fontColor(this.tokens().textSecondary)
         .width('100%')
-      Text('得 ' + Format.area(layerOf(this.layers, sport).gainedTotalM2) +
-        ' · 失 ' + Format.area(layerOf(this.layers, sport).lostTotalM2))
+      Text('累计得 ' + Format.area(layerOf(this.layers, sport).gainedTotalM2) +
+        ' · 累计失 ' + Format.area(layerOf(this.layers, sport).lostTotalM2) +
+        ' · 当前 ' + Format.area(layerOf(this.layers, sport).areaM2))
         .fontSize(11)
         .fontColor(this.tokens().text)
         .width('100%')
@@ -586,6 +589,15 @@ export struct MinePage {
   }
 
   @Builder
+  sectionLabel(text: string) {
+    Text(text)
+      .fontSize(12)
+      .fontColor(this.tokens().textSecondary)
+      .width('100%')
+      .margin({ top: 4 })
+  }
+
+  @Builder
   entryRow(key: string, label: string, danger: boolean, showBadge: boolean) {
     Row() {
       AppText({ text: label, role: 'body', color: danger ? this.tokens().danger : this.tokens().text })
@@ -605,8 +617,8 @@ export struct MinePage {
       AppIcon({ name: 'chevronRight', iconSize: 18, color: ThemeService.tokens().textSecondary })
     }
     .width('100%')
-    .constraintSize({ minHeight: Layout22.ROW_HEIGHT })
-    .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+    .constraintSize({ minHeight: 56 })
+    .padding({ left: 16, right: 16, top: 6, bottom: 6 })
     .onClick(() => {
       this.onEntryTap(key);
     })
@@ -693,12 +705,9 @@ export struct MinePage {
             }
             .width('100%')
 
+            this.sectionLabel('我的记录')
             Column() {
               this.entryRow('leaderboard', '排行榜', false, false)
-              Divider()
-                .color(this.tokens().line)
-                .strokeWidth(1)
-              this.entryRow('lost', '失地', false, false)
               Divider()
                 .color(this.tokens().line)
                 .strokeWidth(1)
@@ -710,6 +719,15 @@ export struct MinePage {
               Divider()
                 .color(this.tokens().line)
                 .strokeWidth(1)
+              this.entryRow('lost', '失地', false, false)
+            }
+            .width('100%')
+            .borderRadius(12)
+            .backgroundColor(this.tokens().overlay)
+            .clip(true)
+
+            this.sectionLabel('消息与设置')
+            Column() {
               this.entryRow('notifications', '通知', false, true)
               Divider()
                 .color(this.tokens().line)
@@ -720,10 +738,17 @@ export struct MinePage {
                 .strokeWidth(1)
               this.entryRow('feedback', '问题与建议', false, false)
               Divider()
-              this.entryRow('privacy', '隐私说明', false, false)
-              Divider()
                 .color(this.tokens().line)
                 .strokeWidth(1)
+              this.entryRow('privacy', '隐私说明', false, false)
+            }
+            .width('100%')
+            .borderRadius(12)
+            .backgroundColor(this.tokens().overlay)
+            .clip(true)
+
+            this.sectionLabel('账号')
+            Column() {
               this.entryRow('logout', '退出登录', false, false)
               Divider()
                 .color(this.tokens().line)
@@ -766,6 +791,6 @@ export struct MinePage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(this.tokens().surface)
+    .backgroundColor(this.tokens().canvas)
   }
 }

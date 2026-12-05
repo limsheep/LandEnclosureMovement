@@ -117,7 +117,7 @@ export struct LeaderboardPage {
     Text(label)
       .fontSize(13)
       .fontWeight(this.scope === value ? FontWeight.Medium : FontWeight.Regular)
-      .fontColor(this.scope === value ? ThemeService.tokens().onLayer(this.sport) : ThemeService.tokens().textSecondary)
+      .fontColor(this.scope === value ? ThemeService.tokens().text : ThemeService.tokens().textSecondary)
       .textAlign(TextAlign.Center)
       .maxLines(1)
       .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -125,7 +125,7 @@ export struct LeaderboardPage {
       .padding({ top: 4, bottom: 4 })
       .layoutWeight(1)
       .borderRadius(16)
-      .backgroundColor(this.scope === value ? ThemeService.tokens().layer(this.sport) : Color.Transparent)
+      .backgroundColor(this.scope === value ? ThemeService.tokens().surfaceRaised : Color.Transparent)
       .onClick(() => {
         if (this.scope === value) {
           return;
@@ -234,6 +234,14 @@ export struct LeaderboardPage {
           .padding(2)
           .borderRadius(18)
           .backgroundColor(ThemeService.tokens().line)
+
+          Text(this.scope === SCOPE_CITY ?
+            '按当前持有的' + Format.sportName(this.sport) + '领地面积排序' :
+            '全国范围内按当前持有的' + Format.sportName(this.sport) + '领地面积排序')
+            .fontSize(11)
+            .fontColor(ThemeService.tokens().textSecondary)
+            .width('100%')
+            .margin({ top: -4 })
         }
         .width('100%')
         .padding({ left: 16, right: 16, top: 4, bottom: 8 })
@@ -257,7 +265,8 @@ export struct LeaderboardPage {
         } else if (this.loaded && !this.failed) {
           Column() {
             EmptyState({
-              message: Copy.emptyLeaderboard(this.sport)
+              message: Copy.emptyLeaderboard(this.sport),
+              hint: Copy.emptyLeaderboardHint()
             })
           }
           .width('100%')

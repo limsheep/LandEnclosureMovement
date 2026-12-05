@@ -1210,15 +1210,30 @@ export struct MapPage {
         this.openLeaderboard();
       })
       if (this.layer.territoryCount === 0 && !this.hintClosed) {
-        Text(Copy.emptyMap())
-          .fontSize(13)
-          .fontColor(this.tokens().textSecondary)
+        Column({ space: 6 }) {
+          Text(Copy.emptyMap())
+            .fontSize(13)
+            .fontColor(this.tokens().textSecondary)
+            .width('100%')
+          Row() {
+            Blank()
+            Text(Copy.hintGotIt())
+              .fontSize(13)
+              .fontColor(this.tokens().text)
+              .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+              .borderRadius(14)
+              .borderWidth(1)
+              .borderColor(this.tokens().line)
+              .onClick(() => {
+                this.closeHint();
+              })
+          }
           .width('100%')
           .constraintSize({ minHeight: Metric.TOUCH_MIN })
-          .margin({ top: Space.XS })
-          .onClick(() => {
-            this.closeHint();
-          })
+          .alignItems(VerticalAlign.Center)
+        }
+        .width('100%')
+        .margin({ top: Space.XS })
       }
     }
     .layoutWeight(1)
@@ -1239,11 +1254,10 @@ export struct MapPage {
           .fontWeight(FontWeight.Medium)
           .fontColor(this.tokens().onLayer(this.activeSport))
       } else {
-        Image($r('app.media.ic_start_go'))
-          .width(40)
-          .height(40)
-          .objectFit(ImageFit.Contain)
-          .draggable(false)
+        Text(Copy.startSport())
+          .fontSize(15)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(this.tokens().onLayer(this.sport))
       }
     }
     .type(ButtonType.Circle)

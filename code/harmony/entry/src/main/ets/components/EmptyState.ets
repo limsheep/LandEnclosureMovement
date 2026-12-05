@@ -4,6 +4,8 @@ import { ThemeService } from '../services/ThemeService';
 @Component
 export struct EmptyState {
   @Prop message: string = '';
+  /** 第二行说明：告诉用户「这里会有什么」，不是重复主文案。 */
+  @Prop hint: string = '';
   @Prop actionLabel: string = '';
   onAction: () => void = () => {
   };
@@ -15,6 +17,13 @@ export struct EmptyState {
         .fontColor(ThemeService.tokens().textSecondary)
         .textAlign(TextAlign.Center)
         .padding({ left: 32, right: 32 })
+      if (this.hint.length > 0) {
+        Text(this.hint)
+          .fontSize(13)
+          .fontColor(ThemeService.tokens().textTertiary)
+          .textAlign(TextAlign.Center)
+          .padding({ left: 32, right: 32 })
+      }
       if (this.actionLabel.length > 0) {
         Text(this.actionLabel)
           .fontSize(15)

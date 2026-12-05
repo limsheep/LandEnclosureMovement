@@ -218,7 +218,7 @@ export struct SeasonPage {
             this.claimReward(threshold);
           })
       } else {
-        Text('未解锁')
+        Text('还差 ' + (threshold - this.summary.points).toString() + ' 分')
           .fontSize(12)
           .fontColor(this.tokens().textSecondary)
       }
@@ -585,9 +585,9 @@ export struct SeasonPage {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor(this.tokens().surface)
+      .backgroundColor(this.tokens().canvas)
     }
     .hideTitleBar(true)
-    .backgroundColor(this.tokens().surface)
+    .backgroundColor(this.tokens().canvas)
   }
 }

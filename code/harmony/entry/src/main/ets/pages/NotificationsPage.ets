@@ -354,7 +354,8 @@ export struct NotificationsPage {
         } else if (this.loaded && !this.failed) {
           Column() {
             EmptyState({
-              message: Copy.emptyNotifications()
+              message: Copy.emptyNotifications(),
+              hint: Copy.emptyNotificationsHint()
             })
           }
           .width('100%')

@@ -23,6 +23,8 @@ class RecordGroup {
   distanceM: number = 0;
   netGainM2: number = 0;
   items: LocalSession[] = [];
+  /** 没走成圈的短记录，默认收起，避免真实记录被挤到第二屏。 */
+  hidden: LocalSession[] = [];
 }
 
 /**
@@ -40,6 +42,8 @@ export struct RecordsPage {
   @State loaded: boolean = false;
   @State loadFailed: boolean = false;
   @State visibleCount: number = PAGE_SIZE;
+  /** 已经被展开的「没走成圈」分组（按月标签）。 */
+  @State expandedGroups: string[] = [];
   @State refreshing: boolean = false;
   @StorageLink('appearance.theme') themeId: string = 'liquid_glass';
   @StorageLink('app.dark') dark: boolean = false;
@@ -154,12 +158,50 @@ export struct RecordsPage {
         group.label = label;
         groups.push(group);
       }
-      group.items.push(item);
+      if (this.isFiller(item)) {
+        group.hidden.push(item);
+      } else {
+        group.items.push(item);
+      }
       group.count += 1;
       group.distanceM += item.distanceM;
       group.netGainM2 += item.netGainM2;
     }
     this.groups = groups;
+  }
+
+  /**
+   * 「没走成圈」：距离太短或几乎没动，又没拿到领地。
+   *
+   * 之前这类记录和真实记录平铺混排，一次试跑就能刷出一屏 0 m 记录，
+   * 真正的圈子被挤到下面。这里只在“全部/未发放”视图里折叠，
+   * 用户主动点「已圈地」「待确认」时不受影响。
+   */
+  private isFiller(item: LocalSession): boolean {
+    if (item.result === TerritoryResult.Granted) {
+      return false;
+    }
+    return item.distanceM < 100 || item.durationS < 30;
+  }
+
+  private isExpanded(label: string): boolean {
+    return this.expandedGroups.indexOf(label) >= 0;
+  }
+
+  private toggleGroup(label: string): void {
+    const next: string[] = [];
+    let found = false;
+    for (const key of this.expandedGroups) {
+      if (key === label) {
+        found = true;
+      } else {
+        next.push(key);
+      }
+    }
+    if (!found) {
+      next.push(label);
+    }
+    this.expandedGroups = next;
   }
 
   /**
@@ -176,9 +218,14 @@ export struct RecordsPage {
     for (const item of group.items) {
       items += item.id + ':' + item.result + ':' + (item.pendingSync ? 'p' : 'd') + ';';
     }
+    let hidden = '';
+    for (const item of group.hidden) {
+      hidden += item.id + ';';
+    }
     return this.filter + '|' + group.label + '|' + group.count.toString() +
       '|' + Math.round(group.distanceM).toString() +
-      '|' + Math.round(group.netGainM2).toString() + '|' + items;
+      '|' + Math.round(group.netGainM2).toString() + '|' + items +
+      '|h:' + hidden + '|e:' + (this.isExpanded(group.label) ? '1' : '0');
   }
 
   private selectFilter(key: string): void {
@@ -431,7 +478,9 @@ export struct RecordsPage {
         .fontWeight(FontWeight.Medium)
         .fontColor(this.tokens().text)
       Blank()
-      Text(group.count.toString() + ' 次 · ' + Format.distance(group.distanceM))
+      Text(this.filter === 'granted' ?
+        group.count.toString() + ' 块 · ' + Format.area(group.netGainM2) :
+        group.count.toString() + ' 次 · ' + Format.distance(group.distanceM))
         .fontSize(11)
         .fontColor(this.tokens().textSecondary)
         .margin({ left: Space.S })
@@ -440,6 +489,26 @@ export struct RecordsPage {
     .constraintSize({ minHeight: 38 })
     .padding({ left: 16, right: 16, top: 6, bottom: 6 })
     .backgroundColor(this.tokens().surface)
+  }
+
+  @Builder
+  hiddenToggle(group: RecordGroup) {
+    Row({ space: 8 }) {
+      AppText({ text: Copy.hiddenRecords(group.hidden.length), role: 'caption', color: this.tokens().textSecondary })
+      Blank()
+      AppText({
+        text: this.isExpanded(group.label) ? Copy.hiddenRecordsCollapse() : Copy.hiddenRecordsExpand(),
+        role: 'caption',
+        color: this.tokens().text
+      })
+    }
+    .width('100%')
+    .constraintSize({ minHeight: 44 })
+    .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+    .backgroundColor(this.tokens().surfaceSunken)
+    .onClick(() => {
+      this.toggleGroup(group.label);
+    })
   }
 
   build() {
@@ -474,6 +543,19 @@ export struct RecordsPage {
                   .strokeWidth(1)
                   .margin({ left: 84, right: 16 })
               }, (item: LocalSession) => item.id + ':' + item.result + ':' + (item.pendingSync ? 'p' : 'd'))
+
+              if (group.hidden.length > 0) {
+                this.hiddenToggle(group)
+                if (this.isExpanded(group.label)) {
+                  ForEach(group.hidden, (item: LocalSession) => {
+                    this.recordCell(item)
+                    Divider()
+                      .color(this.tokens().line)
+                      .strokeWidth(1)
+                      .margin({ left: 84, right: 16 })
+                  }, (item: LocalSession) => 'hid:' + item.id + ':' + item.result + ':' + (item.pendingSync ? 'p' : 'd'))
+                }
+              }
             }, (group: RecordGroup) => this.groupKey(group))
 
             if (this.visibleCount < this.filtered.length) {
@@ -526,6 +608,6 @@ export struct RecordsPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(this.tokens().surface)
+    .backgroundColor(this.tokens().canvas)
   }
 }

@@ -338,6 +338,25 @@
 | EXP-MAP-15 | 镜头时长 | 定位/框选 480ms，缩放 180ms，手势可打断 | 是（contract/two-two） |
 | EXP-MAP-16 | 标签避让 | 自己的标签优先；按投影矩形避让，越界不画 | 是（contract/two-two） |
 
+## 13.3 2.3 体验修正
+
+| ID | 场景 / 操作 | 预期 | 自动化 |
+| --- | --- | --- | --- |
+| EXP-REC-13 | 记录列表收起没走成圈的短记录 | 距离 < 100 m 或时长 < 30 s 且没拿到领地的记录按月折叠成一行「另有 N 条没走成圈」，点开才展开；拿到领地的记录永不折叠 | 是（contract/two-three） |
+| EXP-REC-14 | 记录详情解释未闭合 | 结果是未闭合时补一句原因与做法，不只给一个结论词 | 是（contract/two-three） |
+| EXP-MAP-17 | 地图新手提示可关 | 空地盘提示卡右侧有「知道了」，点后按运动类型记住，不再出现 | 是（contract/two-three） |
+| EXP-MAP-18 | 开始按钮中文 | 圆形开始按钮显示「开始」，有进行中记录时显示「继续」，不再用 GO 图标 | 是（contract/two-three） |
+| EXP-CITY-03 | 城市战绩未成圈 | 有运动次数但没有面积时显示「未成圈 · N 次」，不显示 0 m² | 是（contract/two-three） |
+| EXP-EMPTY-01 | 空态第二行说明 | EmptyState 支持 hint；榜单、通知、失地空态补一行「这里会有什么」 | 是（contract/two-three） |
+| EXP-MINE-08 | 我的页入口分组 | 三组标签「我的记录 / 消息与设置 / 账号」，入口行高 56，不再 72 一行 | 是（contract/two-three） |
+| EXP-MINE-09 | 三层仪表盘口径 | 得/失标注为累计，另给「当前」持有面积，三个数各有出处 | 是（contract/two-three） |
+| EXP-SEASON-03 | 赛季奖励差额 | 未达成的奖励显示「还差 N 分」，不用「未解锁」 | 是（contract/two-three） |
+| EXP-LEAD-03 | 榜单筛选层级 | 城市/全国是弱化的二级筛选（抬升面 + 墨色），并注明排序口径 | 是（contract/two-three） |
+| EXP-SET-02 | 外观卡演示 | 正面「看参数」、背面「回到预览」，不再有无法解释的空白胶囊 | 是（contract/two-three） |
+| EXP-REC-15 | 未闭合后的下一步 | 记录详情给「去地图再跑一圈」，一步回到地图页 | 是（contract/two-three） |
+| EXP-REC-16 | 已圈地筛选的规模 | 切到「已圈地」时组头显示「N 块 · 面积合计」，不再只给条数与距离 | 是（contract/two-three） |
+| EXP-THEME-04 | 页面底色 | 我的/记录/赛季/印章护照的页面根统一用 canvas，卡片在底色上抬起 | 是（contract/two-three） |
+
 ## 14. 源码契约与无障碍
 
 | ID | 场景 / 操作 | 预期 | 自动化 |

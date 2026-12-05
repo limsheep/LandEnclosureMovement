@@ -9,6 +9,7 @@ import { Logger } from '../utils/Logger';
 import { BackButton } from '../components/BackButton';
 import { AppIcon } from '../components/AppIcon';
 import { AppText } from '../components/AppText';
+import { Copy } from '../common/Copy';
 import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'LostPage';
@@ -142,13 +143,20 @@ export struct LostPage {
           .layoutWeight(1)
           .justifyContent(FlexAlign.Center)
         } else if (this.data.items.length === 0) {
-          Text('最近 7 天没有失地')
-            .fontSize(14)
-            .fontColor(ThemeService.tokens().textSecondary)
-            .width('100%')
-            .layoutWeight(1)
-            .textAlign(TextAlign.Center)
-            .padding(32)
+          Column({ space: 8 }) {
+            Text('最近 7 天没有失地')
+              .fontSize(14)
+              .fontColor(ThemeService.tokens().textSecondary)
+              .textAlign(TextAlign.Center)
+            Text(Copy.emptyLostHint())
+              .fontSize(13)
+              .fontColor(ThemeService.tokens().textTertiary)
+              .textAlign(TextAlign.Center)
+          }
+          .width('100%')
+          .layoutWeight(1)
+          .justifyContent(FlexAlign.Center)
+          .padding(32)
         } else {
           Scroll() {
             Column({ space: 10 }) {

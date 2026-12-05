@@ -132,7 +132,7 @@ test('EXP-DS-09 200% 字号不裁字：列表行与主按钮用 minHeight 而非
   assert.ok(settings.includes('.constraintSize({ minHeight: 52 })'));
   assert.ok(settings.includes('top: 8, bottom: 8'));
   const mine = readEts('pages/MinePage.ets');
-  assert.ok(mine.includes('.constraintSize({ minHeight: Layout22.ROW_HEIGHT })'));
+  assert.ok(mine.includes('.constraintSize({ minHeight: 56 })'), '入口行用 minHeight，可随字号增高');
   const button = readEts('components/PrimaryButton.ets');
   assert.ok(button.includes('.constraintSize({ minHeight: this.tokens().buttonHeight })'));
   assert.ok(button.includes('top: 6, bottom: 6'));
