@@ -1,15 +1,16 @@
 {
   "versionName": "2.1.0",
   "versionCode": 2001000,
-  "buildNumber": 55,
-  "updatedAt": "2026-12-05T03:43:23.941Z",
+  "buildNumber": 56,
+  "updatedAt": "2026-12-05T04:35:00.000Z",
   "changelog": [
     {
       "version": "2.1.0",
       "versionCode": 2001000,
       "date": "2026-12-05",
       "notes": [
-        "2.1.0-alpha1：三主题 token、外观设置、12 项手感与质感校准台"
+        "2.1.0-alpha1：三主题 token、外观设置、12 项手感与质感校准台",
+        "2.1.0 正式版：补齐高端精致用例（CL-THEME-11~15、EXP-UI-12~24），全量页面主题收口，准出门禁与真机冒烟通过"
       ]
     },
     {
