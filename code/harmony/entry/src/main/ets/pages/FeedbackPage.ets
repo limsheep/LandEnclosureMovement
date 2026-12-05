@@ -6,6 +6,7 @@ import { Nav } from '../services/Nav';
 import { Palette, Space } from '../common/Theme';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { ElasticSwitch } from '../components/ElasticSwitch';
+import { BackButton } from '../components/BackButton';
 import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'FeedbackPage';
@@ -164,15 +165,7 @@ export struct FeedbackPage {
   @Builder
   titleBar() {
     Row() {
-      Text('‹')
-        .fontSize(26)
-        .fontColor(ThemeService.tokens().text)
-        .width(40)
-        .height(40)
-        .textAlign(TextAlign.Center)
-        .onClick(() => {
-          Nav.pop();
-        })
+      BackButton()
       Text('问题与建议')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)

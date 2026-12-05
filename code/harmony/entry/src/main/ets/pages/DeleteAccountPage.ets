@@ -7,6 +7,7 @@ import { AuthService } from '../services/AuthService';
 import { LocalDb } from '../services/LocalDb';
 import { Nav } from '../services/Nav';
 import { Logger } from '../utils/Logger';
+import { BackButton } from '../components/BackButton';
 import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'DeleteAccountPage';
@@ -137,15 +138,7 @@ export struct DeleteAccountPage {
   @Builder
   titleBar() {
     Row() {
-      Text('‹')
-        .fontSize(26)
-        .fontColor(ThemeService.tokens().text)
-        .width(40)
-        .height(40)
-        .textAlign(TextAlign.Center)
-        .onClick(() => {
-          Nav.pop();
-        })
+      BackButton()
       Text('注销账号')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)

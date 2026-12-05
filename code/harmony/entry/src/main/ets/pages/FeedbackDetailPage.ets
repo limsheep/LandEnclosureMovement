@@ -4,6 +4,7 @@ import { Nav } from '../services/Nav';
 import { FeedbackLabels } from '../common/FeedbackLabels';
 import { Palette } from '../common/Theme';
 import { Logger } from '../utils/Logger';
+import { BackButton } from '../components/BackButton';
 import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'FeedbackDetail';
@@ -44,15 +45,7 @@ export struct FeedbackDetailPage {
   @Builder
   titleBar() {
     Row() {
-      Text('‹')
-        .fontSize(26)
-        .fontColor(ThemeService.tokens().text)
-        .width(40)
-        .height(40)
-        .textAlign(TextAlign.Center)
-        .onClick(() => {
-          Nav.pop();
-        })
+      BackButton()
       Text('反馈详情')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)

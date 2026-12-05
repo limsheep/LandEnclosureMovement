@@ -8,6 +8,7 @@ import { PrimaryButton } from '../components/PrimaryButton';
 import { RollingNumber } from '../components/RollingNumber';
 import { SkeletonList } from '../components/SkeletonList';
 import { Nav } from '../services/Nav';
+import { BackButton } from '../components/BackButton';
 import { ThemeService } from '../services/ThemeService';
 
 @Component
@@ -98,15 +99,7 @@ export struct CraftBenchPage {
   @Builder
   header() {
     Row() {
-      Text('‹')
-        .fontSize(26)
-        .fontColor(this.tokens().text)
-        .width(40)
-        .height(40)
-        .textAlign(TextAlign.Center)
-        .onClick(() => {
-          Nav.pop();
-        })
+      BackButton()
       Text('质感校准台 · 内部')
         .fontSize(18)
         .fontWeight(FontWeight.Bold)

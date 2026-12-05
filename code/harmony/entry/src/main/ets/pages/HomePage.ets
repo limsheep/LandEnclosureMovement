@@ -2,7 +2,10 @@ import { MapPage } from './MapPage';
 import { RecordsPage } from './RecordsPage';
 import { MinePage } from './MinePage';
 import { ThemeTokens } from '../common/Theme';
+import { Layout22, Space22 } from '../common/DesignTokens';
 import { ThemeService } from '../services/ThemeService';
+import { AppIcon } from '../components/AppIcon';
+import { AppText } from '../components/AppText';
 
 /**
  * 登录后的三 Tab 主框架：地图 / 记录 / 我的。
@@ -38,18 +41,21 @@ export struct HomePage {
   }
 
   @Builder
-  tabBuilder(index: number, label: string, symbol: string) {
-    Column({ space: 2 }) {
-      Text(symbol)
-        .fontSize(18)
-        .fontColor(this.currentTab === index ? ThemeService.tokens().text : ThemeService.tokens().textSecondary)
-      Text(label)
-        .fontSize(12)
-        .fontWeight(this.currentTab === index ? FontWeight.Medium : FontWeight.Regular)
-        .fontColor(this.currentTab === index ? ThemeService.tokens().text : ThemeService.tokens().textSecondary)
+  tabBuilder(index: number, label: string, iconName: string) {
+    Column({ space: Space22.XXS }) {
+      AppIcon({
+        name: iconName,
+        iconSize: 22,
+        color: this.currentTab === index ? ThemeService.tokens().text : ThemeService.tokens().textSecondary
+      })
+      AppText({
+        text: label,
+        role: 'caption',
+        color: this.currentTab === index ? ThemeService.tokens().text : ThemeService.tokens().textSecondary
+      })
     }
     .width('100%')
-    .height(56)
+    .height(Layout22.BOTTOM_NAV_HEIGHT)
     .justifyContent(FlexAlign.Center)
     .backgroundColor(ThemeService.tokens().isGlass() ? ThemeService.tokens().glassRegular : ThemeService.tokens().surface)
     .border({ width: { top: 1 }, color: ThemeService.tokens().line })
@@ -65,19 +71,19 @@ export struct HomePage {
         TabContent() {
           MapPage({ visible: this.currentTab === 0 })
         }
-        .tabBar(this.tabBuilder(0, '地图', '◎'))
+        .tabBar(this.tabBuilder(0, '地图', 'map'))
 
         TabContent() {
           RecordsPage({ visible: this.currentTab === 1 })
         }
-        .tabBar(this.tabBuilder(1, '记录', '≡'))
+        .tabBar(this.tabBuilder(1, '记录', 'records'))
 
         TabContent() {
           MinePage({ visible: this.currentTab === 2 })
         }
-        .tabBar(this.tabBuilder(2, '我的', '◉'))
+        .tabBar(this.tabBuilder(2, '我的', 'profile'))
       }
-      .barHeight(56)
+      .barHeight(Layout22.BOTTOM_NAV_HEIGHT)
       .barMode(BarMode.Fixed)
       .scrollable(false)
       .width('100%')

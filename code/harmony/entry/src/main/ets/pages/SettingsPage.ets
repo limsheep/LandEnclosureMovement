@@ -1,3 +1,5 @@
+import { AppIcon } from '../components/AppIcon';
+import { BackButton } from '../components/BackButton';
 import { promptAction } from '@kit.ArkUI';
 import { AppVersion } from '../common/Version';
 import { ThemeLibrary, ThemeTokens, Themes } from '../common/Theme';
@@ -131,16 +133,7 @@ export struct SettingsPage {
   @Builder
   titleBar() {
     Row() {
-      Text('‹')
-        .fontSize(26)
-        .fontColor(this.tokens().text)
-        .width(40)
-        .height(40)
-        .textAlign(TextAlign.Center)
-        .accessibilityText('返回')
-        .onClick(() => {
-          Nav.pop();
-        })
+      BackButton()
       Text('设置')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
@@ -390,9 +383,7 @@ export struct SettingsPage {
         .fontSize(15)
         .fontColor(this.tokens().text)
       Blank()
-      Text('›')
-        .fontSize(18)
-        .fontColor(this.tokens().textSecondary)
+      AppIcon({ name: 'chevronRight', iconSize: 18, color: ThemeService.tokens().textSecondary })
     }
     .width('100%')
     .height(52)

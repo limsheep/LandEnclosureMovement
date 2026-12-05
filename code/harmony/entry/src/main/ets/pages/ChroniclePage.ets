@@ -4,6 +4,7 @@ import { Sport, Territory, TerritoryLineageEvent } from '../common/Types';
 import { Nav } from '../services/Nav';
 import { TerritoryService } from '../services/TerritoryService';
 import { Logger } from '../utils/Logger';
+import { BackButton } from '../components/BackButton';
 import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'ChroniclePage';
@@ -71,15 +72,7 @@ export struct ChroniclePage {
   @Builder
   titleBar() {
     Row() {
-      Text('‹')
-        .fontSize(26)
-        .fontColor(ThemeService.tokens().text)
-        .width(40)
-        .height(40)
-        .textAlign(TextAlign.Center)
-        .onClick(() => {
-          Nav.pop();
-        })
+      BackButton()
       Text('编年史')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)

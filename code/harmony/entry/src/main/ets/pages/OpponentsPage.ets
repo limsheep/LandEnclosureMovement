@@ -7,6 +7,7 @@ import { AppStore } from '../services/AppStore';
 import { Nav } from '../services/Nav';
 import { Events, EventBus } from '../utils/EventBus';
 import { Logger } from '../utils/Logger';
+import { BackButton } from '../components/BackButton';
 import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'OpponentsPage';
@@ -70,15 +71,7 @@ export struct OpponentsPage {
   @Builder
   titleBar() {
     Row() {
-      Text('‹')
-        .fontSize(26)
-        .fontColor(ThemeService.tokens().text)
-        .width(40)
-        .height(40)
-        .textAlign(TextAlign.Center)
-        .onClick(() => {
-          Nav.pop();
-        })
+      BackButton()
       Text('对手雷达')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)

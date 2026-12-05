@@ -5,6 +5,7 @@ import { Format } from '../common/Format';
 import { ApiClient } from '../services/ApiClient';
 import { Nav } from '../services/Nav';
 import { Logger } from '../utils/Logger';
+import { BackButton } from '../components/BackButton';
 import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'PassportPage';
@@ -69,15 +70,7 @@ export struct PassportPage {
   @Builder
   titleBar() {
     Row() {
-      Text('‹')
-        .fontSize(26)
-        .fontColor(this.tokens().text)
-        .width(40)
-        .height(40)
-        .textAlign(TextAlign.Center)
-        .onClick(() => {
-          Nav.pop();
-        })
+      BackButton()
       Text('印章护照')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)

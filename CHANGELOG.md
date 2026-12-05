@@ -4,6 +4,11 @@
 版本号采用 SemVer；每次构建由 `node scripts/version.mjs bump --note "..."` 自动递增
 `versionName` / `versionCode` / `buildNumber` 并写入本文件。
 
+## [Unreleased]
+
+- 2.2「精工」地基：`design/tokens/2.2.json` 单一来源与生成器；8 档字阶 `AppText`；16 个 24 网格线性图标 `AppIcon`；17 个页面统一返回 `BackButton`；底部导航改为图标 + 字阶 + 64 高
+- 2.2 契约：EXP-DS-01~05（token 同步、字阶入口、图标入口、底部导航、返回触控区）
+
 ## [2.1.0] - 2026-12-05
 
 - 2.1.0-alpha1：三主题 token、外观设置、12 项手感与质感校准台

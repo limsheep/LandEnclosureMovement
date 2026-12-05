@@ -1,0 +1,111 @@
+{
+  "meta": {
+    "version": "2.2.0",
+    "name": "精工",
+    "source": "prd/drafts/2.2/PRD.md",
+    "note": "颜色语义 token 继续由 common/Theme.ets 维护；此文件是字阶、间距、圆角、阴影、动效、图标、布局的单一来源。生成产物 common/DesignTokens.ets 勿手改。"
+  },
+  "typography": [
+    { "role": "display", "size": 40, "lineHeight": 48, "weight": 600, "tracking": -0.4 },
+    { "role": "h1", "size": 28, "lineHeight": 36, "weight": 600, "tracking": -0.2 },
+    { "role": "h2", "size": 22, "lineHeight": 30, "weight": 600, "tracking": -0.1 },
+    { "role": "h3", "size": 18, "lineHeight": 26, "weight": 600, "tracking": 0 },
+    { "role": "body", "size": 16, "lineHeight": 26, "weight": 400, "tracking": 0 },
+    { "role": "bodySmall", "size": 14, "lineHeight": 22, "weight": 400, "tracking": 0 },
+    { "role": "caption", "size": 12, "lineHeight": 18, "weight": 500, "tracking": 0.1 },
+    { "role": "micro", "size": 11, "lineHeight": 16, "weight": 500, "tracking": 0.2 }
+  ],
+  "spacing": {
+    "none": 0,
+    "xxs": 2,
+    "xs": 4,
+    "s": 8,
+    "m": 12,
+    "l": 16,
+    "xl": 20,
+    "xxl": 24,
+    "xxxl": 32,
+    "huge": 40,
+    "giant": 48
+  },
+  "layout": {
+    "pageMargin": 20,
+    "cardPadding": 20,
+    "sectionGap": 32,
+    "rowHeight": 72,
+    "rowHeightTwoLine": 88,
+    "buttonHeight": 52,
+    "bottomNavHeight": 64,
+    "startButton": 64,
+    "sheetHalf": 0.45,
+    "sheetExpanded": 0.88,
+    "touchMin": 44,
+    "contentMaxWidth": 560
+  },
+  "radius": {
+    "xs": 4,
+    "s": 8,
+    "m": 12,
+    "l": 20,
+    "xl": 24,
+    "xxl": 28,
+    "pill": 999
+  },
+  "elevation": [
+    { "level": 0, "y": 0, "blur": 0, "alpha": 0 },
+    { "level": 1, "y": 2, "blur": 8, "alpha": 0.06 },
+    { "level": 2, "y": 8, "blur": 24, "alpha": 0.10 },
+    { "level": 3, "y": 12, "blur": 32, "alpha": 0.16 }
+  ],
+  "motion": {
+    "duration": {
+      "instant": 80,
+      "fast": 120,
+      "base": 180,
+      "medium": 240,
+      "slow": 320,
+      "slower": 480
+    },
+    "press": { "response": 0.32, "damping": 0.72, "scale": 0.96 },
+    "toggle": { "response": 0.28, "damping": 0.62, "stretch": 1.18, "squeeze": 0.92 },
+    "gentle": { "response": 0.4, "damping": 0.8 },
+    "stagger": 24,
+    "exitRatio": 0.7,
+    "maxConcurrent": 2
+  },
+  "icons": {
+    "grid": 24,
+    "stroke": 1.75,
+    "names": [
+      "back",
+      "menu",
+      "close",
+      "chevronRight",
+      "locate",
+      "map",
+      "records",
+      "profile",
+      "bell",
+      "settings",
+      "trophy",
+      "check",
+      "plus",
+      "search",
+      "share",
+      "more"
+    ]
+  },
+  "breakpoints": {
+    "compact": 360,
+    "regular": 420,
+    "wide": 600,
+    "tablet": 840
+  },
+  "contrast": {
+    "body": 7.0,
+    "secondary": 4.5,
+    "tertiary": 3.0,
+    "button": 4.5,
+    "border": 3.0
+  }
+}

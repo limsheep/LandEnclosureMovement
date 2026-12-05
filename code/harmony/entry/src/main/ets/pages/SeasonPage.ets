@@ -4,6 +4,7 @@ import { Sport } from '../common/Types';
 import { BountyItem, BountyResponse, SeasonEntry, SeasonLeaderboard, SeasonSummary } from '../services/ApiModels';
 import { ApiClient } from '../services/ApiClient';
 import { Nav } from '../services/Nav';
+import { BackButton } from '../components/BackButton';
 import { ThemeService } from '../services/ThemeService';
 import { Logger } from '../utils/Logger';
 
@@ -95,15 +96,7 @@ export struct SeasonPage {
   @Builder
   titleBar() {
     Row() {
-      Text('‹')
-        .fontSize(26)
-        .fontColor(this.tokens().text)
-        .width(40)
-        .height(40)
-        .textAlign(TextAlign.Center)
-        .onClick(() => {
-          Nav.pop();
-        })
+      BackButton()
       Text('赛季')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)

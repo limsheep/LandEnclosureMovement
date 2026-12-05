@@ -1,4 +1,5 @@
 import { Nav } from '../services/Nav';
+import { BackButton } from '../components/BackButton';
 import { ThemeService } from '../services/ThemeService';
 
 /** 隐私说明的一条：分段标题 + 正文。 */
@@ -36,15 +37,7 @@ export struct PrivacyPage {
   @Builder
   titleBar() {
     Row() {
-      Text('‹')
-        .fontSize(26)
-        .fontColor(ThemeService.tokens().text)
-        .width(40)
-        .height(40)
-        .textAlign(TextAlign.Center)
-        .onClick(() => {
-          Nav.pop();
-        })
+      BackButton()
       Text('隐私说明')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)

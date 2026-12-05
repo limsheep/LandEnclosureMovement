@@ -13,6 +13,7 @@ import { Nav } from '../services/Nav';
 import { RecordsService } from '../services/RecordsService';
 import { EventBus, Events } from '../utils/EventBus';
 import { Logger } from '../utils/Logger';
+import { BackButton } from '../components/BackButton';
 import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'RecordDetailPage';
@@ -197,15 +198,7 @@ export struct RecordDetailPage {
   @Builder
   titleBar() {
     Row() {
-      Text('‹')
-        .fontSize(26)
-        .fontColor(ThemeService.tokens().text)
-        .width(40)
-        .height(40)
-        .textAlign(TextAlign.Center)
-        .onClick(() => {
-          Nav.pop();
-        })
+      BackButton()
       Text('记录详情')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)

@@ -5,6 +5,7 @@ import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { Format } from '../common/Format';
 import { Copy } from '../common/Copy';
 import { AppVersion } from '../common/Version';
+import { AppIcon } from '../components/AppIcon';
 import { ThemeService } from '../services/ThemeService';
 import { Palette, ThemeTokens } from '../common/Theme';
 import { LayerSet, layerOf, emptyLayerSet, Sport, User } from '../common/Types';
@@ -440,10 +441,7 @@ export struct MinePage {
             .fontColor(this.tokens().text)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
-          Text('›')
-            .fontSize(18)
-            .fontColor(this.tokens().textSecondary)
-            .margin({ left: 4 })
+          AppIcon({ name: 'chevronRight', iconSize: 18, color: ThemeService.tokens().textSecondary })
         }
         .height(28)
 
@@ -610,9 +608,7 @@ export struct MinePage {
           .backgroundColor(ThemeService.tokens().layer(this.currentSport()))
           .margin({ right: 8 })
       }
-      Text('›')
-        .fontSize(20)
-        .fontColor(this.tokens().textSecondary)
+      AppIcon({ name: 'chevronRight', iconSize: 18, color: ThemeService.tokens().textSecondary })
     }
     .width('100%')
     .height(48)

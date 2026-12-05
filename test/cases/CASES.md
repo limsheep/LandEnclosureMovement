@@ -314,6 +314,16 @@
 | EXP-UI-23 | 分段抽屉 | 45% → 88% → 45%，纵向手势 | 是（contract/two-one） |
 | EXP-UI-24 | 颜色收口 | 页面与通用组件不再写死 2.0 语义色 | 是（contract/two-one） |
 
+## 13.2 2.2 精工地基
+
+| ID | 场景 / 操作 | 预期 | 自动化 |
+| --- | --- | --- | --- |
+| EXP-DS-01 | 设计 token 单一来源 | `design/tokens/2.2.json` 与生成文件逐项同步 | 是（contract/two-two） |
+| EXP-DS-02 | 唯一文字入口 | 8 档字阶经 AppText 渲染，页面不自造字号 | 是（contract/two-two） |
+| EXP-DS-03 | 唯一图标入口 | 16 个线性图标，页面禁止字符图标 | 是（contract/two-two） |
+| EXP-DS-04 | 底部导航 | 图标 + 字阶，高度 64，不再用 ◎/≡/◉ | 是（contract/two-two） |
+| EXP-DS-05 | 统一返回 | 24 图标 + 44 触控区，回到上一页 | 是（contract/two-two） |
+
 ## 14. 源码契约与无障碍
 
 | ID | 场景 / 操作 | 预期 | 自动化 |

@@ -4,6 +4,8 @@ import { Nav } from '../services/Nav';
 import { FeedbackLabels } from '../common/FeedbackLabels';
 import { Palette } from '../common/Theme';
 import { Logger } from '../utils/Logger';
+import { BackButton } from '../components/BackButton';
+import { AppIcon } from '../components/AppIcon';
 import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'FeedbackHistory';
@@ -43,15 +45,7 @@ export struct FeedbackHistoryPage {
   @Builder
   titleBar() {
     Row() {
-      Text('‹')
-        .fontSize(26)
-        .fontColor(ThemeService.tokens().text)
-        .width(40)
-        .height(40)
-        .textAlign(TextAlign.Center)
-        .onClick(() => {
-          Nav.pop();
-        })
+      BackButton()
       Text('我的反馈')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
@@ -129,9 +123,7 @@ export struct FeedbackHistoryPage {
           .onClick(() => {
             this.openDetail(item);
           })
-        Text('›')
-          .fontSize(18)
-          .fontColor(ThemeService.tokens().textSecondary)
+        AppIcon({ name: 'chevronRight', iconSize: 18, color: ThemeService.tokens().textSecondary })
       }
       .width('100%')
     }
