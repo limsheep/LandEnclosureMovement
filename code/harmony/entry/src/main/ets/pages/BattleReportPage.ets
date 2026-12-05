@@ -1,4 +1,6 @@
 import { componentSnapshot } from '@kit.ArkUI';
+import { systemShare } from '@kit.ShareKit';
+import { uniformTypeDescriptor } from '@kit.ArkData';
 import { image } from '@kit.ImageKit';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { common } from '@kit.AbilityKit';
@@ -11,8 +13,8 @@ import { TerritoryService } from '../services/TerritoryService';
 import { Logger } from '../utils/Logger';
 
 const TAG: string = 'BattleReportPage';
-const CARD_W: number = 300;
-const CARD_H: number = 400;
+const CARD_W: number = 360;
+const CARD_H: number = 480;
 
 /** FR-17：领地战报卡预览与保存到相册。 */
 @Component
@@ -114,6 +116,22 @@ export struct BattleReportPage {
     }
   }
 
+  /** 把战报卡渲成 1080×1440 的 JPEG：卡片 360×480 vp，按 3 倍截图。 */
+  private async renderCardFile(): Promise<string> {
+    const pixelMap = await componentSnapshot.get('battleCard', {
+      scale: 3,
+      waitUntilRenderFinished: true
+    });
+    const packer = image.createImagePacker();
+    const data = await packer.packing(pixelMap, { format: 'image/jpeg', quality: 95 });
+    const context = getContext(this) as common.UIAbilityContext;
+    const path = context.cacheDir + '/battle-' + Date.now().toString() + '.jpg';
+    const file = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE);
+    fs.writeSync(file.fd, data);
+    fs.closeSync(file.fd);
+    return path;
+  }
+
   private saveCard(): void {
     if (this.saving || this.territory === null) {
       return;
@@ -121,14 +139,8 @@ export struct BattleReportPage {
     const run = async (): Promise<void> => {
       this.saving = true;
       try {
-        const pixelMap = await componentSnapshot.get('battleCard');
-        const packer = image.createImagePacker();
-        const data = await packer.packing(pixelMap, { format: 'image/jpeg', quality: 95 });
+        const path = await this.renderCardFile();
         const context = getContext(this) as common.UIAbilityContext;
-        const path = context.cacheDir + '/battle-' + Date.now().toString() + '.jpg';
-        const file = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE);
-        fs.writeSync(file.fd, data);
-        fs.closeSync(file.fd);
         const helper = photoAccessHelper.getPhotoAccessHelper(context);
         const uri = fileUri.getUriFromPath(path);
         await helper.showAssetsCreationDialog([uri], [{
@@ -140,6 +152,37 @@ export struct BattleReportPage {
       } catch (error) {
         Logger.warn(TAG, 'save failed ' + JSON.stringify(error));
         this.toast('保存没有完成，请重试');
+      } finally {
+        this.saving = false;
+      }
+    };
+    run();
+  }
+
+  /** 系统分享面板：把同一张 1080×1440 卡片直接分享出去。 */
+  private shareCard(): void {
+    if (this.saving || this.territory === null) {
+      return;
+    }
+    const run = async (): Promise<void> => {
+      this.saving = true;
+      try {
+        const path = await this.renderCardFile();
+        const context = getContext(this) as common.UIAbilityContext;
+        const record: systemShare.SharedRecord = {
+          utd: uniformTypeDescriptor.UniformDataType.JPEG,
+          uri: fileUri.getUriFromPath(path),
+          title: '圈地运动战报',
+          description: this.territory !== null ? this.territory.name : ''
+        };
+        const controller = new systemShare.ShareController(new systemShare.SharedData(record));
+        await controller.show(context, {
+          selectionMode: systemShare.SelectionMode.SINGLE,
+          previewMode: systemShare.SharePreviewMode.DEFAULT
+        });
+      } catch (error) {
+        Logger.warn(TAG, 'share failed ' + JSON.stringify(error));
+        this.toast('分享没有完成，请重试');
       } finally {
         this.saving = false;
       }
@@ -278,18 +321,33 @@ export struct BattleReportPage {
               .width('100%')
               .padding({ left: 16, right: 16 })
 
-              Text(this.saving ? '正在保存…' : '保存到相册')
-                .fontSize(15)
-                .fontWeight(FontWeight.Medium)
-                .fontColor(Palette.WHITE)
-                .height(48)
-                .width('100%')
-                .textAlign(TextAlign.Center)
-                .borderRadius(24)
-                .backgroundColor(Palette.INK)
-                .onClick(() => {
-                  this.saveCard();
-                })
+              Row({ space: 10 }) {
+                Text('保存到相册')
+                  .fontSize(15)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(Palette.INK)
+                  .height(48)
+                  .layoutWeight(1)
+                  .textAlign(TextAlign.Center)
+                  .borderRadius(24)
+                  .backgroundColor($r('app.color.sheet'))
+                  .onClick(() => {
+                    this.saveCard();
+                  })
+                Text(this.saving ? '正在处理…' : '分享')
+                  .fontSize(15)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(Palette.WHITE)
+                  .height(48)
+                  .layoutWeight(1)
+                  .textAlign(TextAlign.Center)
+                  .borderRadius(24)
+                  .backgroundColor(Palette.INK)
+                  .onClick(() => {
+                    this.shareCard();
+                  })
+              }
+              .width('100%')
               Text('战报卡只包含领地剪影与面积，不含轨迹点或精确位置。')
                 .fontSize(11)
                 .fontColor($r('app.color.ink_secondary'))

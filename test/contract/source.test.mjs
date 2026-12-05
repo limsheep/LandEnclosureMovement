@@ -342,6 +342,18 @@ test('EXP-REC-09 删除记录后不会被云端合并补回来：本机墓碑 + 
   assert.ok(db.includes("new relationalStore.RdbPredicates(TABLE_DELETED)"));
 });
 
+test('EXP-BATTLE-01 战报卡 1080×1440 并可系统分享', () => {
+  const page = readEts('pages/BattleReportPage.ets');
+  assert.ok(page.includes('CARD_W: number = 360') && page.includes('CARD_H: number = 480'),
+    '战报卡按 3:4 的 360×480 vp 排版');
+  assert.ok(page.includes("scale: 3"), '3 倍截图 → 1080×1440');
+  assert.ok(page.includes('private async renderCardFile'), '保存与分享复用同一张渲染');
+  assert.ok(page.includes('systemShare.ShareController'), '走系统分享面板');
+  assert.ok(page.includes('systemShare.SharedRecord'), '分享记录用 SharedRecord');
+  assert.ok(page.includes('uniformTypeDescriptor.UniformDataType.JPEG'), '分享类型为 JPEG');
+  assert.ok(page.includes("'分享'"), '界面上有分享按钮');
+  assert.ok(page.includes('this.shareCard()'), '分享按钮接到 shareCard');
+});
 test('EXP-REC-11 记录回看把分段连成一条线：暂停/丢星不再留断点', () => {
   const canvas = readEts('components/MapCanvas.ets');
   // drawTrack 增加 bridgeGaps 参数，并按它决定是否忽略 segment。

@@ -183,11 +183,23 @@ function checkMineAndFeedback(layout) {
     return;
   }
   tap(mine);
-  const mineLayout = dumpLayout();
+  let mineLayout = dumpLayout();
   if (mineLayout === null) {
     report('DEV-04', 'FAIL', '点击「我的」后布局 dump 失败');
     report('DEV-05', 'FAIL', '没有进入「我的」，无法打开反馈页');
     return;
+  }
+  // 内容超过一屏：底部的版本号与反馈入口要滑动后才出现。
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (collectTexts(mineLayout).join('\n').includes('问题与建议')) {
+      break;
+    }
+    swipeUp(mineLayout);
+    const scrolled = dumpLayout();
+    if (scrolled === null) {
+      break;
+    }
+    mineLayout = scrolled;
   }
   const mineText = collectTexts(mineLayout).join('\n');
   const versionOk = /圈地运动\s+\d+\.\d+\.\d+\s+\(\d+\)/.test(mineText);
@@ -203,10 +215,22 @@ function checkMineAndFeedback(layout) {
     return;
   }
   tap(feedback);
-  const feedbackLayout = dumpLayout();
+  let feedbackLayout = dumpLayout();
   if (feedbackLayout === null) {
     report('DEV-05', 'FAIL', '打开反馈页后布局 dump 失败');
     return;
+  }
+  // 反馈表单也超过一屏：提交按钮在底部，滑下去才在布局里。
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (collectTexts(feedbackLayout).join('\n').includes('提交反馈')) {
+      break;
+    }
+    swipeUp(feedbackLayout);
+    const scrolled = dumpLayout();
+    if (scrolled === null) {
+      break;
+    }
+    feedbackLayout = scrolled;
   }
   const feedbackText = collectTexts(feedbackLayout).join('\n');
   const ok = feedbackText.includes('提交反馈')
@@ -263,6 +287,21 @@ function tap(node) {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1200);
 }
 
+/** 当前页面往上滑一屏：「我的」底部的版本号与反馈入口默认在折叠线以下。 */
+function swipeUp(layout) {
+  const nodes = [];
+  collectNodes(layout, nodes);
+  let width = 1260;
+  let height = 2720;
+  for (const node of nodes) {
+    width = Math.max(width, node.bounds.x2);
+    height = Math.max(height, node.bounds.y2);
+  }
+  const x = Math.round(width / 2);
+  shell(`uitest uiInput swipe ${x} ${Math.round(height * 0.72)} ` +
+    `${x} ${Math.round(height * 0.3)} 800`, { timeout: 20000 });
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 900);
+}
 function collectNodes(node, out = []) {
   if (node === null || typeof node !== 'object') {
     return out;
