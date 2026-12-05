@@ -2,6 +2,10 @@
 
 本文件只记录 **PRD / UX 产品版本**，与根目录 [CHANGELOG.md](../CHANGELOG.md)（App 构建版本）分开维护。
 
+## 2026-12-06
+
+- **2.3 体验修正（续）**：按使用反馈移除「跟手波纹」——分段切换不再跟随触点扩散，质感校准台 11 项（原 12 项）；`CASES.md` EXP-UI-15 改为断言波纹已移除，MAN-22 同步为 11 项。真机在 Mate 60 Pro 验证。
+
 ## 2026-12-05
 
 - **v2.2.0「精工」发布候选**：设计系统 2.0、8 档字阶、24 网格图标、MotionEngine、暗色地图、6 个主流程页、72 张视觉基线；HAP `test/.tmp/land-enclosure-2.2.0.hap`，versionCode 2002000 / build 57；对外说明见 [releases/2.2.0.md](./releases/2.2.0.md)，尚待 UX 评审与 B/C 档复核。
