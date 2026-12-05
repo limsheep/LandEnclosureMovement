@@ -9,6 +9,7 @@ import { AppStore } from '../services/AppStore';
 import { Nav } from '../services/Nav';
 import { EventBus, Events } from '../utils/EventBus';
 import { Logger } from '../utils/Logger';
+import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'NotificationsPage';
 const FETCH_LIMIT: number = 50;
@@ -240,7 +241,7 @@ export struct NotificationsPage {
     Row() {
       Text('‹')
         .fontSize(26)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .width(40)
         .height(40)
         .textAlign(TextAlign.Center)
@@ -250,13 +251,13 @@ export struct NotificationsPage {
       Text('通知')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .margin({ left: 4 })
       Blank()
       if (AppStore.get().unreadNotifications > 0) {
         Text('全部已读')
           .fontSize(13)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(ThemeService.tokens().textSecondary)
           .height(40)
           .padding({ left: 8, right: 8 })
           .onClick(() => {
@@ -273,19 +274,19 @@ export struct NotificationsPage {
   noticeRow(item: NotificationItem) {
     Row({ space: 12 }) {
       Circle({ width: 8, height: 8 })
-        .fill(item.read ? Color.Transparent : Palette.layer(item.sport))
-        .stroke(item.read ? $r('app.color.ink_secondary') : Palette.layer(item.sport))
+        .fill(item.read ? Color.Transparent : ThemeService.tokens().layer(item.sport))
+        .stroke(item.read ? ThemeService.tokens().textSecondary : ThemeService.tokens().layer(item.sport))
         .strokeWidth(1)
         .margin({ top: 6 })
       Column({ space: 4 }) {
         Text(this.bodyOf(item))
           .fontSize(15)
           .fontWeight(item.read ? FontWeight.Regular : FontWeight.Medium)
-          .fontColor($r('app.color.ink'))
+          .fontColor(ThemeService.tokens().text)
           .width('100%')
         Text(Format.recordTime(item.occurredAt))
           .fontSize(12)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(ThemeService.tokens().textSecondary)
         if (this.lostDaysLeft(item) >= 0) {
           Text('剩 ' + this.lostDaysLeft(item).toString() + ' 天可夺回 · 去看看')
             .fontSize(11)
@@ -298,7 +299,7 @@ export struct NotificationsPage {
     .width('100%')
     .alignItems(VerticalAlign.Top)
     .padding({ left: 16, right: 16, top: 14, bottom: 14 })
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(ThemeService.tokens().canvas)
     .onClick(() => {
       this.open(item);
     })
@@ -309,16 +310,16 @@ export struct NotificationsPage {
     Row() {
       Text('通知没有更新，点按重试')
         .fontSize(13)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
       Blank()
       Text('重试')
         .fontSize(13)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(ThemeService.tokens().textSecondary)
     }
     .width('100%')
     .height(40)
     .padding({ left: 16, right: 16 })
-    .backgroundColor($r('app.color.line'))
+    .backgroundColor(ThemeService.tokens().line)
     .onClick(() => {
       this.load();
     })
@@ -339,13 +340,13 @@ export struct NotificationsPage {
               ForEach(this.groups, (group: NotificationGroup) => {
                 Text(group.label)
                   .fontSize(12)
-                  .fontColor($r('app.color.ink_secondary'))
+                  .fontColor(ThemeService.tokens().textSecondary)
                   .width('100%')
                   .padding({ left: 16, top: 16, bottom: 6 })
                 ForEach(group.items, (item: NotificationItem) => {
                   this.noticeRow(item)
                   Divider()
-                    .color($r('app.color.line'))
+                    .color(ThemeService.tokens().line)
                     .strokeWidth(1)
                     .margin({ left: 36, right: 16 })
                 }, (item: NotificationItem) => item.id + (item.read ? ':r' : ':u'))
@@ -376,6 +377,6 @@ export struct NotificationsPage {
       .height('100%')
     }
     .hideTitleBar(true)
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(ThemeService.tokens().canvas)
   }
 }

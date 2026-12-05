@@ -8,12 +8,15 @@ import { ClosureDetector } from '../common/Closure';
 import { Copy } from '../common/Copy';
 import { Format } from '../common/Format';
 import { Geo } from '../common/Geo';
-import { Palette, Metrics as Metric, Space } from '../common/Theme';
+import { Palette, Metrics as Metric, Space, ThemeTokens } from '../common/Theme';
 import { Geometry, Sport, TerritoryResult, TrackPoint } from '../common/Types';
 import { Events, EventBus } from '../utils/EventBus';
 import { Logger } from '../utils/Logger';
 import { MapBridge, MapCanvas } from '../components/MapCanvas';
 import { PrimaryButton } from '../components/PrimaryButton';
+import { DrawCheck } from '../components/DrawCheck';
+import { RollingNumber } from '../components/RollingNumber';
+import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'SettlementPage';
 
@@ -49,6 +52,9 @@ export struct SettlementPage {
   @State inkScale: number = 0;
   @State inkOpacity: number = 0;
   @State ringProgress: number = 0;
+  @State particleProgress: number = 0;
+  @StorageLink('appearance.theme') themeId: string = 'liquid_glass';
+  @StorageLink('app.dark') dark: boolean = false;
 
   private localId: string = '';
   private trackPoints: TrackPoint[] = [];
@@ -79,6 +85,13 @@ export struct SettlementPage {
     }
     EventBus.off(Events.SESSIONS, this.onSessionsChanged);
     this.bridge = null;
+  }
+
+  private tokens(): ThemeTokens {
+    const t = ThemeService.tokens();
+    t.id = this.themeId;
+    t.dark = this.dark;
+    return t;
   }
 
   private onSessionsChanged = (payload: string): void => {
@@ -228,7 +241,6 @@ export struct SettlementPage {
     }
     this.sealScale = 0.7;
     this.sealOpacity = 0;
-    const started = Date.now();
     // 第一段：纸色蒙版盖上，轨迹淡出
     setTimeout(() => {
       animateTo({ duration: 420, curve: Curve.EaseOut }, () => {
@@ -250,15 +262,16 @@ export struct SettlementPage {
     }, 420);
     this.sealShowTimer = setTimeout(() => {
       this.showSeal = true;
+      this.displayNetGain = target;
+      this.particleProgress = 0;
       animateTo({ duration: 360, curve: Curve.Friction }, () => {
         this.sealScale = 1;
         this.sealOpacity = 1;
       });
+      animateTo({ duration: 420, curve: Curve.EaseOut }, () => {
+        this.particleProgress = 1;
+      });
     }, 160);
-    this.sealCountTimer = setInterval(() => {
-      const progress = Math.min(1, (Date.now() - started) / 700);
-      this.displayNetGain = target * progress;
-    }, 33);
     // 落印分三步浮现：面积数字 → 影响领地数 → 赛季分/名次。
     setTimeout(() => {
       this.stampStage = 1;
@@ -375,25 +388,36 @@ export struct SettlementPage {
         Circle()
           .width(132)
           .height(132)
-          .fill(Palette.layer(this.sport))
+          .fill(this.tokens().layer(this.sport))
           .opacity(this.inkOpacity)
           .scale({ x: this.inkScale, y: this.inkScale })
           .blur(10)
+        ForEach([0, 1, 2, 3, 4, 5], (i: number) => {
+          Circle()
+            .width(4)
+            .height(4)
+            .fill(this.tokens().accent)
+            .translate({
+              x: Math.cos(i * Math.PI / 3) * 34 * this.particleProgress,
+              y: Math.sin(i * Math.PI / 3) * 34 * this.particleProgress
+            })
+            .opacity(0.7 * (1 - this.particleProgress))
+        }, (i: number) => i.toString())
         Circle()
           .width(88)
           .height(88)
-          .fill(Palette.layer(this.sport))
+          .fill(this.tokens().layer(this.sport))
           .opacity(0.12)
         Circle()
           .width(76)
           .height(76)
           .fill(Color.Transparent)
-          .stroke(Palette.layer(this.sport))
+          .stroke(this.tokens().layer(this.sport))
           .strokeWidth(2 + (1 - this.ringProgress) * 8)
         Text('印')
           .fontSize(36)
           .fontWeight(FontWeight.Bold)
-          .fontColor(Palette.layer(this.sport))
+          .fontColor(this.tokens().layer(this.sport))
       }
       .width(88)
       .height(88)
@@ -401,7 +425,7 @@ export struct SettlementPage {
       .opacity(this.sealOpacity)
       Text('已落印')
         .fontSize(11)
-        .fontColor(Palette.layer(this.sport))
+        .fontColor(this.tokens().layer(this.sport))
         .opacity(this.sealOpacity)
     }
     .width('100%')
@@ -416,17 +440,17 @@ export struct SettlementPage {
         LoadingProgress()
           .width(32)
           .height(32)
-          .color(Palette.layer(this.sport))
+          .color(this.tokens().layer(this.sport))
           .margin({ top: Space.L, bottom: Space.L })
       } else if (this.missing) {
         Text('没有找到这条记录')
           .fontSize(20)
           .fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.ink'))
+          .fontColor(this.tokens().text)
           .width('100%')
         Text('它可能已经被删除。')
           .fontSize(13)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
           .width('100%')
         Column() {
           PrimaryButton({
@@ -447,7 +471,7 @@ export struct SettlementPage {
               Blank()
               Text('跳过')
                 .fontSize(12)
-                .fontColor($r('app.color.ink_secondary'))
+                .fontColor(this.tokens().textSecondary)
                 .height(28)
                 .padding({ left: 10, right: 10 })
                 .onClick(() => {
@@ -460,47 +484,56 @@ export struct SettlementPage {
             this.seal()
           }
         }
-        Text(this.titleText())
-          .fontSize(20)
-          .fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.ink'))
-          .width('100%')
+        Row({ space: 8 }) {
+          if (this.result === TerritoryResult.Granted) {
+            DrawCheck({ checked: true, boxSize: 22, color: this.tokens().layer(this.sport) })
+          }
+          Text(this.titleText())
+            .fontSize(20)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(this.tokens().text)
+            .layoutWeight(1)
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
         if (this.auxText().length > 0) {
           Text(this.auxText())
             .fontSize(13)
-            .fontColor($r('app.color.ink_secondary'))
+            .fontColor(this.tokens().textSecondary)
             .width('100%')
         }
         if (this.result === TerritoryResult.Granted) {
-          Text(Format.signedArea(this.displayNetGain))
-            .fontSize(32)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(Palette.layer(this.sport))
+          RollingNumber({
+            value: this.displayNetGain,
+            fontSize: 32,
+            signed: true,
+            color: this.tokens().layer(this.sport)
+          })
             .width('100%')
             .margin({ top: Space.S })
           if (this.gainedFromOthersM2 > 0) {
             Text(Copy.gainedFromOthers(this.gainedFromOthersM2, this.sport))
               .fontSize(13)
-              .fontColor($r('app.color.ink_secondary'))
+              .fontColor(this.tokens().textSecondary)
               .width('100%')
           }
           if (this.showMergedLine()) {
             Text(Copy.mergedGain(this.netGainM2))
               .fontSize(13)
-              .fontColor($r('app.color.ink_secondary'))
+              .fontColor(this.tokens().textSecondary)
               .width('100%')
           }
           if (this.layerTotalM2 > 0) {
             Text(Copy.layerTotal(this.layerTotalM2, this.sport))
               .fontSize(13)
-              .fontColor($r('app.color.ink'))
+              .fontColor(this.tokens().text)
               .width('100%')
               .margin({ top: Space.XS })
           }
           if (this.affectedTerritoryCount > 0) {
             Text('本次影响 ' + this.affectedTerritoryCount.toString() + ' 块领地')
               .fontSize(13)
-              .fontColor($r('app.color.ink_secondary'))
+              .fontColor(this.tokens().textSecondary)
               .width('100%')
               .opacity(this.stampStage >= 1 ? 1 : 0)
               .animation({ duration: 240, curve: Curve.EaseOut })
@@ -509,11 +542,11 @@ export struct SettlementPage {
             Row({ space: 8 }) {
               Text('赛季 +' + this.seasonPoints.toString() + ' 分')
                 .fontSize(13)
-                .fontColor($r('app.color.ink'))
+                .fontColor(this.tokens().text)
               if (this.seasonRank > 0) {
                 Text('本周第 ' + this.seasonRank.toString() + ' 名')
                   .fontSize(13)
-                  .fontColor(Palette.layer(this.sport))
+                  .fontColor(this.tokens().layer(this.sport))
               }
             }
             .width('100%')
@@ -525,8 +558,8 @@ export struct SettlementPage {
           Column() {
             PrimaryButton({
               label: '完成',
-              fillColor: Palette.layer(this.sport),
-              textColor: Palette.onLayer(this.sport),
+              fillColor: this.tokens().layer(this.sport),
+              textColor: this.tokens().onLayer(this.sport),
               onTap: () => {
                 this.complete();
               }
@@ -536,7 +569,7 @@ export struct SettlementPage {
           .margin({ top: Space.L })
           Text('查看记录')
             .fontSize(15)
-            .fontColor($r('app.color.ink_secondary'))
+            .fontColor(this.tokens().textSecondary)
             .width('100%')
             .height(Metric.TOUCH_MIN)
             .textAlign(TextAlign.Center)
@@ -551,8 +584,8 @@ export struct SettlementPage {
               PrimaryButton({
                 label: this.retrying ? '正在确认…' : '重新尝试',
                 isEnabled: !this.retrying,
-                fillColor: Palette.layer(this.sport),
-                textColor: Palette.onLayer(this.sport),
+                fillColor: this.tokens().layer(this.sport),
+                textColor: this.tokens().onLayer(this.sport),
                 onTap: () => {
                   this.retrySettle();
                 }
@@ -564,7 +597,7 @@ export struct SettlementPage {
             if (this.slow) {
               Text('先去看记录')
                 .fontSize(15)
-                .fontColor($r('app.color.ink'))
+                .fontColor(this.tokens().text)
                 .fontWeight(FontWeight.Medium)
                 .width('100%')
                 .height(48)
@@ -632,7 +665,7 @@ export struct SettlementPage {
           Rect()
             .width('100%')
             .height('100%')
-            .fill($r('app.color.paper'))
+            .fill(this.tokens().surface)
             .opacity(this.stampWash * 0.32)
             .hitTestBehavior(HitTestMode.None)
         }
@@ -643,16 +676,16 @@ export struct SettlementPage {
           this.resultBody()
         }
         .width('100%')
-        .backgroundColor($r('app.color.paper'))
+        .backgroundColor(this.tokens().surface)
         .borderRadius({ topLeft: Metric.SHEET_RADIUS, topRight: Metric.SHEET_RADIUS })
-        .border({ width: { top: 1 }, color: $r('app.color.line') })
+        .border({ width: { top: 1 }, color: this.tokens().line })
       }
       .width('100%')
       .height('100%')
-      .backgroundColor($r('app.color.paper'))
+      .backgroundColor(this.tokens().surface)
     }
     .hideTitleBar(true)
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(this.tokens().surface)
     .onBackPressed(() => {
       this.complete();
       return true;

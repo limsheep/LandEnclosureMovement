@@ -1,9 +1,10 @@
 import { AppStore } from '../services/AppStore';
 import { Format } from '../common/Format';
-import { Palette, Metrics as Metric, Space } from '../common/Theme';
+import { Palette, Metrics as Metric, Space, ThemeTokens } from '../common/Theme';
 import { Territory, TerritoryLineageEvent } from '../common/Types';
 import { EmblemItem } from '../services/ApiModels';
 import { AppError } from '../utils/Logger';
+import { ThemeService } from '../services/ThemeService';
 
 /**
  * 领地名片：名字、主人、面积、编年史与命名入口。
@@ -21,6 +22,8 @@ export struct TerritorySheet {
   onBattleReport: (id: string) => void = (id: string) => {
   };
   emblems: EmblemItem[] = [];
+  @StorageLink('appearance.theme') themeId: string = 'liquid_glass';
+  @StorageLink('app.dark') dark: boolean = false;
   onEmblem: (id: string, emblem: string) => Promise<Territory> =
     async (id: string, emblem: string): Promise<Territory> => new Territory();
   onRename: (id: string, name: string) => Promise<Territory> =
@@ -32,6 +35,13 @@ export struct TerritorySheet {
   @State error: string = '';
   @State emblemEditing: boolean = false;
   @State emblemError: string = '';
+
+  private tokens(): ThemeTokens {
+    const t = ThemeService.tokens();
+    t.id = this.themeId;
+    t.dark = this.dark;
+    return t;
+  }
 
   private isMine(): boolean {
     const user = AppStore.get().user;
@@ -133,12 +143,12 @@ export struct TerritorySheet {
       Text('编年史')
         .fontSize(12)
         .fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(this.tokens().textSecondary)
         .width('100%')
       if (this.territory.lineageEvents.length === 0) {
         Text('还没有故事。下一次落印、改名或划转，会被记在这里。')
           .fontSize(12)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
           .width('100%')
           .lineHeight(18)
       } else {
@@ -154,11 +164,11 @@ export struct TerritorySheet {
               Column({ space: 2 }) {
                 Text(this.eventLabel(event))
                   .fontSize(12)
-                  .fontColor($r('app.color.ink'))
+                  .fontColor(this.tokens().text)
                   .width('100%')
                 Text(Format.chineseDate(event.at))
                   .fontSize(10)
-                  .fontColor($r('app.color.ink_secondary'))
+                  .fontColor(this.tokens().textSecondary)
                   .width('100%')
               }
               .alignItems(HorizontalAlign.Start)
@@ -181,7 +191,7 @@ export struct TerritorySheet {
           .width(36)
           .height(4)
           .borderRadius(2)
-          .backgroundColor($r('app.color.line'))
+          .backgroundColor(this.tokens().line)
       }
       .width('100%')
       .justifyContent(FlexAlign.Center)
@@ -191,14 +201,14 @@ export struct TerritorySheet {
         Text(Format.sportName(this.territory.sport))
           .fontSize(12)
           .fontWeight(FontWeight.Medium)
-          .fontColor(Palette.onLayer(this.territory.sport))
-          .backgroundColor(Palette.layer(this.territory.sport))
+          .fontColor(this.tokens().onLayer(this.territory.sport))
+          .backgroundColor(this.tokens().layer(this.territory.sport))
           .padding({ left: 8, right: 8, top: 2, bottom: 2 })
           .borderRadius(8)
         Blank()
         Text('关闭')
           .fontSize(13)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
           .width(Metric.TOUCH_MIN)
           .height(Metric.TOUCH_MIN)
           .textAlign(TextAlign.Center)
@@ -226,30 +236,30 @@ export struct TerritorySheet {
         Text(this.nameLabel())
           .fontSize(26)
           .fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.ink'))
+          .fontColor(this.tokens().text)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .layoutWeight(1)
         if (this.isMine() && !this.editing) {
           Text(this.territory.name.length > 0 ? '改名' : '命名')
             .fontSize(12)
-            .fontColor($r('app.color.ink'))
+            .fontColor(this.tokens().text)
             .height(32)
             .padding({ left: 10, right: 10 })
             .borderRadius(16)
             .borderWidth(1)
-            .borderColor($r('app.color.line'))
+            .borderColor(this.tokens().line)
             .onClick(() => {
               this.startEdit();
             })
           Text('徽记')
             .fontSize(12)
-            .fontColor($r('app.color.ink'))
+            .fontColor(this.tokens().text)
             .height(32)
             .padding({ left: 10, right: 10 })
             .borderRadius(16)
             .borderWidth(1)
-            .borderColor($r('app.color.line'))
+            .borderColor(this.tokens().line)
             .onClick(() => {
               this.emblemEditing = !this.emblemEditing;
               this.emblemError = '';
@@ -271,7 +281,7 @@ export struct TerritorySheet {
           Row({ space: 8 }) {
             Text('取消')
               .fontSize(13)
-              .fontColor($r('app.color.ink_secondary'))
+              .fontColor(this.tokens().textSecondary)
               .height(36)
               .padding({ left: 10, right: 10 })
               .onClick(() => {
@@ -295,14 +305,14 @@ export struct TerritorySheet {
           if (this.error.length > 0) {
             Text(this.error)
               .fontSize(12)
-              .fontColor($r('app.color.danger'))
+              .fontColor(this.tokens().danger)
               .width('100%')
           }
         }
         .width('100%')
         .padding(10)
         .borderRadius(12)
-        .backgroundColor($r('app.color.paper'))
+        .backgroundColor(this.tokens().surface)
       }
 
       if (this.emblemEditing) {
@@ -314,17 +324,17 @@ export struct TerritorySheet {
                   Text(emblem.name)
                     .fontSize(16)
                     .fontWeight(FontWeight.Medium)
-                    .fontColor(emblem.unlocked ? Palette.PENDING : $r('app.color.ink_secondary'))
+                    .fontColor(emblem.unlocked ? Palette.PENDING : this.tokens().textSecondary)
                     .width(34)
                     .height(34)
                     .textAlign(TextAlign.Center)
                     .borderRadius(17)
                     .borderWidth(1)
-                    .borderColor(emblem.unlocked ? Palette.PENDING : $r('app.color.line'))
+                    .borderColor(emblem.unlocked ? Palette.PENDING : this.tokens().line)
                     .opacity(emblem.unlocked ? 1 : 0.45)
                   Text(emblem.unlocked ? '可用' : emblem.threshold.toString() + ' 印')
                     .fontSize(8)
-                    .fontColor($r('app.color.ink_secondary'))
+                    .fontColor(this.tokens().textSecondary)
                 }
                 .width('100%')
                 .onClick(() => {
@@ -342,37 +352,37 @@ export struct TerritorySheet {
           if (this.emblemError.length > 0) {
             Text(this.emblemError)
               .fontSize(11)
-              .fontColor($r('app.color.danger'))
+              .fontColor(this.tokens().danger)
               .width('100%')
           }
         }
         .width('100%')
         .padding(10)
         .borderRadius(12)
-        .backgroundColor($r('app.color.paper'))
+        .backgroundColor(this.tokens().surface)
       }
 
       Text(this.ownerLabel())
         .fontSize(14)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(this.tokens().textSecondary)
         .width('100%')
         .margin({ top: 2 })
 
       Text(Format.area(this.territory.areaM2))
         .fontSize(32)
         .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
+        .fontColor(this.tokens().text)
         .width('100%')
 
       if (this.acquiredLabel().length > 0) {
         Text(this.acquiredLabel())
           .fontSize(13)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
           .width('100%')
       }
 
       Divider()
-        .color($r('app.color.line'))
+        .color(this.tokens().line)
         .margin({ top: 6, bottom: 6 })
 
       this.chronicle()
@@ -380,7 +390,7 @@ export struct TerritorySheet {
       Row() {
         Text('查看完整编年史  ›')
           .fontSize(13)
-          .fontColor($r('app.color.ink'))
+          .fontColor(this.tokens().text)
           .layoutWeight(1)
           .height(36)
           .onClick(() => {
@@ -388,7 +398,7 @@ export struct TerritorySheet {
           })
         Text('生成战报  ›')
           .fontSize(13)
-          .fontColor($r('app.color.ink'))
+          .fontColor(this.tokens().text)
           .height(36)
           .onClick(() => {
             this.onBattleReport(this.territory.id);
@@ -400,7 +410,7 @@ export struct TerritorySheet {
         Text('放弃这块领地')
           .fontSize(16)
           .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.danger'))
+          .fontColor(this.tokens().danger)
           .width('100%')
           .height(48)
           .textAlign(TextAlign.Center)
@@ -414,7 +424,7 @@ export struct TerritorySheet {
     .width('100%')
     .alignItems(HorizontalAlign.Start)
     .padding({ left: Space.XL, right: Space.XL, top: 0, bottom: Space.XL })
-    .backgroundColor($r('app.color.sheet'))
+    .backgroundColor(this.tokens().overlay)
     .borderRadius({ topLeft: Metric.SHEET_RADIUS, topRight: Metric.SHEET_RADIUS })
     .onClick(() => {
     })

@@ -7,6 +7,7 @@ import { Geo } from '../common/Geo';
 import { AppConfig } from '../services/Config';
 import { ChangeItem } from '../services/ApiModels';
 import { Logger } from '../utils/Logger';
+import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'MapBridge';
 
@@ -310,7 +311,8 @@ export class MapBridge {
     this.clearTerritories();
     const seq = ++this.renderSeq;
     let markersLeft = 50;
-    let labelsLeft = 12;
+    const configuredLabels = AppStorage.get<number>('map.labelLimit');
+    let labelsLeft = configuredLabels === undefined ? 12 : Math.max(6, Math.min(20, configuredLabels));
     const labelsEnabled = AppStorage.get<boolean>('settings.mapLabels') !== false;
     for (const territory of list) {
       const own = territory.owner.id === ownUserId;
@@ -438,8 +440,8 @@ export class MapBridge {
     const fillAlpha = own ? (pending ? 0.10 : 0.32) : 0.16;
     const strokeAlpha = own ? 1.0 : 0.7;
     const widthVp = own ? 3 : 1.5;
-    const fillColor = Palette.argb(pending ? Palette.PENDING : Palette.layer(sport), fillAlpha);
-    const strokeColor = Palette.argb(pending ? Palette.PENDING : Palette.layer(sport), strokeAlpha);
+    const fillColor = Palette.argb(pending ? Palette.PENDING : ThemeService.tokens().layer(sport), fillAlpha);
+    const strokeColor = Palette.argb(pending ? Palette.PENDING : ThemeService.tokens().layer(sport), strokeAlpha);
     for (const polygonRings of geometry.coordinates) {
       if (polygonRings.length === 0) {
         continue;
@@ -582,7 +584,7 @@ export class MapBridge {
     const options: mapCommon.MapPolylineOptions = {
       points: latLngs,
       clickable: false,
-      color: Palette.argb(Palette.layer(sport), 1.0),
+      color: Palette.argb(ThemeService.tokens().layer(sport), 1.0),
       width: vp2px(4),
       geodesic: false,
       jointType: mapCommon.JointType.DEFAULT,
@@ -1002,20 +1004,20 @@ export struct MapCanvas {
         Column({ space: 12 }) {
           Text('地图没有加载出来')
             .fontSize(15)
-            .fontColor($r('app.color.ink'))
+            .fontColor(ThemeService.tokens().text)
           Text('网络或定位服务暂时不可用，可以重试一次。')
             .fontSize(13)
-            .fontColor($r('app.color.ink_secondary'))
+            .fontColor(ThemeService.tokens().textSecondary)
             .textAlign(TextAlign.Center)
           Button('重新加载')
             .type(ButtonType.Normal)
             .fontSize(15)
-            .fontColor($r('app.color.ink'))
+            .fontColor(ThemeService.tokens().text)
             .height(40)
             .borderRadius(20)
             .borderWidth(1)
-            .borderColor($r('app.color.line'))
-            .backgroundColor($r('app.color.paper'))
+            .borderColor(ThemeService.tokens().line)
+            .backgroundColor(ThemeService.tokens().canvas)
             .onClick(() => {
               this.retryMap();
             })
@@ -1023,7 +1025,7 @@ export struct MapCanvas {
         .width('100%')
         .height('100%')
         .justifyContent(FlexAlign.Center)
-        .backgroundColor($r('app.color.paper'))
+        .backgroundColor(ThemeService.tokens().canvas)
       }
     }
     .width('100%')

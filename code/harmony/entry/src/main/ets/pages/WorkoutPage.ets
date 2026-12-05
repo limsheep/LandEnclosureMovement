@@ -13,6 +13,7 @@ import { Events, EventBus } from '../utils/EventBus';
 import { Logger } from '../utils/Logger';
 import { MapBridge, MapCanvas } from '../components/MapCanvas';
 import { PrimaryButton } from '../components/PrimaryButton';
+import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'WorkoutPage';
 
@@ -286,7 +287,7 @@ export struct WorkoutPage {
       },
       secondaryButton: {
         value: '确认结束',
-        fontColor: Palette.layer(this.sport),
+        fontColor: ThemeService.tokens().layer(this.sport),
         action: () => {
           this.finishWorkout();
         }
@@ -321,7 +322,7 @@ export struct WorkoutPage {
       Row() {
         Text('‹ 收起到地图')
           .fontSize(13)
-          .fontColor($r('app.color.ink'))
+          .fontColor(ThemeService.tokens().text)
           .height(Metric.TOUCH_MIN)
           .padding({ left: Space.S, right: Space.S })
           .accessibilityText('收起到地图')
@@ -331,7 +332,7 @@ export struct WorkoutPage {
         Blank()
         Text(this.snap.signalWeak ? '信号弱' : Copy.signalGood())
           .fontSize(13)
-          .fontColor(this.snap.signalWeak ? Palette.PENDING : $r('app.color.ink_secondary'))
+          .fontColor(this.snap.signalWeak ? Palette.PENDING : ThemeService.tokens().textSecondary)
       }
       .width('100%')
       .height(Metric.TOUCH_MIN)
@@ -341,11 +342,11 @@ export struct WorkoutPage {
       Text(Format.sportName(this.sport))
         .fontSize(16)
         .fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
     }
     .width('100%')
     .height(48)
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(ThemeService.tokens().canvas)
   }
 
   private closePercent(): number {
@@ -390,7 +391,7 @@ export struct WorkoutPage {
       return Palette.PENDING;
     }
     if (this.snap.canClose) {
-      return Palette.layer(this.sport);
+      return ThemeService.tokens().layer(this.sport);
     }
     return Palette.INK_SECONDARY;
   }
@@ -403,7 +404,7 @@ export struct WorkoutPage {
           .width(52)
           .height(52)
           .color(this.closeColor())
-          .backgroundColor($r('app.color.line'))
+          .backgroundColor(ThemeService.tokens().line)
           .style({ strokeWidth: 5 })
         Text(this.closeGapLabel())
           .fontSize(10)
@@ -419,13 +420,13 @@ export struct WorkoutPage {
       Column({ space: 2 }) {
         Text(this.compassText())
           .fontSize(13)
-          .fontColor(this.snap.signalWeak ? $r('app.color.pending') : $r('app.color.ink'))
+          .fontColor(this.snap.signalWeak ? ThemeService.tokens().accent : ThemeService.tokens().text)
           .width('100%')
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Text('收口罗盘')
           .fontSize(10)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
       }
       .alignItems(HorizontalAlign.Start)
@@ -443,19 +444,19 @@ export struct WorkoutPage {
       Text(Format.clock(this.snap.durationS))
         .fontSize(32)
         .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .width('100%')
         .height(36)
         .textAlign(TextAlign.Center)
       Row() {
         Text(Format.distance(this.snap.distanceM))
           .fontSize(16)
-          .fontColor($r('app.color.ink'))
+          .fontColor(ThemeService.tokens().text)
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
         Text(this.paceText())
           .fontSize(16)
-          .fontColor($r('app.color.ink'))
+          .fontColor(ThemeService.tokens().text)
           .layoutWeight(1)
           .textAlign(TextAlign.Center)
       }
@@ -464,7 +465,7 @@ export struct WorkoutPage {
       if (this.snap.previewAreaM2 > 0) {
         Text('预计圈住 ' + Format.area(this.snap.previewAreaM2))
           .fontSize(13)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
           .height(20)
           .textAlign(TextAlign.Center)
@@ -485,8 +486,8 @@ export struct WorkoutPage {
         Column() {
           PrimaryButton({
             label: '结束',
-            fillColor: Palette.layer(this.sport),
-            textColor: Palette.onLayer(this.sport),
+            fillColor: ThemeService.tokens().layer(this.sport),
+            textColor: ThemeService.tokens().onLayer(this.sport),
             onTap: () => {
               this.confirmEnd();
             }
@@ -500,7 +501,7 @@ export struct WorkoutPage {
     .width('100%')
     .constraintSize({ minHeight: Metric.INFO_PANEL_HEIGHT })
     .padding({ left: Space.L, right: Space.L, top: Space.M, bottom: Space.M })
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(ThemeService.tokens().canvas)
     .borderRadius({ topLeft: Metric.SHEET_RADIUS, topRight: Metric.SHEET_RADIUS })
   }
 
@@ -529,14 +530,14 @@ export struct WorkoutPage {
             Row() {
               Text('回到位置')
                 .fontSize(13)
-                .fontColor($r('app.color.ink'))
+                .fontColor(ThemeService.tokens().text)
             }
             .height(Metric.TOUCH_MIN)
             .padding({ left: Space.M, right: Space.M })
             .borderRadius(20)
             .borderWidth(1)
-            .borderColor($r('app.color.line'))
-            .backgroundColor($r('app.color.paper'))
+            .borderColor(ThemeService.tokens().line)
+            .backgroundColor(ThemeService.tokens().canvas)
             .margin({ right: Space.M, bottom: Space.M })
             .accessibilityText('回到位置')
             .onClick(() => {
@@ -550,9 +551,9 @@ export struct WorkoutPage {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor($r('app.color.paper'))
+      .backgroundColor(ThemeService.tokens().canvas)
     }
     .hideTitleBar(true)
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(ThemeService.tokens().canvas)
   }
 }

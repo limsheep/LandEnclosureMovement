@@ -1,9 +1,10 @@
 import { Format } from '../common/Format';
-import { Palette, Space } from '../common/Theme';
+import { Palette, Space, ThemeTokens } from '../common/Theme';
 import { Sport } from '../common/Types';
 import { BountyItem, BountyResponse, SeasonEntry, SeasonLeaderboard, SeasonSummary } from '../services/ApiModels';
 import { ApiClient } from '../services/ApiClient';
 import { Nav } from '../services/Nav';
+import { ThemeService } from '../services/ThemeService';
 import { Logger } from '../utils/Logger';
 
 const TAG: string = 'SeasonPage';
@@ -18,6 +19,17 @@ export struct SeasonPage {
   @State scope: string = 'city';
   @State loading: boolean = true;
   @State failed: boolean = false;
+  @StorageLink('appearance.theme') themeId: string = 'liquid_glass';
+  @StorageLink('app.dark') dark: boolean = false;
+  @State bountyIndex: number = 0;
+  @State bountyDragX: number = 0;
+
+  private tokens(): ThemeTokens {
+    const t = ThemeService.tokens();
+    t.id = this.themeId;
+    t.dark = this.dark;
+    return t;
+  }
 
   aboutToAppear(): void {
     this.load();
@@ -85,7 +97,7 @@ export struct SeasonPage {
     Row() {
       Text('‹')
         .fontSize(26)
-        .fontColor($r('app.color.ink'))
+        .fontColor(this.tokens().text)
         .width(40)
         .height(40)
         .textAlign(TextAlign.Center)
@@ -95,12 +107,12 @@ export struct SeasonPage {
       Text('赛季')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
+        .fontColor(this.tokens().text)
         .margin({ left: 4 })
       Blank()
       Text('第 ' + this.summary.weekId)
         .fontSize(10)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(this.tokens().textSecondary)
     }
     .width('100%')
     .height(52)
@@ -113,28 +125,28 @@ export struct SeasonPage {
       Row() {
         Text('本赛季')
           .fontSize(12)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
         Blank()
         Text('剩余 ' + this.remainingLabel())
           .fontSize(11)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
       }
       .width('100%')
       Text(this.summary.points.toString())
         .fontSize(40)
         .fontWeight(FontWeight.Bold)
-        .fontColor(Palette.layer(this.sport))
+        .fontColor(this.tokens().layer(this.sport))
         .width('100%')
       Row() {
         Text('下一里程碑 ' + this.nextMilestone().toString())
           .fontSize(12)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
         Blank()
         Text(this.summary.cityRank !== null
           ? '本城第 ' + this.summary.cityRank.toString()
           : '本城未上榜')
           .fontSize(12)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
       }
       .width('100%')
       Progress({
@@ -145,17 +157,17 @@ export struct SeasonPage {
       })
         .width('100%')
         .height(6)
-        .color(Palette.layer(this.sport))
-        .backgroundColor($r('app.color.line'))
+        .color(this.tokens().layer(this.sport))
+        .backgroundColor(this.tokens().line)
       Text('每日悬赏已完成 ' + this.completedBounties().toString() + ' / 3')
         .fontSize(10)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(this.tokens().textSecondary)
         .width('100%')
     }
     .width('100%')
     .padding(14)
     .borderRadius(14)
-    .backgroundColor($r('app.color.sheet'))
+    .backgroundColor(this.tokens().overlay)
   }
 
   private completedBounties(): number {
@@ -190,16 +202,16 @@ export struct SeasonPage {
       Text(threshold.toString() + ' 分')
         .fontSize(13)
         .fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.ink'))
+        .fontColor(this.tokens().text)
       Text('装饰奖励')
         .fontSize(10)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(this.tokens().textSecondary)
         .margin({ left: 8 })
       Blank()
       if (this.rewardClaimed(threshold)) {
         Text('已领取')
           .fontSize(12)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
       } else if (this.summary.points >= threshold) {
         Text('领取')
           .fontSize(12)
@@ -207,20 +219,176 @@ export struct SeasonPage {
           .height(28)
           .padding({ left: 12, right: 12 })
           .borderRadius(14)
-          .backgroundColor(Palette.layer(this.sport))
+          .backgroundColor(this.tokens().layer(this.sport))
           .onClick(() => {
             this.claimReward(threshold);
           })
       } else {
         Text('未解锁')
           .fontSize(12)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
       }
     }
     .width('100%')
     .height(44)
     .padding({ left: 12, right: 12 })
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(this.tokens().surface)
+  }
+
+  private relativeBounty(index: number): number {
+    const total = this.bounties.bounties.length;
+    if (total <= 0) {
+      return 0;
+    }
+    return (index - this.bountyIndex + total) % total;
+  }
+
+  @Builder
+  bountyStackCard(bounty: BountyItem, index: number) {
+    Stack({ alignContent: Alignment.TopStart }) {
+      Column({ space: 6 }) {
+        Row() {
+          Text(bounty.title)
+            .fontSize(16)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.tokens().text)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .layoutWeight(1)
+          Text(bounty.completed ? '已领取' : '+' + bounty.points.toString() + ' 分')
+            .fontSize(12)
+            .fontColor(bounty.completed ? Palette.PENDING : this.tokens().accentText)
+        }
+        .width('100%')
+        Text(bounty.description)
+          .fontSize(12)
+          .fontColor(this.tokens().textSecondary)
+          .width('100%')
+          .maxLines(2)
+        Progress({
+          value: Math.min(100, bounty.target <= 0 ? 0 : bounty.progress / bounty.target * 100),
+          total: 100,
+          type: ProgressType.Linear
+        })
+          .width('100%')
+          .height(5)
+          .color(bounty.completed ? Palette.PENDING : this.tokens().layer(this.sport))
+          .backgroundColor(this.tokens().line)
+        Row() {
+          Text(Math.min(bounty.progress, bounty.target).toString() + ' / ' +
+            bounty.target.toString())
+            .fontSize(10)
+            .fontColor(this.tokens().textSecondary)
+          Blank()
+          Text(this.relativeBounty(index) === 0 ? '左右滑动' : '')
+            .fontSize(10)
+            .fontColor(this.tokens().textTertiary)
+        }
+        .width('100%')
+      }
+      .width('100%')
+      .padding(14)
+      .alignItems(HorizontalAlign.Start)
+      .opacity(this.relativeBounty(index) === 0 ? 1 : 0)
+    }
+    .width('100%')
+    .height(150)
+    .borderRadius(20)
+    .backgroundColor(this.tokens().surfaceRaised)
+    .borderWidth(1)
+    .borderColor(this.tokens().line)
+    .shadow({
+      radius: this.relativeBounty(index) === 0 ? 16 : 8,
+      color: this.tokens().shadowColor,
+      offsetX: 0,
+      offsetY: this.relativeBounty(index) === 0 ? 8 : 3
+    })
+    .translate({ x: this.relativeBounty(index) === 0 ? this.bountyDragX : 0, y: this.relativeBounty(index) * 8 })
+    .scale({ x: 1 - this.relativeBounty(index) * 0.04, y: 1 - this.relativeBounty(index) * 0.04 })
+    .zIndex(10 - this.relativeBounty(index))
+    .onClick(() => {
+      if (this.relativeBounty(index) === 0 && this.bounties.bounties.length > 1) {
+        this.bountyIndex = (this.bountyIndex + 1) % this.bounties.bounties.length;
+      }
+    })
+    .gesture(
+      PanGesture({ fingers: 1, direction: PanDirection.Horizontal, distance: 6 })
+        .onActionUpdate((event: GestureEvent) => {
+          if (this.relativeBounty(index) === 0) {
+            this.bountyDragX = event.offsetX;
+          }
+        })
+        .onActionEnd(() => {
+          if (this.relativeBounty(index) !== 0) {
+            return;
+          }
+          if (Math.abs(this.bountyDragX) > 80 && this.bounties.bounties.length > 1) {
+            this.bountyIndex = (this.bountyIndex + 1) % this.bounties.bounties.length;
+          }
+          animateTo({ duration: 280, curve: Curve.EaseOut }, () => {
+            this.bountyDragX = 0;
+          });
+        })
+    )
+    .parallelGesture(
+      SwipeGesture({ fingers: 1, direction: SwipeDirection.Horizontal, speed: 100 })
+        .onAction(() => {
+          if (this.relativeBounty(index) === 0 && this.bounties.bounties.length > 1) {
+            this.bountyIndex = (this.bountyIndex + 1) % this.bounties.bounties.length;
+          }
+        })
+    )
+  }
+
+  @Builder
+  bountyStack() {
+    Column({ space: 8 }) {
+      if (this.bounties.bounties.length === 0) {
+        Text('今天还没有悬赏')
+          .fontSize(13)
+          .fontColor(this.tokens().textSecondary)
+          .width('100%')
+          .padding(20)
+          .textAlign(TextAlign.Center)
+      } else {
+        Stack({ alignContent: Alignment.Top }) {
+          ForEach(this.bounties.bounties, (bounty: BountyItem, index: number) => {
+            if (this.relativeBounty(index) <= 2) {
+              this.bountyStackCard(bounty, index)
+            }
+          }, (bounty: BountyItem) => bounty.id)
+        }
+        .width('100%')
+        .height(180)
+        .onClick(() => {
+          if (this.bounties.bounties.length > 1) {
+            this.bountyIndex = (this.bountyIndex + 1) % this.bounties.bounties.length;
+          }
+        })
+        .parallelGesture(
+          SwipeGesture({ fingers: 1, direction: SwipeDirection.Horizontal, speed: 80 })
+            .onAction(() => {
+              if (this.bounties.bounties.length > 1) {
+                this.bountyIndex = (this.bountyIndex + 1) % this.bounties.bounties.length;
+              }
+            })
+        )
+        Row() {
+          Text((this.bountyIndex + 1).toString() + ' / ' + this.bounties.bounties.length.toString())
+            .fontSize(11)
+            .fontColor(this.tokens().textSecondary)
+          Blank()
+          Text('下一张 ›')
+            .fontSize(11)
+            .fontColor(this.tokens().text)
+            .onClick(() => {
+              this.bountyIndex = (this.bountyIndex + 1) % this.bounties.bounties.length;
+            })
+        }
+        .width('100%')
+      }
+    }
+    .width('100%')
   }
 
   @Builder
@@ -230,16 +398,16 @@ export struct SeasonPage {
         Text(bounty.title)
           .fontSize(13)
           .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.ink'))
+          .fontColor(this.tokens().text)
         Blank()
         Text(bounty.completed ? '已领取' : '+' + bounty.points.toString() + ' 分')
           .fontSize(11)
-          .fontColor(bounty.completed ? Palette.PENDING : $r('app.color.ink_secondary'))
+          .fontColor(bounty.completed ? Palette.PENDING : this.tokens().textSecondary)
       }
       .width('100%')
       Text(bounty.description)
         .fontSize(10)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(this.tokens().textSecondary)
         .width('100%')
       Progress({
         value: Math.min(100, bounty.target <= 0 ? 0 : bounty.progress / bounty.target * 100),
@@ -248,19 +416,19 @@ export struct SeasonPage {
       })
         .width('100%')
         .height(5)
-        .color(bounty.completed ? Palette.PENDING : Palette.layer(this.sport))
-        .backgroundColor($r('app.color.line'))
+        .color(bounty.completed ? Palette.PENDING : this.tokens().layer(this.sport))
+        .backgroundColor(this.tokens().line)
       Text(Math.min(bounty.progress, bounty.target).toString() + ' / ' +
         bounty.target.toString())
         .fontSize(9)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(this.tokens().textSecondary)
         .width('100%')
         .textAlign(TextAlign.End)
     }
     .width('100%')
     .padding(12)
     .borderRadius(12)
-    .backgroundColor($r('app.color.sheet'))
+    .backgroundColor(this.tokens().overlay)
   }
 
   @Builder
@@ -268,23 +436,23 @@ export struct SeasonPage {
     Row({ space: 10 }) {
       Text(entry.rank.toString())
         .fontSize(13)
-        .fontColor(entry.rank <= 3 ? Palette.PENDING : $r('app.color.ink_secondary'))
+        .fontColor(entry.rank <= 3 ? Palette.PENDING : this.tokens().textSecondary)
         .width(24)
       Text(entry.user.nickname)
         .fontSize(14)
-        .fontColor($r('app.color.ink'))
+        .fontColor(this.tokens().text)
         .layoutWeight(1)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
       Text(entry.points.toString() + ' 分')
         .fontSize(13)
         .fontWeight(mine ? FontWeight.Medium : FontWeight.Regular)
-        .fontColor(mine ? Palette.layer(this.sport) : $r('app.color.ink'))
+        .fontColor(mine ? this.tokens().layer(this.sport) : this.tokens().text)
     }
     .width('100%')
     .height(44)
     .padding({ left: 14, right: 14 })
-    .backgroundColor(mine ? $r('app.color.line') : $r('app.color.paper'))
+    .backgroundColor(mine ? this.tokens().line : this.tokens().surface)
   }
 
   build() {
@@ -296,7 +464,7 @@ export struct SeasonPage {
             LoadingProgress()
               .width(32)
               .height(32)
-              .color($r('app.color.ink_secondary'))
+              .color(this.tokens().textSecondary)
           }
           .width('100%')
           .layoutWeight(1)
@@ -305,15 +473,15 @@ export struct SeasonPage {
           Column({ space: 12 }) {
             Text('赛季暂时打不开')
               .fontSize(15)
-              .fontColor($r('app.color.ink'))
+              .fontColor(this.tokens().text)
             Text('重新加载')
               .fontSize(14)
-              .fontColor($r('app.color.ink'))
+              .fontColor(this.tokens().text)
               .height(40)
               .padding({ left: 16, right: 16 })
               .borderRadius(20)
               .borderWidth(1)
-              .borderColor($r('app.color.line'))
+              .borderColor(this.tokens().line)
               .onClick(() => {
                 this.load();
               })
@@ -328,12 +496,12 @@ export struct SeasonPage {
                 ForEach([Sport.Run, Sport.Ride, Sport.Walk], (sport: Sport) => {
                   Text(Format.sportName(sport))
                     .fontSize(13)
-                    .fontColor(this.sport === sport ? Palette.WHITE : $r('app.color.ink'))
+                    .fontColor(this.sport === sport ? Palette.WHITE : this.tokens().text)
                     .height(32)
                     .layoutWeight(1)
                     .textAlign(TextAlign.Center)
                     .borderRadius(16)
-                    .backgroundColor(this.sport === sport ? Palette.layer(sport) : $r('app.color.sheet'))
+                    .backgroundColor(this.sport === sport ? this.tokens().layer(sport) : this.tokens().overlay)
                     .onClick(() => {
                       this.changeSport(sport);
                     })
@@ -347,47 +515,42 @@ export struct SeasonPage {
 
                 Text('每日悬赏')
                   .fontSize(12)
-                  .fontColor($r('app.color.ink_secondary'))
+                  .fontColor(this.tokens().textSecondary)
                   .width('100%')
-                Column({ space: 8 }) {
-                  ForEach(this.bounties.bounties, (bounty: BountyItem) => {
-                    this.bountyCard(bounty)
-                  }, (bounty: BountyItem) => bounty.id)
-                }
-                .width('100%')
+                this.bountyStack()
 
                 Text('赛季奖励')
                   .fontSize(12)
-                  .fontColor($r('app.color.ink_secondary'))
+                  .fontColor(this.tokens().textSecondary)
                   .width('100%')
                 Column() {
                   ForEach(this.summary.milestones, (threshold: number) => {
                     this.rewardRow(threshold)
-                    Divider().color($r('app.color.line')).strokeWidth(1)
+                    Divider().color(this.tokens().line).strokeWidth(1)
                   }, (threshold: number) => threshold.toString())
                 }
                 .width('100%')
                 .borderRadius(12)
-                .backgroundColor($r('app.color.paper'))
+                .backgroundColor(this.tokens().surface)
 
                 Row({ space: 8 }) {
                   Text('本城')
                     .fontSize(12)
-                    .fontColor(this.scope === 'city' ? Palette.WHITE : $r('app.color.ink'))
+                    .fontColor(this.scope === 'city' ? Palette.WHITE : this.tokens().text)
                     .height(30)
                     .padding({ left: 14, right: 14 })
                     .borderRadius(15)
-                    .backgroundColor(this.scope === 'city' ? Palette.INK : $r('app.color.sheet'))
+                    .backgroundColor(this.scope === 'city' ? Palette.INK : this.tokens().overlay)
                     .onClick(() => {
                       this.changeScope('city');
                     })
                   Text('全国')
                     .fontSize(12)
-                    .fontColor(this.scope === 'national' ? Palette.WHITE : $r('app.color.ink'))
+                    .fontColor(this.scope === 'national' ? Palette.WHITE : this.tokens().text)
                     .height(30)
                     .padding({ left: 14, right: 14 })
                     .borderRadius(15)
-                    .backgroundColor(this.scope === 'national' ? Palette.INK : $r('app.color.sheet'))
+                    .backgroundColor(this.scope === 'national' ? Palette.INK : this.tokens().overlay)
                     .onClick(() => {
                       this.changeScope('national');
                     })
@@ -398,12 +561,12 @@ export struct SeasonPage {
                 Column() {
                   ForEach(this.board.entries, (entry: SeasonEntry) => {
                     this.boardRow(entry, this.board.self !== null && entry.user.id === this.board.self.user.id)
-                    Divider().color($r('app.color.line')).strokeWidth(1)
+                    Divider().color(this.tokens().line).strokeWidth(1)
                   }, (entry: SeasonEntry) => entry.user.id)
                   if (this.board.entries.length === 0) {
                     Text('本赛季还没有人得分')
                       .fontSize(13)
-                      .fontColor($r('app.color.ink_secondary'))
+                      .fontColor(this.tokens().textSecondary)
                       .width('100%')
                       .padding(20)
                       .textAlign(TextAlign.Center)
@@ -411,7 +574,7 @@ export struct SeasonPage {
                 }
                 .width('100%')
                 .borderRadius(12)
-                .backgroundColor($r('app.color.paper'))
+                .backgroundColor(this.tokens().surface)
               }
               .padding({ left: 16, right: 16 })
             }
@@ -424,9 +587,9 @@ export struct SeasonPage {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor($r('app.color.paper'))
+      .backgroundColor(this.tokens().surface)
     }
     .hideTitleBar(true)
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(this.tokens().surface)
   }
 }

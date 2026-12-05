@@ -1,10 +1,11 @@
-import { Palette } from '../common/Theme';
+import { Palette, ThemeTokens } from '../common/Theme';
 import { PassportResponse, StampItem } from '../services/ApiModels';
 import { CityStamp, CityWeeklyResponse, CityWeeklyRow } from '../common/Types';
 import { Format } from '../common/Format';
 import { ApiClient } from '../services/ApiClient';
 import { Nav } from '../services/Nav';
 import { Logger } from '../utils/Logger';
+import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'PassportPage';
 
@@ -16,6 +17,8 @@ export struct PassportPage {
   @State failed: boolean = false;
   @State cityStamps: CityStamp[] = [];
   @State weekly: CityWeeklyResponse = new CityWeeklyResponse();
+  @StorageLink('appearance.theme') themeId: string = 'liquid_glass';
+  @StorageLink('app.dark') dark: boolean = false;
 
   aboutToAppear(): void {
     this.load();
@@ -47,6 +50,13 @@ export struct PassportPage {
     run();
   }
 
+  private tokens(): ThemeTokens {
+    const t = ThemeService.tokens();
+    t.id = this.themeId;
+    t.dark = this.dark;
+    return t;
+  }
+
   /** 城市印章合计面积。 */
   private cityAreaM2(): number {
     let sum = 0;
@@ -61,7 +71,7 @@ export struct PassportPage {
     Row() {
       Text('‹')
         .fontSize(26)
-        .fontColor($r('app.color.ink'))
+        .fontColor(this.tokens().text)
         .width(40)
         .height(40)
         .textAlign(TextAlign.Center)
@@ -71,7 +81,7 @@ export struct PassportPage {
       Text('印章护照')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
+        .fontColor(this.tokens().text)
         .margin({ left: 4 })
       Blank()
     }
@@ -88,33 +98,33 @@ export struct PassportPage {
           .width(46)
           .height(46)
           .fill(stamp.earned ? Palette.PENDING : Color.Transparent)
-          .stroke(stamp.earned ? Palette.PENDING : $r('app.color.line'))
+          .stroke(stamp.earned ? Palette.PENDING : this.tokens().line)
           .strokeWidth(1)
           .opacity(stamp.earned ? 0.18 : 1)
         Circle()
           .width(38)
           .height(38)
           .fill(Color.Transparent)
-          .stroke(stamp.earned ? Palette.PENDING : $r('app.color.line'))
+          .stroke(stamp.earned ? Palette.PENDING : this.tokens().line)
           .strokeWidth(1)
         Text(stamp.earned ? stamp.name.substring(0, 1) : '？')
           .fontSize(16)
           .fontWeight(FontWeight.Medium)
-          .fontColor(stamp.earned ? Palette.PENDING : $r('app.color.ink_secondary'))
+          .fontColor(stamp.earned ? Palette.PENDING : this.tokens().textSecondary)
       }
       .width(46)
       .height(46)
 
       Text(stamp.name)
         .fontSize(11)
-        .fontColor(stamp.earned ? $r('app.color.ink') : $r('app.color.ink_secondary'))
+        .fontColor(stamp.earned ? this.tokens().text : this.tokens().textSecondary)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .width('100%')
         .textAlign(TextAlign.Center)
       Text(stamp.earned ? '已获得' : '未解锁')
         .fontSize(9)
-        .fontColor(stamp.earned ? Palette.PENDING : $r('app.color.ink_secondary'))
+        .fontColor(stamp.earned ? Palette.PENDING : this.tokens().textSecondary)
         .width('100%')
         .textAlign(TextAlign.Center)
     }
@@ -131,7 +141,7 @@ export struct PassportPage {
             LoadingProgress()
               .width(32)
               .height(32)
-              .color($r('app.color.ink_secondary'))
+              .color(this.tokens().textSecondary)
           }
           .width('100%')
           .layoutWeight(1)
@@ -140,15 +150,15 @@ export struct PassportPage {
           Column({ space: 12 }) {
             Text('印章护照暂时打不开')
               .fontSize(15)
-              .fontColor($r('app.color.ink'))
+              .fontColor(this.tokens().text)
             Text('重新加载')
               .fontSize(14)
-              .fontColor($r('app.color.ink'))
+              .fontColor(this.tokens().text)
               .height(40)
               .padding({ left: 16, right: 16 })
               .borderRadius(20)
               .borderWidth(1)
-              .borderColor($r('app.color.line'))
+              .borderColor(this.tokens().line)
               .onClick(() => {
                 this.load();
               })
@@ -161,18 +171,18 @@ export struct PassportPage {
             Text(this.passport.title)
               .fontSize(26)
               .fontWeight(FontWeight.Bold)
-              .fontColor($r('app.color.ink'))
+              .fontColor(this.tokens().text)
               .width('100%')
             Text(this.passport.earnedCount.toString() + ' / ' +
               this.passport.total.toString() + ' 枚固定印章')
               .fontSize(13)
-              .fontColor($r('app.color.ink_secondary'))
+              .fontColor(this.tokens().textSecondary)
               .width('100%')
             Text(this.cityStamps.length === 0
               ? '还没有城市印章。在有领地之后，每座城市会得到一枚。'
               : '城市印章 ' + this.cityStamps.length.toString() + ' 枚 · ' + Format.area(this.cityAreaM2()))
               .fontSize(11)
-              .fontColor($r('app.color.ink_secondary'))
+              .fontColor(this.tokens().textSecondary)
               .width('100%')
           }
           .alignItems(HorizontalAlign.Start)
@@ -203,7 +213,7 @@ export struct PassportPage {
                     .height(44)
                     Text(Format.area(stamp.areaM2))
                       .fontSize(10)
-                      .fontColor($r('app.color.ink_secondary'))
+                      .fontColor(this.tokens().textSecondary)
                   }
                   .width(66)
                 }, (stamp: CityStamp) => stamp.city)
@@ -220,13 +230,13 @@ export struct PassportPage {
             Column({ space: 4 }) {
               Text('本周城市战绩 · ' + this.weekly.weekId)
                 .fontSize(12)
-                .fontColor($r('app.color.ink_secondary'))
+                .fontColor(this.tokens().textSecondary)
                 .width('100%')
               ForEach(this.weekly.cities.slice(0, 3), (row: CityWeeklyRow) => {
                 Row() {
                   Text(row.city)
                     .fontSize(13)
-                    .fontColor($r('app.color.ink'))
+                    .fontColor(this.tokens().text)
                   Blank()
                   Text(Format.signedArea(row.netM2))
                     .fontSize(13)
@@ -234,7 +244,7 @@ export struct PassportPage {
                     .fontColor(row.netM2 >= 0 ? Palette.INK : Palette.RUN)
                   Text(' · ' + row.sessionCount.toString() + ' 次')
                     .fontSize(11)
-                    .fontColor($r('app.color.ink_secondary'))
+                    .fontColor(this.tokens().textSecondary)
                 }
                 .width('100%')
               }, (row: CityWeeklyRow) => row.city)
@@ -261,9 +271,9 @@ export struct PassportPage {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor($r('app.color.paper'))
+      .backgroundColor(this.tokens().surface)
     }
     .hideTitleBar(true)
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(this.tokens().surface)
   }
 }

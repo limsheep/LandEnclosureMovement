@@ -11,6 +11,8 @@ import { Territory } from '../common/Types';
 import { Nav } from '../services/Nav';
 import { TerritoryService } from '../services/TerritoryService';
 import { Logger } from '../utils/Logger';
+import { ThemeService } from '../services/ThemeService';
+import { ElasticSwitch } from '../components/ElasticSwitch';
 
 const TAG: string = 'BattleReportPage';
 const CARD_W: number = 360;
@@ -84,7 +86,7 @@ export struct BattleReportPage {
     const scale = Math.min((CARD_W - 72) / spanLng, (CARD_H - 120) / spanLat);
     const offsetX = (CARD_W - spanLng * scale) / 2;
     const offsetY = 54 + (CARD_H - 120 - spanLat * scale) / 2;
-    this.ctx.fillStyle = Palette.layer(territory.sport);
+    this.ctx.fillStyle = ThemeService.tokens().layer(territory.sport);
     this.ctx.globalAlpha = 0.88;
     for (const polygon of territory.geometry.coordinates) {
       for (const ring of polygon) {
@@ -222,7 +224,7 @@ export struct BattleReportPage {
         Text(Format.area(this.territory !== null ? this.territory.areaM2 : 0))
           .fontSize(28)
           .fontWeight(FontWeight.Bold)
-          .fontColor(this.territory !== null ? Palette.layer(this.territory.sport) : Palette.RUN)
+          .fontColor(this.territory !== null ? ThemeService.tokens().layer(this.territory.sport) : Palette.RUN)
           .width('100%')
         Blank()
         if (this.showNickname && this.territory !== null) {
@@ -255,7 +257,7 @@ export struct BattleReportPage {
         Row() {
           Text('‹')
             .fontSize(26)
-            .fontColor($r('app.color.ink'))
+            .fontColor(ThemeService.tokens().text)
             .width(40)
             .height(40)
             .textAlign(TextAlign.Center)
@@ -265,7 +267,7 @@ export struct BattleReportPage {
           Text('战报卡')
             .fontSize(20)
             .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.ink'))
+            .fontColor(ThemeService.tokens().text)
             .margin({ left: 4 })
           Blank()
         }
@@ -278,7 +280,7 @@ export struct BattleReportPage {
             LoadingProgress()
               .width(32)
               .height(32)
-              .color($r('app.color.ink_secondary'))
+              .color(ThemeService.tokens().textSecondary)
           }
           .width('100%')
           .layoutWeight(1)
@@ -287,15 +289,15 @@ export struct BattleReportPage {
           Column({ space: 12 }) {
             Text('这块领地的战报暂时打不开')
               .fontSize(15)
-              .fontColor($r('app.color.ink'))
+              .fontColor(ThemeService.tokens().text)
             Text('返回')
               .fontSize(14)
-              .fontColor($r('app.color.ink'))
+              .fontColor(ThemeService.tokens().text)
               .height(40)
               .padding({ left: 16, right: 16 })
               .borderRadius(20)
               .borderWidth(1)
-              .borderColor($r('app.color.line'))
+              .borderColor(ThemeService.tokens().line)
               .onClick(() => {
                 Nav.pop();
               })
@@ -310,13 +312,14 @@ export struct BattleReportPage {
               Row() {
                 Text('显示昵称 / 短号')
                   .fontSize(14)
-                  .fontColor($r('app.color.ink'))
+                  .fontColor(ThemeService.tokens().text)
                 Blank()
-                Toggle({ type: ToggleType.Switch, isOn: this.showNickname })
-                  .selectedColor(Palette.INK)
-                  .onChange((value: boolean) => {
+                ElasticSwitch({
+                  isOn: this.showNickname,
+                  onChanged: (value: boolean) => {
                     this.showNickname = value;
-                  })
+                  }
+                })
               }
               .width('100%')
               .padding({ left: 16, right: 16 })
@@ -330,7 +333,7 @@ export struct BattleReportPage {
                   .layoutWeight(1)
                   .textAlign(TextAlign.Center)
                   .borderRadius(24)
-                  .backgroundColor($r('app.color.sheet'))
+                  .backgroundColor(ThemeService.tokens().surface)
                   .onClick(() => {
                     this.saveCard();
                   })
@@ -350,7 +353,7 @@ export struct BattleReportPage {
               .width('100%')
               Text('战报卡只包含领地剪影与面积，不含轨迹点或精确位置。')
                 .fontSize(11)
-                .fontColor($r('app.color.ink_secondary'))
+                .fontColor(ThemeService.tokens().textSecondary)
                 .width('100%')
                 .textAlign(TextAlign.Center)
             }
@@ -363,9 +366,9 @@ export struct BattleReportPage {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor($r('app.color.paper'))
+      .backgroundColor(ThemeService.tokens().canvas)
     }
     .hideTitleBar(true)
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(ThemeService.tokens().canvas)
   }
 }

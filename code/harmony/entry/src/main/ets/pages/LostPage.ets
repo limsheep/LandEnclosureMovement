@@ -6,6 +6,7 @@ import { ApiClient } from '../services/ApiClient';
 import { AppStore } from '../services/AppStore';
 import { Nav } from '../services/Nav';
 import { Logger } from '../utils/Logger';
+import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'LostPage';
 
@@ -51,7 +52,7 @@ export struct LostPage {
     Row() {
       Text('‹')
         .fontSize(26)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .width(40)
         .height(40)
         .textAlign(TextAlign.Center)
@@ -61,7 +62,7 @@ export struct LostPage {
       Text('失地')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .margin({ left: 4 })
       Blank()
     }
@@ -76,7 +77,7 @@ export struct LostPage {
       Row() {
         Text(Format.sportName(item.sport as Sport))
           .fontSize(11)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(ThemeService.tokens().textSecondary)
         Blank()
         Text('剩 ' + item.daysLeft.toString() + ' 天可夺回')
           .fontSize(11)
@@ -85,17 +86,17 @@ export struct LostPage {
       .width('100%')
       Text('被 ' + item.counterPartyNickname + ' 拿走 ' + Format.area(item.areaM2))
         .fontSize(15)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .width('100%')
       Text(Format.recordTime(item.occurredAt))
         .fontSize(11)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(ThemeService.tokens().textSecondary)
         .width('100%')
       Row() {
         Blank()
         Text('去看看  ›')
           .fontSize(12)
-          .fontColor($r('app.color.ink'))
+          .fontColor(ThemeService.tokens().text)
           .height(32)
           .onClick(() => {
             this.lookAt(item);
@@ -106,7 +107,7 @@ export struct LostPage {
     .width('100%')
     .padding(14)
     .borderRadius(12)
-    .backgroundColor($r('app.color.sheet'))
+    .backgroundColor(ThemeService.tokens().surface)
   }
 
   build() {
@@ -118,7 +119,7 @@ export struct LostPage {
             LoadingProgress()
               .width(32)
               .height(32)
-              .color($r('app.color.ink_secondary'))
+              .color(ThemeService.tokens().textSecondary)
           }
           .width('100%')
           .layoutWeight(1)
@@ -127,15 +128,15 @@ export struct LostPage {
           Column({ space: 12 }) {
             Text('失地卡暂时打不开')
               .fontSize(15)
-              .fontColor($r('app.color.ink'))
+              .fontColor(ThemeService.tokens().text)
             Text('重新加载')
               .fontSize(14)
-              .fontColor($r('app.color.ink'))
+              .fontColor(ThemeService.tokens().text)
               .height(40)
               .padding({ left: 16, right: 16 })
               .borderRadius(20)
               .borderWidth(1)
-              .borderColor($r('app.color.line'))
+              .borderColor(ThemeService.tokens().line)
               .onClick(() => {
                 this.load();
               })
@@ -146,7 +147,7 @@ export struct LostPage {
         } else if (this.data.items.length === 0) {
           Text('最近 7 天没有失地')
             .fontSize(14)
-            .fontColor($r('app.color.ink_secondary'))
+            .fontColor(ThemeService.tokens().textSecondary)
             .width('100%')
             .layoutWeight(1)
             .textAlign(TextAlign.Center)
@@ -156,7 +157,7 @@ export struct LostPage {
             Column({ space: 10 }) {
               Text('7 天内重新圈回失地面积的 50% 可夺回。')
                 .fontSize(11)
-                .fontColor($r('app.color.ink_secondary'))
+                .fontColor(ThemeService.tokens().textSecondary)
                 .width('100%')
               ForEach(this.data.items, (item: LostItem) => {
                 this.card(item)
@@ -171,9 +172,9 @@ export struct LostPage {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor($r('app.color.paper'))
+      .backgroundColor(ThemeService.tokens().canvas)
     }
     .hideTitleBar(true)
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(ThemeService.tokens().canvas)
   }
 }

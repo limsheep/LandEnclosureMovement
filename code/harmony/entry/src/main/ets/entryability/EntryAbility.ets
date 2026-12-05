@@ -1,4 +1,4 @@
-import { AbilityConstant, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
+import { AbilityConstant, Configuration, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
 import { Logger } from '../utils/Logger';
 import { EventBus, Events } from '../utils/EventBus';
@@ -7,15 +7,25 @@ import { Tracker } from '../services/Tracker';
 import { SyncService } from '../services/SyncService';
 import { NotificationService } from '../services/NotificationService';
 import { LocalDb } from '../services/LocalDb';
+import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'EntryAbility';
 
 export default class EntryAbility extends UIAbility {
+  private windowStage: window.WindowStage | null = null;
+
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     this.context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
+    ThemeService.setDark(this.context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
     Logger.info(TAG, 'onCreate');
     this.captureRoute(want);
     this.bootstrap();
+  }
+
+  onConfigurationUpdate(newConfig: Configuration): void {
+    const dark = newConfig.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
+    ThemeService.setDark(dark);
+    this.applySystemBar(dark);
   }
 
   onNewWant(want: Want, launchParam: AbilityConstant.LaunchParam): void {
@@ -23,6 +33,8 @@ export default class EntryAbility extends UIAbility {
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
+    this.windowStage = windowStage;
+    this.applySystemBar(ThemeService.isDark());
     windowStage.loadContent('pages/Index', (err) => {
       if (err.code) {
         Logger.error(TAG, 'loadContent failed: ' + JSON.stringify(err));
@@ -30,6 +42,25 @@ export default class EntryAbility extends UIAbility {
       }
       Logger.info(TAG, 'loadContent ok');
     });
+  }
+
+  /** 系统栏图标随主题明暗反转，避免深色页面上出现黑图标。 */
+  private applySystemBar(dark: boolean): void {
+    const stage = this.windowStage;
+    if (stage === null) {
+      return;
+    }
+    try {
+      const mainWindow = stage.getMainWindowSync();
+      mainWindow.setWindowSystemBarProperties({
+        isStatusBarLightIcon: dark,
+        isNavigationBarLightIcon: dark,
+        statusBarContentColor: dark ? '#FFFFFF' : '#000000',
+        navigationBarContentColor: dark ? '#FFFFFF' : '#000000'
+      });
+    } catch (error) {
+      Logger.warn(TAG, 'applySystemBar failed');
+    }
   }
 
   onForeground(): void {

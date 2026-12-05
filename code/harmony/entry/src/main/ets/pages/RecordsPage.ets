@@ -1,12 +1,14 @@
 import { promptAction } from '@kit.ArkUI';
 import { Copy } from '../common/Copy';
 import { Format } from '../common/Format';
-import { Palette } from '../common/Theme';
+import { Palette, ThemeTokens } from '../common/Theme';
 import { TerritoryResult } from '../common/Types';
 import { EmptyState } from '../components/EmptyState';
+import { SkeletonList } from '../components/SkeletonList';
 import { LocalSession, SessionCodec } from '../services/LocalSession';
 import { Nav } from '../services/Nav';
 import { RecordsService } from '../services/RecordsService';
+import { ThemeService } from '../services/ThemeService';
 import { EventBus, Events } from '../utils/EventBus';
 import { Logger } from '../utils/Logger';
 
@@ -36,6 +38,15 @@ export struct RecordsPage {
   @State loaded: boolean = false;
   @State visibleCount: number = PAGE_SIZE;
   @State refreshing: boolean = false;
+  @StorageLink('appearance.theme') themeId: string = 'liquid_glass';
+  @StorageLink('app.dark') dark: boolean = false;
+
+  private tokens(): ThemeTokens {
+    const t = ThemeService.tokens();
+    t.id = this.themeId;
+    t.dark = this.dark;
+    return t;
+  }
 
   aboutToAppear(): void {
     EventBus.on(Events.SESSIONS, this.onSessionsChanged);
@@ -268,7 +279,7 @@ export struct RecordsPage {
       },
       secondaryButton: {
         value: '删除',
-        fontColor: $r('app.color.danger'),
+        fontColor: this.tokens().danger,
         action: () => {
           this.remove(item);
         }
@@ -308,7 +319,7 @@ export struct RecordsPage {
       Text('记录')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
+        .fontColor(this.tokens().text)
       Blank()
     }
     .width('100%')
@@ -322,20 +333,20 @@ export struct RecordsPage {
       if (this.thumbPoints(item).length >= 2) {
         Polyline({ width: 52, height: 52 })
           .points(this.thumbPoints(item))
-          .stroke(Palette.layer(item.sport))
+          .stroke(ThemeService.tokens().layer(item.sport))
           .strokeWidth(2)
           .fill(Color.Transparent)
       } else {
         Circle({ width: 8, height: 8 })
-          .fill(Palette.layer(item.sport))
+          .fill(ThemeService.tokens().layer(item.sport))
       }
     }
     .width(56)
     .height(56)
     .borderRadius(10)
-    .backgroundColor('#F0ECE3')
+    .backgroundColor(ThemeService.tokens().surfaceSunken)
     .borderWidth(1)
-    .borderColor($r('app.color.line'))
+    .borderColor(this.tokens().line)
     .clip(true)
   }
 
@@ -343,11 +354,11 @@ export struct RecordsPage {
   filterChip(key: string, label: string) {
     Text(label)
       .fontSize(12)
-      .fontColor(this.filter === key ? Palette.WHITE : $r('app.color.ink_secondary'))
+      .fontColor(this.filter === key ? Palette.WHITE : this.tokens().textSecondary)
       .height(30)
       .padding({ left: 12, right: 12 })
       .borderRadius(15)
-      .backgroundColor(this.filter === key ? Palette.INK : $r('app.color.sheet'))
+      .backgroundColor(this.filter === key ? Palette.INK : this.tokens().overlay)
       .onClick(() => {
         this.selectFilter(key);
       })
@@ -361,30 +372,30 @@ export struct RecordsPage {
         Row() {
           Text(Format.sportName(item.sport))
             .fontSize(16)
-            .fontColor($r('app.color.ink'))
+            .fontColor(this.tokens().text)
           Blank()
           Text(Format.recordTime(this.startedIso(item)))
             .fontSize(13)
-            .fontColor($r('app.color.ink_secondary'))
+            .fontColor(this.tokens().textSecondary)
         }
         .width('100%')
 
         Text(Format.distance(item.distanceM) + ' · ' + Format.durationShort(item.durationS))
           .fontSize(13)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
 
         if (item.pendingSync) {
           Text('领地待确认')
             .fontSize(13)
-            .fontColor($r('app.color.pending'))
+            .fontColor(Palette.PENDING)
         } else if (item.result === TerritoryResult.Granted) {
           Text('已圈地  ' + Format.signedArea(item.netGainM2))
             .fontSize(13)
-            .fontColor(Palette.layer(item.sport))
+            .fontColor(ThemeService.tokens().layer(item.sport))
         } else {
           Text(Format.resultShort(item.result))
             .fontSize(13)
-            .fontColor($r('app.color.ink_secondary'))
+            .fontColor(this.tokens().textSecondary)
         }
       }
       .alignItems(HorizontalAlign.Start)
@@ -393,7 +404,7 @@ export struct RecordsPage {
     .width('100%')
     .alignItems(VerticalAlign.Top)
     .padding({ left: 16, right: 16, top: 12, bottom: 12 })
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(this.tokens().surface)
     .onClick(() => {
       this.openDetail(item);
     })
@@ -409,7 +420,7 @@ export struct RecordsPage {
         .width(72)
         .height('100%')
         .borderRadius(8)
-        .backgroundColor($r('app.color.danger'))
+        .backgroundColor(this.tokens().danger)
         .onClick(() => {
           this.confirmDelete(item);
         })
@@ -424,16 +435,16 @@ export struct RecordsPage {
       Text(group.label)
         .fontSize(13)
         .fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.ink'))
+        .fontColor(this.tokens().text)
       Blank()
       Text(group.count.toString() + ' 次 · ' + Format.distance(group.distanceM))
         .fontSize(11)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(this.tokens().textSecondary)
     }
     .width('100%')
     .height(38)
     .padding({ left: 16, right: 16 })
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(this.tokens().surface)
   }
 
   build() {
@@ -464,7 +475,7 @@ export struct RecordsPage {
               ForEach(group.items, (item: LocalSession) => {
                 this.recordCell(item)
                 Divider()
-                  .color($r('app.color.line'))
+                  .color(this.tokens().line)
                   .strokeWidth(1)
                   .margin({ left: 84, right: 16 })
               }, (item: LocalSession) => item.id + ':' + item.result + ':' + (item.pendingSync ? 'p' : 'd'))
@@ -473,7 +484,7 @@ export struct RecordsPage {
             if (this.visibleCount < this.filtered.length) {
               Text('加载更多')
                 .fontSize(14)
-                .fontColor($r('app.color.ink'))
+                .fontColor(this.tokens().text)
                 .width('100%')
                 .height(48)
                 .textAlign(TextAlign.Center)
@@ -502,6 +513,7 @@ export struct RecordsPage {
         .layoutWeight(1)
       } else {
         Column() {
+          SkeletonList({ rows: 5, rowHeight: 72 })
         }
         .width('100%')
         .layoutWeight(1)
@@ -509,6 +521,6 @@ export struct RecordsPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(this.tokens().surface)
   }
 }

@@ -7,6 +7,7 @@ import { AuthService } from '../services/AuthService';
 import { LocalDb } from '../services/LocalDb';
 import { Nav } from '../services/Nav';
 import { Logger } from '../utils/Logger';
+import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'DeleteAccountPage';
 /** 按住时长（UX 5.9：按住 2 秒）。 */
@@ -103,7 +104,7 @@ export struct DeleteAccountPage {
       },
       secondaryButton: {
         value: '注销',
-        fontColor: $r('app.color.danger'),
+        fontColor: ThemeService.tokens().danger,
         action: () => {
           this.remove();
         }
@@ -138,7 +139,7 @@ export struct DeleteAccountPage {
     Row() {
       Text('‹')
         .fontSize(26)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .width(40)
         .height(40)
         .textAlign(TextAlign.Center)
@@ -148,7 +149,7 @@ export struct DeleteAccountPage {
       Text('注销账号')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .margin({ left: 4 })
       Blank()
     }
@@ -161,11 +162,11 @@ export struct DeleteAccountPage {
   consequenceRow(text: string) {
     Row({ space: 12 }) {
       Circle({ width: 6, height: 6 })
-        .fill($r('app.color.danger'))
+        .fill(ThemeService.tokens().danger)
         .margin({ top: 8 })
       Text(text)
         .fontSize(16)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .layoutWeight(1)
     }
     .width('100%')
@@ -181,7 +182,7 @@ export struct DeleteAccountPage {
           Column({ space: 16 }) {
             Text('注销会把现在的领地、记录和成绩都处理掉，无法恢复。')
               .fontSize(13)
-              .fontColor($r('app.color.ink_secondary'))
+              .fontColor(ThemeService.tokens().textSecondary)
               .width('100%')
               .lineHeight(22)
 
@@ -193,9 +194,9 @@ export struct DeleteAccountPage {
             .width('100%')
             .padding(16)
             .borderRadius(12)
-            .backgroundColor($r('app.color.sheet'))
+            .backgroundColor(ThemeService.tokens().surface)
             .borderWidth(1)
-            .borderColor($r('app.color.line'))
+            .borderColor(ThemeService.tokens().line)
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)
@@ -213,10 +214,10 @@ export struct DeleteAccountPage {
             .borderRadius(24)
             .fontSize(16)
             .fontWeight(FontWeight.Medium)
-            .fontColor(this.pressing ? Palette.WHITE : $r('app.color.danger'))
-            .backgroundColor(this.pressing ? $r('app.color.danger') : Color.Transparent)
+            .fontColor(this.pressing ? Palette.WHITE : ThemeService.tokens().danger)
+            .backgroundColor(this.pressing ? ThemeService.tokens().danger : Color.Transparent)
             .borderWidth(1)
-            .borderColor($r('app.color.danger'))
+            .borderColor(ThemeService.tokens().danger)
             .enabled(!this.deleting)
             .opacity(this.deleting ? 0.4 : 1)
             .stateEffect(false)
@@ -230,7 +231,7 @@ export struct DeleteAccountPage {
 
           Text('按住 2 秒后确认')
             .fontSize(12)
-            .fontColor($r('app.color.ink_secondary'))
+            .fontColor(ThemeService.tokens().textSecondary)
             .width('100%')
             .textAlign(TextAlign.Center)
         }
@@ -241,6 +242,6 @@ export struct DeleteAccountPage {
       .height('100%')
     }
     .hideTitleBar(true)
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(ThemeService.tokens().canvas)
   }
 }

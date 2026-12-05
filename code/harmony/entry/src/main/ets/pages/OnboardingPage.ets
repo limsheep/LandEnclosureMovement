@@ -1,5 +1,6 @@
 import { Palette, Space } from '../common/Theme';
 import { PrimaryButton } from '../components/PrimaryButton';
+import { ThemeService } from '../services/ThemeService';
 
 class OnboardingStep {
   eyebrow: string = '';
@@ -50,7 +51,7 @@ export struct OnboardingPage {
           .width(index === this.step ? 20 : 6)
           .height(6)
           .borderRadius(3)
-          .backgroundColor(index === this.step ? Palette.INK : $r('app.color.line'))
+          .backgroundColor(index === this.step ? Palette.INK : ThemeService.tokens().line)
       }, (item: OnboardingStep) => item.eyebrow)
     }
     .width('100%')
@@ -64,7 +65,7 @@ export struct OnboardingPage {
         .width(220)
         .height(220)
         .borderRadius(110)
-        .backgroundColor('#E7EFE9')
+        .backgroundColor(ThemeService.tokens().surfaceSunken)
       Column()
         .width(150)
         .height(150)
@@ -86,11 +87,11 @@ export struct OnboardingPage {
         Text('圈地运动')
           .fontSize(16)
           .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.ink'))
+          .fontColor(ThemeService.tokens().text)
         Blank()
         Text('跳过')
           .fontSize(13)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(ThemeService.tokens().textSecondary)
           .height(40)
           .padding({ left: 8, right: 8 })
           .onClick(() => {
@@ -104,17 +105,17 @@ export struct OnboardingPage {
         this.visual(STEPS[this.step])
         Text(STEPS[this.step].eyebrow)
           .fontSize(12)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
         Text(STEPS[this.step].title)
           .fontSize(28)
           .fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.ink'))
+          .fontColor(ThemeService.tokens().text)
           .width('100%')
           .lineHeight(38)
         Text(STEPS[this.step].body)
           .fontSize(15)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
           .lineHeight(25)
         Blank()
@@ -135,6 +136,6 @@ export struct OnboardingPage {
     .width('100%')
     .height('100%')
     .padding({ left: Space.PAGE, right: Space.PAGE })
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(ThemeService.tokens().canvas)
   }
 }

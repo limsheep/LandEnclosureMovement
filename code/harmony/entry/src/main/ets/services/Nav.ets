@@ -33,6 +33,7 @@ export class Nav {
   static readonly OPPONENTS: string = 'OpponentsPage';
   static readonly CHANGES: string = 'ChangesPage';
   static readonly LOST: string = 'LostPage';
+  static readonly CRAFT_BENCH: string = 'CraftBenchPage';
 
   static params: NavParams = new NavParams();
   private static stack: NavPathStack | null = null;

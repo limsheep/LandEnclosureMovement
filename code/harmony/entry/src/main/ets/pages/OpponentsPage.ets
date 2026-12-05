@@ -7,6 +7,7 @@ import { AppStore } from '../services/AppStore';
 import { Nav } from '../services/Nav';
 import { Events, EventBus } from '../utils/EventBus';
 import { Logger } from '../utils/Logger';
+import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'OpponentsPage';
 
@@ -71,7 +72,7 @@ export struct OpponentsPage {
     Row() {
       Text('‹')
         .fontSize(26)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .width(40)
         .height(40)
         .textAlign(TextAlign.Center)
@@ -81,12 +82,12 @@ export struct OpponentsPage {
       Text('对手雷达')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .margin({ left: 4 })
       Blank()
       Text('5 km')
         .fontSize(11)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(ThemeService.tokens().textSecondary)
     }
     .width('100%')
     .height(52)
@@ -99,30 +100,30 @@ export struct OpponentsPage {
       Row({ space: 8 }) {
         Text((index + 1).toString())
           .fontSize(14)
-          .fontColor(index === 0 ? Palette.PENDING : $r('app.color.ink_secondary'))
+          .fontColor(index === 0 ? Palette.PENDING : ThemeService.tokens().textSecondary)
           .width(20)
         Text(entry.user.nickname)
           .fontSize(15)
           .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.ink'))
+          .fontColor(ThemeService.tokens().text)
           .layoutWeight(1)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Text(Format.area(entry.areaM2))
           .fontSize(14)
           .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.ink'))
+          .fontColor(ThemeService.tokens().text)
       }
       .width('100%')
       Row() {
         Text('与我相差 ' + Format.signedArea(entry.diffM2) + ' · ' +
           entry.territoryCount.toString() + ' 块')
           .fontSize(11)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(ThemeService.tokens().textSecondary)
         Blank()
         Text('看领地  ›')
           .fontSize(12)
-          .fontColor($r('app.color.ink'))
+          .fontColor(ThemeService.tokens().text)
           .onClick(() => {
             this.lookAt(entry);
           })
@@ -132,7 +133,7 @@ export struct OpponentsPage {
     .width('100%')
     .padding(14)
     .borderRadius(12)
-    .backgroundColor($r('app.color.sheet'))
+    .backgroundColor(ThemeService.tokens().surface)
   }
 
   build() {
@@ -144,7 +145,7 @@ export struct OpponentsPage {
             LoadingProgress()
               .width(32)
               .height(32)
-              .color($r('app.color.ink_secondary'))
+              .color(ThemeService.tokens().textSecondary)
           }
           .width('100%')
           .layoutWeight(1)
@@ -153,15 +154,15 @@ export struct OpponentsPage {
           Column({ space: 12 }) {
             Text('对手雷达暂时打不开')
               .fontSize(15)
-              .fontColor($r('app.color.ink'))
+              .fontColor(ThemeService.tokens().text)
             Text('重新加载')
               .fontSize(14)
-              .fontColor($r('app.color.ink'))
+              .fontColor(ThemeService.tokens().text)
               .height(40)
               .padding({ left: 16, right: 16 })
               .borderRadius(20)
               .borderWidth(1)
-              .borderColor($r('app.color.line'))
+              .borderColor(ThemeService.tokens().line)
               .onClick(() => {
                 this.load();
               })
@@ -174,12 +175,12 @@ export struct OpponentsPage {
             Column({ space: 10 }) {
               Text('以当前地图中心 5 km 内的公开领地为准，不读取对手实时位置。')
                 .fontSize(11)
-                .fontColor($r('app.color.ink_secondary'))
+                .fontColor(ThemeService.tokens().textSecondary)
                 .width('100%')
               if (this.data.opponents.length === 0) {
                 Text('附近暂时没有其他制图师')
                   .fontSize(14)
-                  .fontColor($r('app.color.ink_secondary'))
+                  .fontColor(ThemeService.tokens().textSecondary)
                   .width('100%')
                   .textAlign(TextAlign.Center)
                   .padding(32)
@@ -198,9 +199,9 @@ export struct OpponentsPage {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor($r('app.color.paper'))
+      .backgroundColor(ThemeService.tokens().canvas)
     }
     .hideTitleBar(true)
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(ThemeService.tokens().canvas)
   }
 }

@@ -9,6 +9,7 @@ import { AppStore } from '../services/AppStore';
 import { Nav } from '../services/Nav';
 import { EventBus, Events } from '../utils/EventBus';
 import { Logger } from '../utils/Logger';
+import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'LeaderboardPage';
 const SCOPE_CITY: string = 'city';
@@ -101,7 +102,7 @@ export struct LeaderboardPage {
     Row() {
       Text('‹')
         .fontSize(26)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .width(40)
         .height(40)
         .textAlign(TextAlign.Center)
@@ -111,7 +112,7 @@ export struct LeaderboardPage {
       Text('排行榜')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .margin({ left: 4 })
       Blank()
     }
@@ -125,14 +126,14 @@ export struct LeaderboardPage {
     Text(label)
       .fontSize(13)
       .fontWeight(this.scope === value ? FontWeight.Medium : FontWeight.Regular)
-      .fontColor(this.scope === value ? Palette.onLayer(this.sport) : $r('app.color.ink_secondary'))
+      .fontColor(this.scope === value ? ThemeService.tokens().onLayer(this.sport) : ThemeService.tokens().textSecondary)
       .textAlign(TextAlign.Center)
       .maxLines(1)
       .textOverflow({ overflow: TextOverflow.Ellipsis })
       .height(32)
       .layoutWeight(1)
       .borderRadius(16)
-      .backgroundColor(this.scope === value ? Palette.layer(this.sport) : Color.Transparent)
+      .backgroundColor(this.scope === value ? ThemeService.tokens().layer(this.sport) : Color.Transparent)
       .onClick(() => {
         if (this.scope === value) {
           return;
@@ -153,12 +154,12 @@ export struct LeaderboardPage {
     } else {
       Text(this.initial(user))
         .fontSize(13)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .width(size)
         .height(size)
         .textAlign(TextAlign.Center)
         .borderRadius(size / 2)
-        .backgroundColor($r('app.color.line'))
+        .backgroundColor(ThemeService.tokens().line)
     }
   }
 
@@ -168,26 +169,26 @@ export struct LeaderboardPage {
       Text(String(entry.rank))
         .fontSize(14)
         .fontWeight(entry.rank <= 3 ? FontWeight.Bold : FontWeight.Regular)
-        .fontColor(entry.rank <= 3 ? Palette.layer(this.sport) : $r('app.color.ink_secondary'))
+        .fontColor(entry.rank <= 3 ? ThemeService.tokens().layer(this.sport) : ThemeService.tokens().textSecondary)
         .width(28)
         .textAlign(TextAlign.Center)
       this.avatar(entry.user, 32)
       Column({ space: 2 }) {
         Text(entry.user.nickname.length > 0 ? entry.user.nickname : '未命名')
           .fontSize(16)
-          .fontColor($r('app.color.ink'))
+          .fontColor(ThemeService.tokens().text)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Text('短号 ' + entry.user.shortCode)
           .fontSize(12)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(ThemeService.tokens().textSecondary)
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
       Text(Format.area(entry.areaM2))
         .fontSize(16)
         .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
     }
     .width('100%')
     .height(56)
@@ -199,16 +200,16 @@ export struct LeaderboardPage {
     Row() {
       Text('榜单没有更新，点按重试')
         .fontSize(13)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
       Blank()
       Text('重试')
         .fontSize(13)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(ThemeService.tokens().textSecondary)
     }
     .width('100%')
     .height(40)
     .padding({ left: 16, right: 16 })
-    .backgroundColor($r('app.color.line'))
+    .backgroundColor(ThemeService.tokens().line)
     .onClick(() => {
       this.fetch();
     })
@@ -240,7 +241,7 @@ export struct LeaderboardPage {
           .height(36)
           .padding(2)
           .borderRadius(18)
-          .backgroundColor($r('app.color.line'))
+          .backgroundColor(ThemeService.tokens().line)
         }
         .width('100%')
         .padding({ left: 16, right: 16, top: 4, bottom: 8 })
@@ -260,7 +261,7 @@ export struct LeaderboardPage {
           .width('100%')
           .layoutWeight(1)
           .scrollBar(BarState.Off)
-          .divider({ strokeWidth: 1, color: $r('app.color.line'), startMargin: 56, endMargin: 16 })
+          .divider({ strokeWidth: 1, color: ThemeService.tokens().line, startMargin: 56, endMargin: 16 })
         } else if (this.loaded && !this.failed) {
           Column() {
             EmptyState({
@@ -279,23 +280,23 @@ export struct LeaderboardPage {
         if (this.me !== null) {
           Column() {
             Divider()
-              .color($r('app.color.line'))
+              .color(ThemeService.tokens().line)
               .strokeWidth(1)
             Column() {
               this.entryRow(this.currentMe())
             }
             .width('100%')
-            .backgroundColor(Palette.rgba(Palette.layer(this.sport), 0.08))
+            .backgroundColor(Palette.rgba(ThemeService.tokens().layer(this.sport), 0.08))
           }
           .width('100%')
         } else if (this.loaded && !this.failed) {
           Column() {
             Divider()
-              .color($r('app.color.line'))
+              .color(ThemeService.tokens().line)
               .strokeWidth(1)
             Text(Copy.leaderboardSelfEmpty())
               .fontSize(13)
-              .fontColor($r('app.color.ink_secondary'))
+              .fontColor(ThemeService.tokens().textSecondary)
               .width('100%')
               .height(48)
               .textAlign(TextAlign.Center)
@@ -307,6 +308,6 @@ export struct LeaderboardPage {
       .height('100%')
     }
     .hideTitleBar(true)
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(ThemeService.tokens().canvas)
   }
 }

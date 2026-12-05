@@ -11,7 +11,7 @@ import { Copy } from '../common/Copy';
 import { Format } from '../common/Format';
 import { Geo } from '../common/Geo';
 import { TrackPolicy } from '../common/SportConfig';
-import { Palette, Metrics as Metric, Space } from '../common/Theme';
+import { Palette, Metrics as Metric, Space, ThemeTokens } from '../common/Theme';
 import { LayerSummary, Sport, Territory } from '../common/Types';
 import { Events, EventBus } from '../utils/EventBus';
 import { AppError, Logger } from '../utils/Logger';
@@ -19,6 +19,8 @@ import { MapBridge, MapCanvas } from '../components/MapCanvas';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { SportSegmented } from '../components/SportSegmented';
 import { TerritorySheet } from '../components/TerritorySheet';
+import { HamburgerButton } from '../components/HamburgerButton';
+import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'MapPage';
 const SCRIM: string = '#66000000';
@@ -57,6 +59,14 @@ export struct MapPage {
   @State sheetTerritory: Territory = new Territory();
   @State emblems: EmblemItem[] = [];
   @StorageLink('settings.changeLayer') changesOn: boolean = false;
+  @StorageLink('settings.mapLabels') mapLabelsOn: boolean = true;
+  @StorageLink('appearance.theme') themeId: string = 'liquid_glass';
+  @StorageLink('app.dark') dark: boolean = false;
+  @State menuOpen: boolean = false;
+  @State legendVisible: boolean = true;
+  @State sheetExpanded: boolean = false;
+  @StorageLink('appearance.noticeSeen') noticeSeen: boolean = false;
+  @State showThemeNotice: boolean = false;
 
   private bridge: MapBridge | null = null;
   private loadTimer: number = -1;
@@ -94,6 +104,9 @@ export struct MapPage {
     if (this.visible) {
       this.startLocationWatch();
     }
+    if (!this.noticeSeen && AppStorage.get<boolean>('onboardingDone') === true) {
+      this.showThemeNotice = true;
+    }
   }
 
   aboutToDisappear(): void {
@@ -109,6 +122,13 @@ export struct MapPage {
     EventBus.off(Events.NOTIFICATIONS, this.onUnreadChanged);
     EventBus.off(Events.APP_FOREGROUND, this.onAppForeground);
     this.bridge = null;
+  }
+
+  private tokens(): ThemeTokens {
+    const t = ThemeService.tokens();
+    t.id = this.themeId;
+    t.dark = this.dark;
+    return t;
   }
 
   /** 从后台回来：地图蓝点/中心可能停在旧位置，重新拉一次当前定位。 */
@@ -820,6 +840,7 @@ export struct MapPage {
   private closeSheet(): void {
     this.sheetSeq++;
     this.sheetVisible = false;
+    this.sheetExpanded = false;
   }
 
   private requestAbandon(id: string): void {
@@ -943,38 +964,25 @@ export struct MapPage {
       Text('圈地运动')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
+        .fontColor(this.tokens().text)
       Blank()
       if (this.loading) {
         LoadingProgress()
           .width(20)
           .height(20)
-          .color(Palette.layer(this.sport))
+          .color(this.tokens().layer(this.sport))
           .margin({ right: Space.S })
       }
-      Text('变化')
-        .fontSize(13)
-        .fontColor($r('app.color.ink_secondary'))
-        .height(Metric.TOUCH_MIN)
-        .padding({ left: 8, right: 8 })
-        .onClick(() => {
-          Nav.params.sport = this.sport;
-          Nav.push(Nav.CHANGES);
-        })
-      Text('对手')
-        .fontSize(13)
-        .fontColor($r('app.color.ink_secondary'))
-        .height(Metric.TOUCH_MIN)
-        .padding({ left: 8, right: 8 })
-        .onClick(() => {
-          Nav.params.sport = this.sport;
-          Nav.params.bbox = this.lastBbox;
-          Nav.push(Nav.OPPONENTS);
-        })
+      HamburgerButton({
+        open: this.menuOpen,
+        onToggle: () => {
+          this.menuOpen = !this.menuOpen;
+        }
+      })
       Stack({ alignContent: Alignment.TopEnd }) {
         Text('通知')
           .fontSize(13)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
           .width(Metric.TOUCH_MIN)
           .height(Metric.TOUCH_MIN)
           .textAlign(TextAlign.Center)
@@ -983,7 +991,7 @@ export struct MapPage {
             .width(8)
             .height(8)
             .borderRadius(4)
-            .backgroundColor(Palette.layer(this.sport))
+            .backgroundColor(this.tokens().layer(this.sport))
             .margin({ top: 10, right: 8 })
         }
       }
@@ -995,7 +1003,7 @@ export struct MapPage {
       })
       Text('定位')
         .fontSize(13)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(this.tokens().textSecondary)
         .width(Metric.TOUCH_MIN)
         .height(Metric.TOUCH_MIN)
         .textAlign(TextAlign.Center)
@@ -1012,12 +1020,110 @@ export struct MapPage {
   }
 
   @Builder
+  toolTray() {
+    Column({ space: 2 }) {
+      Row() {
+        Text('地图工具')
+          .fontSize(12)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(this.tokens().text)
+        Blank()
+        Text('轻点外部关闭')
+          .fontSize(10)
+          .fontColor(this.tokens().textTertiary)
+      }
+      .width('100%')
+      .height(30)
+      .padding({ left: 8, right: 8 })
+      Row() {
+        Text('图例')
+          .fontSize(14)
+          .fontColor(this.tokens().text)
+        Blank()
+        Text(this.legendVisible ? '开' : '关')
+          .fontSize(12)
+          .fontColor(this.tokens().textSecondary)
+      }
+      .width('100%')
+      .height(44)
+      .padding({ left: 8, right: 8 })
+      .onClick(() => {
+        this.legendVisible = !this.legendVisible;
+      })
+      Row() {
+        Text('变化图层')
+          .fontSize(14)
+          .fontColor(this.tokens().text)
+        Blank()
+        Text(this.changesOn ? '开' : '关')
+          .fontSize(12)
+          .fontColor(this.tokens().textSecondary)
+      }
+      .width('100%')
+      .height(44)
+      .padding({ left: 8, right: 8 })
+      .onClick(() => {
+        this.toggleChanges();
+      })
+      Row() {
+        Text('对手雷达')
+          .fontSize(14)
+          .fontColor(this.tokens().text)
+        Blank()
+        Text('3 人 ›')
+          .fontSize(12)
+          .fontColor(this.tokens().textSecondary)
+      }
+      .width('100%')
+      .height(44)
+      .padding({ left: 8, right: 8 })
+      .onClick(() => {
+        this.menuOpen = false;
+        Nav.params.sport = this.sport;
+        Nav.params.bbox = this.lastBbox;
+        Nav.push(Nav.OPPONENTS);
+      })
+      Row() {
+        Text('领地标签')
+          .fontSize(14)
+          .fontColor(this.tokens().text)
+        Blank()
+        Text(this.mapLabelsOn ? '开' : '关')
+          .fontSize(12)
+          .fontColor(this.tokens().textSecondary)
+      }
+      .width('100%')
+      .height(44)
+      .padding({ left: 8, right: 8 })
+      .onClick(() => {
+        this.mapLabelsOn = !this.mapLabelsOn;
+      })
+    }
+    .width(240)
+    .padding({ left: 6, right: 6, top: 6, bottom: 6 })
+    .borderRadius(20)
+    .backgroundColor(this.tokens().isGlass()
+      ? (this.tokens().dark ? ThemeTokens.rgba('#161E1A', 0.94) : ThemeTokens.rgba('#FFFFFF', 0.96))
+      : this.tokens().surface)
+    .borderWidth(1)
+    .borderColor(this.tokens().isGlass() ? this.tokens().glassBorder : this.tokens().line)
+    .shadow({
+      radius: this.tokens().isGlass() || this.tokens().isClay() ? 20 : 0,
+      color: this.tokens().shadowColor,
+      offsetX: 0,
+      offsetY: 8
+    })
+    .margin({ top: 52, right: 12 })
+    .accessibilityText('地图工具')
+  }
+
+  @Builder
   workoutBanner() {
     Row() {
       Text(Format.sportName(this.activeSport) + '正在记录 ' + Format.clock(this.activeDurationS))
         .fontSize(13)
         .fontWeight(FontWeight.Medium)
-        .fontColor(Palette.onLayer(this.activeSport))
+        .fontColor(this.tokens().onLayer(this.activeSport))
         .layoutWeight(1)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -1026,7 +1132,7 @@ export struct MapPage {
     .height(40)
     .padding({ left: Space.M, right: Space.M })
     .borderRadius(12)
-    .backgroundColor(Palette.layer(this.activeSport))
+    .backgroundColor(this.tokens().layer(this.activeSport))
     .accessibilityText('打开运动中页面')
     .onClick(() => {
       this.openWorkout();
@@ -1038,12 +1144,12 @@ export struct MapPage {
     Row({ space: Space.S }) {
       Text(Copy.locationDenied())
         .fontSize(13)
-        .fontColor($r('app.color.ink'))
+        .fontColor(this.tokens().text)
         .layoutWeight(1)
       Text('去设置')
         .fontSize(13)
         .fontWeight(FontWeight.Medium)
-        .fontColor(Palette.layer(this.sport))
+        .fontColor(this.tokens().layer(this.sport))
         .height(Metric.TOUCH_MIN)
         .padding({ left: Space.S, right: Space.S })
         .textAlign(TextAlign.Center)
@@ -1056,8 +1162,8 @@ export struct MapPage {
     .padding({ left: Space.M, right: Space.M })
     .borderRadius(12)
     .borderWidth(1)
-    .borderColor($r('app.color.line'))
-    .backgroundColor($r('app.color.paper'))
+    .borderColor(this.tokens().line)
+    .backgroundColor(this.tokens().surface)
   }
 
   @Builder
@@ -1065,12 +1171,12 @@ export struct MapPage {
     Row({ space: Space.S }) {
       Text(Copy.networkError())
         .fontSize(13)
-        .fontColor($r('app.color.ink'))
+        .fontColor(this.tokens().text)
         .layoutWeight(1)
       Text('重试')
         .fontSize(13)
         .fontWeight(FontWeight.Medium)
-        .fontColor(Palette.layer(this.sport))
+        .fontColor(this.tokens().layer(this.sport))
         .height(Metric.TOUCH_MIN)
         .padding({ left: Space.S, right: Space.S })
         .textAlign(TextAlign.Center)
@@ -1083,8 +1189,8 @@ export struct MapPage {
     .padding({ left: Space.M, right: Space.M })
     .borderRadius(12)
     .borderWidth(1)
-    .borderColor($r('app.color.line'))
-    .backgroundColor($r('app.color.paper'))
+    .borderColor(this.tokens().line)
+    .backgroundColor(this.tokens().surface)
   }
 
   @Builder
@@ -1093,23 +1199,23 @@ export struct MapPage {
       Column({ space: Space.XS }) {
         Text(Format.sportName(this.sport) + '领地')
           .fontSize(13)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
           .width('100%')
         if (this.layer.territoryCount > 0) {
           Row() {
             Text(Format.area(this.layer.areaM2))
               .fontSize(32)
               .fontWeight(FontWeight.Bold)
-              .fontColor($r('app.color.ink'))
+              .fontColor(this.tokens().text)
             Blank()
             if (this.rank > 0) {
               Text('全市 第' + this.rank)
                 .fontSize(13)
-                .fontColor($r('app.color.ink_secondary'))
+                .fontColor(this.tokens().textSecondary)
             } else {
               Text(this.layer.territoryCount + ' 块')
                 .fontSize(13)
-                .fontColor($r('app.color.ink_secondary'))
+                .fontColor(this.tokens().textSecondary)
             }
           }
           .width('100%')
@@ -1117,7 +1223,7 @@ export struct MapPage {
         } else {
           Text(Copy.noTerritory())
             .fontSize(15)
-            .fontColor($r('app.color.ink_secondary'))
+            .fontColor(this.tokens().textSecondary)
             .width('100%')
         }
       }
@@ -1128,7 +1234,7 @@ export struct MapPage {
       if (this.layer.territoryCount === 0 && !this.hintClosed) {
         Text(Copy.emptyMap())
           .fontSize(13)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
           .width('100%')
           .height(Metric.TOUCH_MIN)
           .margin({ top: Space.XS })
@@ -1142,8 +1248,8 @@ export struct MapPage {
     .padding(Space.M)
     .borderRadius(16)
     .borderWidth(1)
-    .borderColor($r('app.color.line'))
-    .backgroundColor($r('app.color.paper'))
+    .borderColor(this.tokens().line)
+    .backgroundColor(this.tokens().surface)
   }
 
   @Builder
@@ -1153,7 +1259,7 @@ export struct MapPage {
         Text('继续')
           .fontSize(16)
           .fontWeight(FontWeight.Medium)
-          .fontColor(Palette.onLayer(this.activeSport))
+          .fontColor(this.tokens().onLayer(this.activeSport))
       } else {
         Image($r('app.media.ic_start_go'))
           .width(40)
@@ -1165,7 +1271,7 @@ export struct MapPage {
     .type(ButtonType.Circle)
     .width(Metric.START_BUTTON)
     .height(Metric.START_BUTTON)
-    .backgroundColor(this.hasActive ? Palette.layer(this.activeSport) : Palette.layer(this.sport))
+    .backgroundColor(this.hasActive ? this.tokens().layer(this.activeSport) : this.tokens().layer(this.sport))
     .margin({ bottom: Space.M })
     .enabled(!this.starting)
     .opacity(this.starting ? 0.6 : 1)
@@ -1181,20 +1287,20 @@ export struct MapPage {
       Row({ space: 4 }) {
         Text(this.locating ? '…' : '◎')
           .fontSize(15)
-          .fontColor(Palette.layer(this.sport))
+          .fontColor(this.tokens().layer(this.sport))
         Text(this.locating ? '定位中' : '定位')
           .fontSize(13)
           .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.ink'))
+          .fontColor(this.tokens().text)
       }
     }
     .type(ButtonType.Normal)
     .height(40)
     .padding({ left: Space.M, right: Space.M })
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(this.tokens().surface)
     .borderRadius(20)
     .borderWidth(1)
-    .borderColor($r('app.color.line'))
+    .borderColor(this.tokens().line)
     .shadow({ radius: 8, color: '#1F000000', offsetX: 0, offsetY: 2 })
     .enabled(!this.locating)
     .accessibilityText('定位到当前位置')
@@ -1206,62 +1312,64 @@ export struct MapPage {
   @Builder
   mapOverlay() {
     Column({ space: 8 }) {
-      Row({ space: 8 }) {
-        Row({ space: 4 }) {
-          Column()
-            .width(8)
-            .height(8)
-            .borderRadius(4)
-            .backgroundColor(Palette.layer(this.sport))
-          Text('我的')
-            .fontSize(10)
-            .fontColor($r('app.color.ink_secondary'))
+      if (this.legendVisible) {
+        Row({ space: 8 }) {
+          Row({ space: 4 }) {
+            Column()
+              .width(8)
+              .height(8)
+              .borderRadius(4)
+              .backgroundColor(this.tokens().layer(this.sport))
+            Text('我的')
+              .fontSize(10)
+              .fontColor(this.tokens().textSecondary)
+          }
+          Row({ space: 4 }) {
+            Column()
+              .width(8)
+              .height(8)
+              .borderRadius(4)
+              .backgroundColor(this.tokens().textSecondary)
+            Text('他人')
+              .fontSize(10)
+              .fontColor(this.tokens().textSecondary)
+          }
+          Row({ space: 4 }) {
+            Column()
+              .width(8)
+              .height(8)
+              .borderRadius(4)
+              .backgroundColor(Palette.PENDING)
+            Text('待确认')
+              .fontSize(10)
+              .fontColor(this.tokens().textSecondary)
+          }
         }
-        Row({ space: 4 }) {
-          Column()
-            .width(8)
-            .height(8)
-            .borderRadius(4)
-            .backgroundColor(Palette.INK_SECONDARY)
-          Text('他人')
-            .fontSize(10)
-            .fontColor($r('app.color.ink_secondary'))
-        }
-        Row({ space: 4 }) {
-          Column()
-            .width(8)
-            .height(8)
-            .borderRadius(4)
-            .backgroundColor(Palette.PENDING)
-          Text('待确认')
-            .fontSize(10)
-            .fontColor($r('app.color.ink_secondary'))
-        }
+        .padding({ left: 8, right: 8, top: 5, bottom: 5 })
+        .borderRadius(8)
+        .backgroundColor(this.tokens().isGlass() ? this.tokens().glassRegular : this.tokens().surface)
       }
-      .padding({ left: 8, right: 8, top: 5, bottom: 5 })
-      .borderRadius(8)
-      .backgroundColor('#E6F4F1EA')
 
       Row({ space: 6 }) {
         Column()
           .width(this.scaleWidthVp)
           .height(2)
-          .backgroundColor($r('app.color.ink'))
+          .backgroundColor(this.tokens().text)
         Text(this.scaleLabel)
           .fontSize(10)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
       }
       .alignItems(VerticalAlign.Center)
 
       Row({ space: 6 }) {
         Text('−')
           .fontSize(18)
-          .fontColor($r('app.color.ink'))
+          .fontColor(this.tokens().text)
           .width(32)
           .height(32)
           .textAlign(TextAlign.Center)
           .borderRadius(16)
-          .backgroundColor($r('app.color.paper'))
+          .backgroundColor(this.tokens().isGlass() ? this.tokens().glassRegular : this.tokens().surface)
           .onClick(() => {
             if (this.bridge !== null) {
               this.bridge.zoomBy(-1);
@@ -1269,26 +1377,16 @@ export struct MapPage {
           })
         Text('+')
           .fontSize(18)
-          .fontColor($r('app.color.ink'))
+          .fontColor(this.tokens().text)
           .width(32)
           .height(32)
           .textAlign(TextAlign.Center)
           .borderRadius(16)
-          .backgroundColor($r('app.color.paper'))
+          .backgroundColor(this.tokens().isGlass() ? this.tokens().glassRegular : this.tokens().surface)
           .onClick(() => {
             if (this.bridge !== null) {
               this.bridge.zoomBy(1);
             }
-          })
-        Text(this.changesOn ? '变化层 开' : '变化层')
-          .fontSize(10)
-          .fontColor(this.changesOn ? Palette.WHITE : $r('app.color.ink'))
-          .height(32)
-          .padding({ left: 8, right: 8 })
-          .borderRadius(16)
-          .backgroundColor(this.changesOn ? Palette.INK : $r('app.color.paper'))
-          .onClick(() => {
-            this.toggleChanges();
           })
       }
     }
@@ -1332,6 +1430,20 @@ export struct MapPage {
         }
         .width('100%')
         .padding({ left: Space.M, right: Space.M, top: Space.M })
+        if (this.menuOpen) {
+          Column()
+            .width('100%')
+            .height('100%')
+            .backgroundColor('#00000000')
+            .onClick(() => {
+              this.menuOpen = false;
+            })
+          Column() {
+            this.toolTray()
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.End)
+        }
       }
       .width('100%')
       .height('100%')
@@ -1365,11 +1477,11 @@ export struct MapPage {
       Text(Copy.permissionLocationTitle())
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
+        .fontColor(this.tokens().text)
         .width('100%')
       Text(Copy.permissionLocationBody())
         .fontSize(15)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(this.tokens().textSecondary)
         .width('100%')
         .margin({ top: Space.M })
       Blank()
@@ -1383,7 +1495,7 @@ export struct MapPage {
       })
       Text('稍后')
         .fontSize(15)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(this.tokens().textSecondary)
         .width('100%')
         .height(48)
         .textAlign(TextAlign.Center)
@@ -1394,7 +1506,7 @@ export struct MapPage {
     .width('100%')
     .height('100%')
     .padding({ left: Space.XL, right: Space.XL, top: 48, bottom: Space.XL })
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(this.tokens().surface)
     .transition(TransitionEffect.OPACITY.animation({ duration: 240 }))
   }
 
@@ -1415,25 +1527,25 @@ export struct MapPage {
         Text(Format.startLabel(this.sport))
           .fontSize(20)
           .fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.ink'))
+          .fontColor(this.tokens().text)
           .width('100%')
         Text(Copy.startCondition(this.sport))
           .fontSize(13)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
           .width('100%')
         Text(Copy.startTerritoryLine(this.sport))
           .fontSize(13)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
           .width('100%')
         Row({ space: Space.S }) {
           Row()
             .width(8)
             .height(8)
             .borderRadius(4)
-            .backgroundColor(this.signalWeak ? Palette.PENDING : Palette.layer(this.sport))
+            .backgroundColor(this.signalWeak ? Palette.PENDING : this.tokens().layer(this.sport))
           Text(this.signalWeak ? Copy.signalWeak() : Copy.signalGood())
             .fontSize(13)
-            .fontColor(this.signalWeak ? Palette.PENDING : $r('app.color.ink_secondary'))
+            .fontColor(this.signalWeak ? Palette.PENDING : this.tokens().textSecondary)
             .layoutWeight(1)
         }
         .width('100%')
@@ -1442,8 +1554,8 @@ export struct MapPage {
           PrimaryButton({
             label: this.starting ? '正在开始…' : '开始',
             isEnabled: !this.signalWeak && !this.starting,
-            fillColor: Palette.layer(this.sport),
-            textColor: Palette.onLayer(this.sport),
+            fillColor: this.tokens().layer(this.sport),
+            textColor: this.tokens().onLayer(this.sport),
             onTap: () => {
               this.onStartConfirmed();
             }
@@ -1466,7 +1578,7 @@ export struct MapPage {
       }
       .width('100%')
       .padding({ left: Space.XL, right: Space.XL, top: Space.XL, bottom: Space.XL })
-      .backgroundColor($r('app.color.sheet'))
+      .backgroundColor(this.tokens().overlay)
       .borderRadius({ topLeft: Metric.SHEET_RADIUS, topRight: Metric.SHEET_RADIUS })
       .onClick(() => {
       })
@@ -1494,18 +1606,18 @@ export struct MapPage {
         Text(Copy.permissionBackgroundTitle())
           .fontSize(20)
           .fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.ink'))
+          .fontColor(this.tokens().text)
           .width('100%')
         Text(Copy.permissionBackgroundBody())
           .fontSize(13)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
           .width('100%')
         Column() {
           PrimaryButton({
             label: this.starting ? '正在开始…' : '允许并开始',
             isEnabled: !this.starting,
-            fillColor: Palette.layer(this.sport),
-            textColor: Palette.onLayer(this.sport),
+            fillColor: this.tokens().layer(this.sport),
+            textColor: this.tokens().onLayer(this.sport),
             onTap: () => {
               this.allowBackgroundAndStart();
             }
@@ -1527,7 +1639,7 @@ export struct MapPage {
       }
       .width('100%')
       .padding({ left: Space.XL, right: Space.XL, top: Space.XL, bottom: Space.XL })
-      .backgroundColor($r('app.color.sheet'))
+      .backgroundColor(this.tokens().overlay)
       .borderRadius({ topLeft: Metric.SHEET_RADIUS, topRight: Metric.SHEET_RADIUS })
       .onClick(() => {
       })
@@ -1550,35 +1662,117 @@ export struct MapPage {
         })
         .transition(TransitionEffect.OPACITY.animation({ duration: 240 }))
       Column() {
-        TerritorySheet({
-          territory: this.sheetTerritory,
-          onClose: () => {
-            this.closeSheet();
-          },
-          onAbandon: (id: string) => {
-            this.requestAbandon(id);
-          },
-          onChronicle: (id: string) => {
-            this.openChronicle(id);
-          },
-          onBattleReport: (id: string) => {
-            this.openBattleReport(id);
-          },
-          emblems: this.emblems,
-          onEmblem: (id: string, emblem: string): Promise<Territory> => {
-            return this.setEmblem(id, emblem);
-          },
-          onRename: (id: string, name: string): Promise<Territory> => {
-            return this.renameTerritory(id, name);
-          }
-        })
+        Scroll() {
+          TerritorySheet({
+            territory: this.sheetTerritory,
+            onClose: () => {
+              this.closeSheet();
+            },
+            onAbandon: (id: string) => {
+              this.requestAbandon(id);
+            },
+            onChronicle: (id: string) => {
+              this.openChronicle(id);
+            },
+            onBattleReport: (id: string) => {
+              this.openBattleReport(id);
+            },
+            emblems: this.emblems,
+            onEmblem: (id: string, emblem: string): Promise<Territory> => {
+              return this.setEmblem(id, emblem);
+            },
+            onRename: (id: string, name: string): Promise<Territory> => {
+              return this.renameTerritory(id, name);
+            }
+          })
+        }
+        .width('100%')
+        .height('100%')
+        .scrollBar(BarState.Off)
       }
       .width('100%')
+      .height(this.sheetExpanded ? '88%' : '45%')
+      .backgroundColor(this.tokens().isGlass() ? this.tokens().glassThick : this.tokens().surface)
+      .borderRadius({ topLeft: this.tokens().sheetRadius, topRight: this.tokens().sheetRadius })
+      .clip(true)
+      .animation({ duration: 260, curve: Curve.EaseOut })
+      .gesture(
+        PanGesture({ fingers: 1, direction: PanDirection.Vertical, distance: 12 })
+          .onActionEnd((event: GestureEvent) => {
+            if (event.offsetY < -36) {
+              this.sheetExpanded = true;
+            } else if (event.offsetY > 36) {
+              if (this.sheetExpanded) {
+                this.sheetExpanded = false;
+              } else {
+                this.closeSheet();
+              }
+            }
+          })
+      )
       .transition(TransitionEffect.move(TransitionEdge.BOTTOM).animation({ duration: 240, curve: Curve.Friction }))
     }
     .width('100%')
     .height('100%')
     .transition(TransitionEffect.OPACITY.animation({ duration: 240 }))
+  }
+
+  @Builder
+  themeNoticeOverlay() {
+    Column() {
+      Blank()
+      Column({ space: 6 }) {
+        Text('新的外观：液态玻璃')
+          .fontSize(16)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(this.tokens().text)
+          .width('100%')
+        Text('可在 设置 → 外观 切换，领地与记录不受影响。')
+          .fontSize(12)
+          .fontColor(this.tokens().textSecondary)
+          .width('100%')
+        Row() {
+          Text('去设置')
+            .fontSize(13)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.tokens().accentText)
+            .height(36)
+            .padding({ left: 10, right: 10 })
+            .onClick(() => {
+              this.showThemeNotice = false;
+              this.noticeSeen = true;
+              Nav.push(Nav.SETTINGS);
+            })
+          Blank()
+          Text('知道了')
+            .fontSize(13)
+            .fontColor(this.tokens().textSecondary)
+            .height(36)
+            .padding({ left: 10, right: 10 })
+            .onClick(() => {
+              this.showThemeNotice = false;
+              this.noticeSeen = true;
+            })
+        }
+        .width('100%')
+      }
+      .width('100%')
+      .padding(14)
+      .borderRadius(16)
+      .backgroundColor(this.tokens().isGlass() ? this.tokens().glassThick : this.tokens().surface)
+      .borderWidth(1)
+      .borderColor(this.tokens().line)
+      .shadow({
+        radius: this.tokens().isGlass() || this.tokens().isClay() ? 20 : 0,
+        color: this.tokens().shadowColor,
+        offsetX: 0,
+        offsetY: 8
+      })
+      .margin({ left: 16, right: 16, bottom: 76 })
+    }
+    .width('100%')
+    .height('100%')
+    .hitTestBehavior(HitTestMode.Transparent)
   }
 
   build() {
@@ -1608,6 +1802,9 @@ export struct MapPage {
       if (this.showPermissionSheet) {
         this.permissionOverlay()
       }
+      if (this.showThemeNotice && !this.showStartSheet && !this.showPermissionSheet && !this.sheetVisible) {
+        this.themeNoticeOverlay()
+      }
       if (this.showStartSheet) {
         this.startOverlay()
       }
@@ -1620,6 +1817,6 @@ export struct MapPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(this.tokens().surface)
   }
 }

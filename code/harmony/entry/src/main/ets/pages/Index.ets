@@ -22,6 +22,8 @@ import { SeasonPage } from './SeasonPage';
 import { OpponentsPage } from './OpponentsPage';
 import { ChangesPage } from './ChangesPage';
 import { LostPage } from './LostPage';
+import { CraftBenchPage } from './CraftBenchPage';
+import { ThemeService } from '../services/ThemeService';
 
 /**
  * 唯一 @Entry 页面。登录页与三段主框架是导航根，其余页面压栈。
@@ -33,6 +35,8 @@ struct Index {
   private stack: NavPathStack = new NavPathStack();
   @State loggedIn: boolean = false;
   @StorageLink('onboardingDone') onboarded: boolean = false;
+  @StorageLink('appearance.theme') themeId: string = 'liquid_glass';
+  @StorageLink('app.dark') dark: boolean = false;
 
   aboutToAppear(): void {
     PersistentStorage.persistProp<boolean>('onboardingDone', false);
@@ -44,6 +48,13 @@ struct Index {
     PersistentStorage.persistProp<boolean>('settings.notifyRetake', true);
     PersistentStorage.persistProp<boolean>('settings.notifySeason', true);
     PersistentStorage.persistProp<boolean>('settings.notifyBounty', true);
+    PersistentStorage.persistProp<string>('appearance.theme', 'liquid_glass');
+    PersistentStorage.persistProp<boolean>('appearance.reduceTransparency', false);
+    PersistentStorage.persistProp<boolean>('appearance.noticeSeen', false);
+    PersistentStorage.persistProp<boolean>('appearance.migrated', false);
+    PersistentStorage.persistProp<string>('appearance.motion', 'system');
+    PersistentStorage.persistProp<number>('map.labelLimit', 12);
+    ThemeService.init();
     // 反馈页的联系方式：成功提交后记住，下次自动回填。
     PersistentStorage.persistProp<string>('feedback.contact', '');
     Nav.bind(this.stack);
@@ -129,6 +140,8 @@ struct Index {
       ChangesPage()
     } else if (name === Nav.LOST) {
       LostPage()
+    } else if (name === Nav.CRAFT_BENCH) {
+      CraftBenchPage()
     }
   }
 
@@ -145,7 +158,7 @@ struct Index {
     .hideTitleBar(true)
     .mode(NavigationMode.Stack)
     .navDestination(this.destinations)
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(ThemeService.tokens().canvas)
     .width('100%')
     .height('100%')
   }

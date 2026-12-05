@@ -4,6 +4,7 @@ import { Nav } from '../services/Nav';
 import { FeedbackLabels } from '../common/FeedbackLabels';
 import { Palette } from '../common/Theme';
 import { Logger } from '../utils/Logger';
+import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'FeedbackHistory';
 
@@ -44,7 +45,7 @@ export struct FeedbackHistoryPage {
     Row() {
       Text('‹')
         .fontSize(26)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .width(40)
         .height(40)
         .textAlign(TextAlign.Center)
@@ -54,12 +55,12 @@ export struct FeedbackHistoryPage {
       Text('我的反馈')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .margin({ left: 4 })
       Blank()
       Text('刷新')
         .fontSize(13)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(ThemeService.tokens().textSecondary)
         .height(40)
         .padding({ left: 8, right: 8 })
         .onClick(() => {
@@ -77,7 +78,7 @@ export struct FeedbackHistoryPage {
       Row({ space: 8 }) {
         Text(FeedbackLabels.type(item.type) + ' · ' + FeedbackLabels.category(item.category))
           .fontSize(12)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(ThemeService.tokens().textSecondary)
         Blank()
         Text(FeedbackLabels.status(item.status))
           .fontSize(12)
@@ -91,7 +92,7 @@ export struct FeedbackHistoryPage {
 
       Text(item.content)
         .fontSize(15)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .maxLines(2)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .width('100%')
@@ -103,7 +104,7 @@ export struct FeedbackHistoryPage {
             .fontColor(Palette.RIDE)
           Text(item.reply)
             .fontSize(13)
-            .fontColor($r('app.color.ink'))
+            .fontColor(ThemeService.tokens().text)
             .maxLines(2)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .width('100%')
@@ -112,17 +113,17 @@ export struct FeedbackHistoryPage {
         .width('100%')
         .padding(10)
         .borderRadius(10)
-        .backgroundColor($r('app.color.paper'))
+        .backgroundColor(ThemeService.tokens().canvas)
       }
 
       Row() {
         Text(FeedbackLabels.time(item.createdAt))
           .fontSize(11)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(ThemeService.tokens().textSecondary)
         Blank()
         Text('查看详情')
           .fontSize(12)
-          .fontColor($r('app.color.ink'))
+          .fontColor(ThemeService.tokens().text)
           .height(28)
           .padding({ left: 8, right: 8 })
           .onClick(() => {
@@ -130,14 +131,14 @@ export struct FeedbackHistoryPage {
           })
         Text('›')
           .fontSize(18)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(ThemeService.tokens().textSecondary)
       }
       .width('100%')
     }
     .width('100%')
     .padding(14)
     .borderRadius(14)
-    .backgroundColor($r('app.color.sheet'))
+    .backgroundColor(ThemeService.tokens().surface)
     .onClick(() => {
       this.openDetail(item);
     })
@@ -152,7 +153,7 @@ export struct FeedbackHistoryPage {
             LoadingProgress()
               .width(32)
               .height(32)
-              .color($r('app.color.ink_secondary'))
+              .color(ThemeService.tokens().textSecondary)
           }
           .width('100%')
           .layoutWeight(1)
@@ -161,18 +162,18 @@ export struct FeedbackHistoryPage {
           Column({ space: 12 }) {
             Text('暂时看不到反馈')
               .fontSize(15)
-              .fontColor($r('app.color.ink'))
+              .fontColor(ThemeService.tokens().text)
             Text('检查网络后再试一次')
               .fontSize(13)
-              .fontColor($r('app.color.ink_secondary'))
+              .fontColor(ThemeService.tokens().textSecondary)
             Text('重新加载')
               .fontSize(14)
-              .fontColor($r('app.color.ink'))
+              .fontColor(ThemeService.tokens().text)
               .height(40)
               .padding({ left: 16, right: 16 })
               .borderRadius(20)
               .borderWidth(1)
-              .borderColor($r('app.color.line'))
+              .borderColor(ThemeService.tokens().line)
               .onClick(() => {
                 this.load();
               })
@@ -184,10 +185,10 @@ export struct FeedbackHistoryPage {
           Column({ space: 10 }) {
             Text('还没有反馈')
               .fontSize(16)
-              .fontColor($r('app.color.ink'))
+              .fontColor(ThemeService.tokens().text)
             Text('在「问题与建议」里提交后，处理进展会出现在这里。')
               .fontSize(13)
-              .fontColor($r('app.color.ink_secondary'))
+              .fontColor(ThemeService.tokens().textSecondary)
               .textAlign(TextAlign.Center)
           }
           .width('100%')
@@ -211,9 +212,9 @@ export struct FeedbackHistoryPage {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor($r('app.color.paper'))
+      .backgroundColor(ThemeService.tokens().canvas)
     }
     .hideTitleBar(true)
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(ThemeService.tokens().canvas)
   }
 }

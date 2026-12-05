@@ -4,6 +4,7 @@ import { Nav } from '../services/Nav';
 import { FeedbackLabels } from '../common/FeedbackLabels';
 import { Palette } from '../common/Theme';
 import { Logger } from '../utils/Logger';
+import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'FeedbackDetail';
 
@@ -45,7 +46,7 @@ export struct FeedbackDetailPage {
     Row() {
       Text('‹')
         .fontSize(26)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .width(40)
         .height(40)
         .textAlign(TextAlign.Center)
@@ -55,7 +56,7 @@ export struct FeedbackDetailPage {
       Text('反馈详情')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .margin({ left: 4 })
       Blank()
     }
@@ -76,18 +77,18 @@ export struct FeedbackDetailPage {
         .backgroundColor(FeedbackLabels.statusColor(item.status))
       Text(FeedbackLabels.type(item.type) + ' · ' + FeedbackLabels.category(item.category))
         .fontSize(12)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(ThemeService.tokens().textSecondary)
       Text('提交于 ' + FeedbackLabels.time(item.createdAt) +
         (item.updatedAt !== item.createdAt ? ' · 更新于 ' + FeedbackLabels.time(item.updatedAt) : ''))
         .fontSize(12)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(ThemeService.tokens().textSecondary)
         .textAlign(TextAlign.Center)
     }
     .width('100%')
     .alignItems(HorizontalAlign.Center)
     .padding(16)
     .borderRadius(14)
-    .backgroundColor($r('app.color.sheet'))
+    .backgroundColor(ThemeService.tokens().surface)
   }
 
   @Builder
@@ -99,7 +100,7 @@ export struct FeedbackDetailPage {
         .fontColor(Palette.RIDE)
       Text(item.reply)
         .fontSize(14)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .lineHeight(22)
         .width('100%')
     }
@@ -107,7 +108,7 @@ export struct FeedbackDetailPage {
     .width('100%')
     .padding(14)
     .borderRadius(12)
-    .backgroundColor('#EAF4EE')
+    .backgroundColor(ThemeService.tokens().surfaceSunken)
   }
 
   @Builder
@@ -123,7 +124,7 @@ export struct FeedbackDetailPage {
       Column({ space: 4 }) {
         Text(FeedbackLabels.time(event.at))
           .fontSize(11)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(ThemeService.tokens().textSecondary)
         if (event.reply !== undefined && event.reply.length > 0) {
           Text('官方答复')
             .fontSize(13)
@@ -131,13 +132,13 @@ export struct FeedbackDetailPage {
             .fontColor(Palette.RIDE)
           Text(event.reply)
             .fontSize(13)
-            .fontColor($r('app.color.ink'))
+            .fontColor(ThemeService.tokens().text)
             .lineHeight(20)
             .width('100%')
         } else {
           Text('状态更新为「' + FeedbackLabels.status(event.status) + '」')
             .fontSize(13)
-            .fontColor($r('app.color.ink'))
+            .fontColor(ThemeService.tokens().text)
         }
       }
       .alignItems(HorizontalAlign.Start)
@@ -156,11 +157,11 @@ export struct FeedbackDetailPage {
       Column({ space: 6 }) {
         Text('我提交的内容')
           .fontSize(12)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
         Text(item.content)
           .fontSize(14)
-          .fontColor($r('app.color.ink'))
+          .fontColor(ThemeService.tokens().text)
           .lineHeight(22)
           .width('100%')
       }
@@ -168,7 +169,7 @@ export struct FeedbackDetailPage {
       .width('100%')
       .padding(14)
       .borderRadius(12)
-      .backgroundColor($r('app.color.sheet'))
+      .backgroundColor(ThemeService.tokens().surface)
 
       if (item.reply.length > 0) {
         this.replyCard(item)
@@ -178,7 +179,7 @@ export struct FeedbackDetailPage {
         Text('处理进展')
           .fontSize(14)
           .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.ink'))
+          .fontColor(ThemeService.tokens().text)
           .width('100%')
         ForEach(item.history, (event: FeedbackHistoryEvent) => {
           this.eventRow(event)
@@ -191,7 +192,7 @@ export struct FeedbackDetailPage {
       if (item.hasLogs) {
         Text('已附带应用日志，管理员可在后台查看')
           .fontSize(11)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
           .textAlign(TextAlign.Center)
       }
@@ -199,14 +200,14 @@ export struct FeedbackDetailPage {
       if (item.imageCount > 0) {
         Text('已附带 ' + item.imageCount.toString() + ' 张截图，管理员可在后台查看')
           .fontSize(11)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
           .textAlign(TextAlign.Center)
       }
 
       Text('版本 v' + item.appVersion + ' (' + item.versionCode + ')')
         .fontSize(11)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(ThemeService.tokens().textSecondary)
         .width('100%')
         .textAlign(TextAlign.Center)
     }
@@ -223,7 +224,7 @@ export struct FeedbackDetailPage {
             LoadingProgress()
               .width(32)
               .height(32)
-              .color($r('app.color.ink_secondary'))
+              .color(ThemeService.tokens().textSecondary)
           }
           .width('100%')
           .layoutWeight(1)
@@ -232,15 +233,15 @@ export struct FeedbackDetailPage {
           Column({ space: 12 }) {
             Text('这条反馈暂时打不开')
               .fontSize(15)
-              .fontColor($r('app.color.ink'))
+              .fontColor(ThemeService.tokens().text)
             Text('重新加载')
               .fontSize(14)
-              .fontColor($r('app.color.ink'))
+              .fontColor(ThemeService.tokens().text)
               .height(40)
               .padding({ left: 16, right: 16 })
               .borderRadius(20)
               .borderWidth(1)
-              .borderColor($r('app.color.line'))
+              .borderColor(ThemeService.tokens().line)
               .onClick(() => {
                 this.load();
               })
@@ -259,9 +260,9 @@ export struct FeedbackDetailPage {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor($r('app.color.paper'))
+      .backgroundColor(ThemeService.tokens().canvas)
     }
     .hideTitleBar(true)
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(ThemeService.tokens().canvas)
   }
 }

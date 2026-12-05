@@ -5,7 +5,8 @@ import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { Format } from '../common/Format';
 import { Copy } from '../common/Copy';
 import { AppVersion } from '../common/Version';
-import { Palette } from '../common/Theme';
+import { ThemeService } from '../services/ThemeService';
+import { Palette, ThemeTokens } from '../common/Theme';
 import { LayerSet, layerOf, emptyLayerSet, Sport, User } from '../common/Types';
 import { AppStore } from '../services/AppStore';
 import { AuthService } from '../services/AuthService';
@@ -43,6 +44,8 @@ function isPickCancel(error: Object): boolean {
 @Component
 export struct MinePage {
   @Prop @Watch('onVisibleChanged') visible: boolean = true;
+  @StorageLink('appearance.theme') themeId: string = 'liquid_glass';
+  @StorageLink('app.dark') dark: boolean = false;
   @State user: User | null = null;
   @State layers: LayerSet = emptyLayerSet();
   @State unread: number = 0;
@@ -50,6 +53,13 @@ export struct MinePage {
   @State draft: string = '';
   @State saving: boolean = false;
   @State uploadingAvatar: boolean = false;
+
+  private tokens(): ThemeTokens {
+    const t = ThemeService.tokens();
+    t.id = this.themeId;
+    t.dark = this.dark;
+    return t;
+  }
 
   aboutToAppear(): void {
     EventBus.on(Events.ME, this.onDataChanged);
@@ -236,7 +246,7 @@ export struct MinePage {
       },
       secondaryButton: {
         value: '退出',
-        fontColor: $r('app.color.danger'),
+        fontColor: this.tokens().danger,
         action: () => {
           this.logout();
         }
@@ -360,7 +370,7 @@ export struct MinePage {
       Text('我的')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
+        .fontColor(this.tokens().text)
       Blank()
     }
     .width('100%')
@@ -380,12 +390,12 @@ export struct MinePage {
       } else {
         Text(this.avatarText())
           .fontSize(20)
-          .fontColor($r('app.color.ink'))
+          .fontColor(this.tokens().text)
           .width(48)
           .height(48)
           .textAlign(TextAlign.Center)
           .borderRadius(24)
-          .backgroundColor($r('app.color.line'))
+          .backgroundColor(this.tokens().line)
       }
       if (this.uploadingAvatar) {
         Column() {
@@ -407,7 +417,7 @@ export struct MinePage {
           .height(18)
           .textAlign(TextAlign.Center)
           .borderRadius(9)
-          .backgroundColor($r('app.color.run'))
+          .backgroundColor(this.tokens().run)
           .position({ x: 38, y: 38 })
       }
     }
@@ -427,24 +437,24 @@ export struct MinePage {
           Text(this.userName())
             .fontSize(20)
             .fontWeight(FontWeight.Medium)
-            .fontColor($r('app.color.ink'))
+            .fontColor(this.tokens().text)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
           Text('›')
             .fontSize(18)
-            .fontColor($r('app.color.ink_secondary'))
+            .fontColor(this.tokens().textSecondary)
             .margin({ left: 4 })
         }
         .height(28)
 
         Text(this.shortCodeLine())
           .fontSize(13)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
         if (this.joinedDays() > 0) {
           Text('加入第 ' + this.joinedDays().toString() + ' 天 · 总领地 ' +
             Format.area(this.totalAreaM2()) + ' · ' + this.totalTerritories().toString() + ' 块')
             .fontSize(11)
-            .fontColor($r('app.color.ink_secondary'))
+            .fontColor(this.tokens().textSecondary)
             .width('100%')
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -466,14 +476,14 @@ export struct MinePage {
       Column({ space: 3 }) {
         Text(Format.sportName(sport))
           .fontSize(12)
-          .fontColor(Palette.layer(sport))
+          .fontColor(ThemeService.tokens().layer(sport))
         Text(this.layerArea(sport))
           .fontSize(18)
           .fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.ink'))
+          .fontColor(this.tokens().text)
         Text(this.layerSub(sport))
           .fontSize(11)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
       }
       .alignItems(HorizontalAlign.Start)
       .width(96)
@@ -482,16 +492,16 @@ export struct MinePage {
         Text('得 ' + Format.area(layerOf(this.layers, sport).gainedTotalM2) +
           ' · 失 ' + Format.area(layerOf(this.layers, sport).lostTotalM2))
           .fontSize(11)
-          .fontColor($r('app.color.ink'))
+          .fontColor(this.tokens().text)
           .width('100%')
         Text(layerOf(this.layers, sport).sessionCount.toString() + ' 次运动 · 闭合 ' +
           layerOf(this.layers, sport).closedCount.toString())
           .fontSize(11)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
           .width('100%')
         Text('总距离 ' + Format.distance(layerOf(this.layers, sport).distanceM))
           .fontSize(11)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
           .width('100%')
       }
       .alignItems(HorizontalAlign.Start)
@@ -500,9 +510,9 @@ export struct MinePage {
     .width('100%')
     .padding(12)
     .borderRadius(12)
-    .backgroundColor($r('app.color.sheet'))
+    .backgroundColor(this.tokens().overlay)
     .borderWidth(1)
-    .borderColor($r('app.color.line'))
+    .borderColor(this.tokens().line)
     .onClick(() => {
       this.openLeaderboard(sport);
     })
@@ -513,25 +523,25 @@ export struct MinePage {
     Column({ space: 4 }) {
       Text(Format.sportName(sport))
         .fontSize(12)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(this.tokens().textSecondary)
       Text(this.layerArea(sport))
         .fontSize(16)
         .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
+        .fontColor(this.tokens().text)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
       Text(this.layerSub(sport))
         .fontSize(12)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(this.tokens().textSecondary)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
     }
     .alignItems(HorizontalAlign.Start)
     .padding(12)
     .borderRadius(12)
-    .backgroundColor($r('app.color.sheet'))
+    .backgroundColor(this.tokens().overlay)
     .borderWidth(1)
-    .borderColor($r('app.color.line'))
+    .borderColor(this.tokens().line)
     .layoutWeight(1)
     .onClick(() => {
       this.openLeaderboard(sport);
@@ -586,23 +596,23 @@ export struct MinePage {
     Row() {
       Text(label)
         .fontSize(16)
-        .fontColor(danger ? $r('app.color.danger') : $r('app.color.ink'))
+        .fontColor(danger ? this.tokens().danger : this.tokens().text)
       Blank()
       if (showBadge && this.unread > 0) {
         Text(this.unread > 99 ? '99+' : String(this.unread))
           .fontSize(11)
-          .fontColor(Palette.onLayer(this.currentSport()))
+          .fontColor(ThemeService.tokens().onLayer(this.currentSport()))
           .height(18)
           .constraintSize({ minWidth: 18 })
           .padding({ left: 5, right: 5 })
           .textAlign(TextAlign.Center)
           .borderRadius(9)
-          .backgroundColor(Palette.layer(this.currentSport()))
+          .backgroundColor(ThemeService.tokens().layer(this.currentSport()))
           .margin({ right: 8 })
       }
       Text('›')
         .fontSize(20)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(this.tokens().textSecondary)
     }
     .width('100%')
     .height(48)
@@ -619,11 +629,11 @@ export struct MinePage {
         Text('修改昵称')
           .fontSize(16)
           .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.ink'))
+          .fontColor(this.tokens().text)
         Blank()
         Text('取消')
           .fontSize(15)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
           .height(40)
           .padding({ left: 8, right: 8 })
           .onClick(() => {
@@ -636,11 +646,11 @@ export struct MinePage {
       TextInput({ text: this.draft, placeholder: '2–16 个字符' })
         .maxLength(16)
         .fontSize(16)
-        .fontColor($r('app.color.ink'))
+        .fontColor(this.tokens().text)
         .height(44)
         .padding({ left: 12, right: 12 })
         .borderRadius(8)
-        .backgroundColor($r('app.color.paper'))
+        .backgroundColor(this.tokens().surface)
         .onChange((value: string) => {
           this.draft = value;
         })
@@ -648,14 +658,14 @@ export struct MinePage {
       Row() {
         Text(this.draft.length + '/16')
           .fontSize(12)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(this.tokens().textSecondary)
         Blank()
         Button('保存')
           .type(ButtonType.Normal)
           .fontSize(15)
           .fontWeight(FontWeight.Medium)
-          .fontColor(Palette.onLayer(this.currentSport()))
-          .backgroundColor(Palette.layer(this.currentSport()))
+          .fontColor(ThemeService.tokens().onLayer(this.currentSport()))
+          .backgroundColor(ThemeService.tokens().layer(this.currentSport()))
           .height(40)
           .width(96)
           .borderRadius(20)
@@ -670,7 +680,7 @@ export struct MinePage {
     .width('100%')
     .padding({ left: 16, right: 16, top: 16, bottom: 24 })
     .borderRadius({ topLeft: PANEL_RADIUS, topRight: PANEL_RADIUS })
-    .backgroundColor($r('app.color.sheet'))
+    .backgroundColor(this.tokens().overlay)
   }
 
   build() {
@@ -684,7 +694,7 @@ export struct MinePage {
 
             Text('三层仪表盘')
               .fontSize(12)
-              .fontColor($r('app.color.ink_secondary'))
+              .fontColor(this.tokens().textSecondary)
               .width('100%')
             Column({ space: 8 }) {
               this.layerRow(Sport.Run)
@@ -696,48 +706,48 @@ export struct MinePage {
             Column() {
               this.entryRow('leaderboard', '排行榜', false, false)
               Divider()
-                .color($r('app.color.line'))
+                .color(this.tokens().line)
                 .strokeWidth(1)
               this.entryRow('lost', '失地', false, false)
               Divider()
-                .color($r('app.color.line'))
+                .color(this.tokens().line)
                 .strokeWidth(1)
               this.entryRow('season', '赛季', false, false)
               Divider()
-                .color($r('app.color.line'))
+                .color(this.tokens().line)
                 .strokeWidth(1)
               this.entryRow('passport', '印章护照', false, false)
               Divider()
-                .color($r('app.color.line'))
+                .color(this.tokens().line)
                 .strokeWidth(1)
               this.entryRow('notifications', '通知', false, true)
               Divider()
-                .color($r('app.color.line'))
+                .color(this.tokens().line)
                 .strokeWidth(1)
               this.entryRow('settings', '设置', false, false)
               Divider()
-                .color($r('app.color.line'))
+                .color(this.tokens().line)
                 .strokeWidth(1)
               this.entryRow('feedback', '问题与建议', false, false)
               Divider()
               this.entryRow('privacy', '隐私说明', false, false)
               Divider()
-                .color($r('app.color.line'))
+                .color(this.tokens().line)
                 .strokeWidth(1)
               this.entryRow('logout', '退出登录', false, false)
               Divider()
-                .color($r('app.color.line'))
+                .color(this.tokens().line)
                 .strokeWidth(1)
               this.entryRow('delete', '注销账号', true, false)
             }
             .width('100%')
             .borderRadius(12)
-            .backgroundColor($r('app.color.sheet'))
+            .backgroundColor(this.tokens().overlay)
             .clip(true)
 
             Text('圈地运动 ' + AppVersion.NAME + ' (' + AppVersion.CODE + ')')
               .fontSize(11)
-              .fontColor($r('app.color.ink_secondary'))
+              .fontColor(this.tokens().textSecondary)
               .width('100%')
               .textAlign(TextAlign.Center)
               .margin({ top: 4 })
@@ -766,6 +776,6 @@ export struct MinePage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(this.tokens().surface)
   }
 }

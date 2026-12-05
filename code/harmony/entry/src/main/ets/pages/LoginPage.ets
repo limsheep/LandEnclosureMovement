@@ -5,6 +5,7 @@ import { Copy } from '../common/Copy';
 import { Palette, Space } from '../common/Theme';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { AppError, Logger } from '../utils/Logger';
+import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'LoginPage';
 
@@ -94,19 +95,19 @@ export struct LoginPage {
       Text('本地账号登录')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .width('100%')
       Text('调试用，不连接华为账号。')
         .fontSize(13)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(ThemeService.tokens().textSecondary)
         .width('100%')
       TextInput({ placeholder: '昵称', text: this.devNickname })
         .height(48)
         .fontSize(16)
-        .fontColor($r('app.color.ink'))
-        .backgroundColor($r('app.color.paper'))
+        .fontColor(ThemeService.tokens().text)
+        .backgroundColor(ThemeService.tokens().canvas)
         .borderWidth(1)
-        .borderColor($r('app.color.line'))
+        .borderColor(ThemeService.tokens().line)
         .borderRadius(12)
         .padding({ left: Space.M, right: Space.M })
         .onChange((value: string) => {
@@ -123,7 +124,7 @@ export struct LoginPage {
       })
       Text('取消')
         .fontSize(15)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(ThemeService.tokens().textSecondary)
         .width('100%')
         .height(40)
         .textAlign(TextAlign.Center)
@@ -133,7 +134,7 @@ export struct LoginPage {
     }
     .width('86%')
     .padding(Space.XL)
-    .backgroundColor($r('app.color.sheet'))
+    .backgroundColor(ThemeService.tokens().surface)
     .borderRadius(20)
     .onClick(() => {
     })
@@ -146,11 +147,11 @@ export struct LoginPage {
         Text('圈地运动')
           .fontSize(32)
           .fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.ink'))
+          .fontColor(ThemeService.tokens().text)
           .width('100%')
         Text('跑步、骑行、步行，各有一张领地地图。')
           .fontSize(16)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
           .margin({ top: Space.S })
         Blank()
@@ -165,14 +166,14 @@ export struct LoginPage {
         })
         Text('登录后，你圈出的领地才会记在你名下。')
           .fontSize(13)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
           .textAlign(TextAlign.Center)
           .margin({ top: Space.M })
         if (AppConfig.ALLOW_DEV_LOGIN) {
           Text('本地账号登录')
             .fontSize(13)
-            .fontColor($r('app.color.ink_secondary'))
+            .fontColor(ThemeService.tokens().textSecondary)
             .width('100%')
             .height(40)
             .textAlign(TextAlign.Center)
@@ -186,7 +187,7 @@ export struct LoginPage {
       .height('100%')
       .padding({ left: Space.PAGE, right: Space.PAGE, top: 120, bottom: Space.XL })
       .alignItems(HorizontalAlign.Start)
-      .backgroundColor($r('app.color.paper'))
+      .backgroundColor(ThemeService.tokens().canvas)
 
       if (this.showDevDialog) {
         Column()
@@ -204,6 +205,6 @@ export struct LoginPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(ThemeService.tokens().canvas)
   }
 }

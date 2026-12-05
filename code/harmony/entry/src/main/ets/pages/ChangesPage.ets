@@ -5,6 +5,7 @@ import { ApiClient } from '../services/ApiClient';
 import { AppStore } from '../services/AppStore';
 import { Nav } from '../services/Nav';
 import { Logger } from '../utils/Logger';
+import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'ChangesPage';
 
@@ -51,7 +52,7 @@ export struct ChangesPage {
     Row() {
       Text('‹')
         .fontSize(26)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .width(40)
         .height(40)
         .textAlign(TextAlign.Center)
@@ -61,7 +62,7 @@ export struct ChangesPage {
       Text('近 7 天变化')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .margin({ left: 4 })
       Blank()
     }
@@ -77,25 +78,25 @@ export struct ChangesPage {
         .width(8)
         .height(8)
         .borderRadius(4)
-        .backgroundColor(item.type === 'gained' ? Palette.RIDE : $r('app.color.danger'))
+        .backgroundColor(item.type === 'gained' ? Palette.RIDE : ThemeService.tokens().danger)
         .margin({ top: 6 })
       Column({ space: 3 }) {
         Text(item.type === 'gained'
           ? item.user.nickname + ' 圈下 ' + Format.area(item.areaM2)
           : item.user.nickname + ' 失去 ' + Format.area(item.areaM2))
           .fontSize(14)
-          .fontColor($r('app.color.ink'))
+          .fontColor(ThemeService.tokens().text)
           .width('100%')
         Text(Format.recordTime(item.at))
           .fontSize(11)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
       Text('看位置')
         .fontSize(11)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .height(32)
         .onClick(() => {
           this.lookAt(item);
@@ -115,7 +116,7 @@ export struct ChangesPage {
             LoadingProgress()
               .width(32)
               .height(32)
-              .color($r('app.color.ink_secondary'))
+              .color(ThemeService.tokens().textSecondary)
           }
           .width('100%')
           .layoutWeight(1)
@@ -124,15 +125,15 @@ export struct ChangesPage {
           Column({ space: 12 }) {
             Text('变化暂时打不开')
               .fontSize(15)
-              .fontColor($r('app.color.ink'))
+              .fontColor(ThemeService.tokens().text)
             Text('重新加载')
               .fontSize(14)
-              .fontColor($r('app.color.ink'))
+              .fontColor(ThemeService.tokens().text)
               .height(40)
               .padding({ left: 16, right: 16 })
               .borderRadius(20)
               .borderWidth(1)
-              .borderColor($r('app.color.line'))
+              .borderColor(ThemeService.tokens().line)
               .onClick(() => {
                 this.load();
               })
@@ -143,7 +144,7 @@ export struct ChangesPage {
         } else if (this.data.items.length === 0) {
           Text('这 7 天还没有人改图')
             .fontSize(14)
-            .fontColor($r('app.color.ink_secondary'))
+            .fontColor(ThemeService.tokens().textSecondary)
             .width('100%')
             .layoutWeight(1)
             .textAlign(TextAlign.Center)
@@ -154,7 +155,7 @@ export struct ChangesPage {
               ForEach(this.data.items, (item: ChangeItem) => {
                 this.row(item)
                 Divider()
-                  .color($r('app.color.line'))
+                  .color(ThemeService.tokens().line)
                   .strokeWidth(1)
                   .margin({ left: 34, right: 16 })
               }, (item: ChangeItem) => item.id)
@@ -169,9 +170,9 @@ export struct ChangesPage {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor($r('app.color.paper'))
+      .backgroundColor(ThemeService.tokens().canvas)
     }
     .hideTitleBar(true)
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(ThemeService.tokens().canvas)
   }
 }

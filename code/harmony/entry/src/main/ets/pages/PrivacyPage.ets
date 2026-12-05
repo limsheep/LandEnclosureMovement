@@ -1,4 +1,5 @@
 import { Nav } from '../services/Nav';
+import { ThemeService } from '../services/ThemeService';
 
 /** 隐私说明的一条：分段标题 + 正文。 */
 class PrivacySection {
@@ -37,7 +38,7 @@ export struct PrivacyPage {
     Row() {
       Text('‹')
         .fontSize(26)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .width(40)
         .height(40)
         .textAlign(TextAlign.Center)
@@ -47,7 +48,7 @@ export struct PrivacyPage {
       Text('隐私说明')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .margin({ left: 4 })
       Blank()
     }
@@ -62,10 +63,10 @@ export struct PrivacyPage {
       Text(section.title)
         .fontSize(16)
         .fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
       Text(section.body)
         .fontSize(13)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(ThemeService.tokens().textSecondary)
         .lineHeight(22)
         .width('100%')
     }
@@ -86,7 +87,7 @@ export struct PrivacyPage {
 
             Text('数据与领地规则以产品说明为准')
               .fontSize(12)
-              .fontColor($r('app.color.ink_secondary'))
+              .fontColor(ThemeService.tokens().textSecondary)
               .width('100%')
               .textAlign(TextAlign.Center)
           }
@@ -101,6 +102,6 @@ export struct PrivacyPage {
       .height('100%')
     }
     .hideTitleBar(true)
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(ThemeService.tokens().canvas)
   }
 }

@@ -1,9 +1,17 @@
 {
-  "versionName": "2.0.0",
-  "versionCode": 2000000,
-  "buildNumber": 54,
-  "updatedAt": "2026-12-05T02:58:31.678Z",
+  "versionName": "2.1.0",
+  "versionCode": 2001000,
+  "buildNumber": 55,
+  "updatedAt": "2026-12-05T03:43:23.941Z",
   "changelog": [
+    {
+      "version": "2.1.0",
+      "versionCode": 2001000,
+      "date": "2026-12-05",
+      "notes": [
+        "2.1.0-alpha1：三主题 token、外观设置、12 项手感与质感校准台"
+      ]
+    },
     {
       "version": "2.0.0",
       "versionCode": 2000000,

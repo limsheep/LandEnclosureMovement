@@ -13,6 +13,7 @@ import { Nav } from '../services/Nav';
 import { RecordsService } from '../services/RecordsService';
 import { EventBus, Events } from '../utils/EventBus';
 import { Logger } from '../utils/Logger';
+import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'RecordDetailPage';
 const MAP_HEIGHT: number = 320;
@@ -160,7 +161,7 @@ export struct RecordDetailPage {
       },
       secondaryButton: {
         value: '删除',
-        fontColor: $r('app.color.danger'),
+        fontColor: ThemeService.tokens().danger,
         action: () => {
           this.remove();
         }
@@ -198,7 +199,7 @@ export struct RecordDetailPage {
     Row() {
       Text('‹')
         .fontSize(26)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .width(40)
         .height(40)
         .textAlign(TextAlign.Center)
@@ -208,7 +209,7 @@ export struct RecordDetailPage {
       Text('记录详情')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .margin({ left: 4 })
       Blank()
     }
@@ -222,10 +223,10 @@ export struct RecordDetailPage {
     Column({ space: 4 }) {
       Text(label)
         .fontSize(12)
-        .fontColor($r('app.color.ink_secondary'))
+        .fontColor(ThemeService.tokens().textSecondary)
       Text(value)
         .fontSize(16)
-        .fontColor($r('app.color.ink'))
+        .fontColor(ThemeService.tokens().text)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
     }
@@ -268,13 +269,13 @@ export struct RecordDetailPage {
       if (session.gainedFromOthersM2 > 0) {
         Text('从他人获得 ' + Format.area(session.gainedFromOthersM2))
           .fontSize(13)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(ThemeService.tokens().textSecondary)
       }
 
       if (session.result === TerritoryResult.Granted && !session.pendingSync) {
         Text('净增 ' + Format.signedArea(session.netGainM2))
           .fontSize(13)
-          .fontColor(Palette.layer(session.sport))
+          .fontColor(ThemeService.tokens().layer(session.sport))
       }
 
       if (session.pendingSync) {
@@ -282,8 +283,8 @@ export struct RecordDetailPage {
           PrimaryButton({
             label: this.retrying ? '正在重新确认…' : '重新确认领地',
             isEnabled: !this.retrying,
-            fillColor: Palette.layer(session.sport),
-            textColor: Palette.onLayer(session.sport),
+            fillColor: ThemeService.tokens().layer(session.sport),
+            textColor: ThemeService.tokens().onLayer(session.sport),
             onTap: () => {
               this.retrySettle();
             }
@@ -294,7 +295,7 @@ export struct RecordDetailPage {
 
         Text('网络恢复后点这里重新提交；服务端结果为准。')
           .fontSize(13)
-          .fontColor($r('app.color.ink_secondary'))
+          .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
           .margin({ top: Space.XS })
       }
@@ -334,7 +335,7 @@ export struct RecordDetailPage {
         Row() {
           Text('删除记录')
             .fontSize(15)
-            .fontColor($r('app.color.danger'))
+            .fontColor(ThemeService.tokens().danger)
             .height(48)
             .onClick(() => {
               this.confirmDelete();
@@ -348,6 +349,6 @@ export struct RecordDetailPage {
       .height('100%')
     }
     .hideTitleBar(true)
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(ThemeService.tokens().canvas)
   }
 }

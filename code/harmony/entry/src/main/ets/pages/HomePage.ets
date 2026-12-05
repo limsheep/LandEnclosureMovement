@@ -1,6 +1,8 @@
 import { MapPage } from './MapPage';
 import { RecordsPage } from './RecordsPage';
 import { MinePage } from './MinePage';
+import { ThemeTokens } from '../common/Theme';
+import { ThemeService } from '../services/ThemeService';
 
 /**
  * 登录后的三 Tab 主框架：地图 / 记录 / 我的。
@@ -13,6 +15,15 @@ import { MinePage } from './MinePage';
 @Component
 export struct HomePage {
   @StorageLink('homeTabIndex') currentTab: number = 0;
+  @StorageLink('appearance.theme') themeId: string = 'liquid_glass';
+  @StorageLink('app.dark') dark: boolean = false;
+
+  private tokens(): ThemeTokens {
+    const t = ThemeService.tokens();
+    t.id = this.themeId;
+    t.dark = this.dark;
+    return t;
+  }
 
   aboutToAppear(): void {
     // 确保跨页面的落点 key 在 MapPage 建立 @StorageLink 之前已经存在。
@@ -31,21 +42,25 @@ export struct HomePage {
     Column({ space: 2 }) {
       Text(symbol)
         .fontSize(18)
-        .fontColor(this.currentTab === index ? $r('app.color.ink') : $r('app.color.ink_secondary'))
+        .fontColor(this.currentTab === index ? ThemeService.tokens().text : ThemeService.tokens().textSecondary)
       Text(label)
         .fontSize(12)
         .fontWeight(this.currentTab === index ? FontWeight.Medium : FontWeight.Regular)
-        .fontColor(this.currentTab === index ? $r('app.color.ink') : $r('app.color.ink_secondary'))
+        .fontColor(this.currentTab === index ? ThemeService.tokens().text : ThemeService.tokens().textSecondary)
     }
     .width('100%')
     .height(56)
     .justifyContent(FlexAlign.Center)
-    .backgroundColor($r('app.color.paper'))
-    .border({ width: { top: 1 }, color: $r('app.color.line') })
+    .backgroundColor(ThemeService.tokens().isGlass() ? ThemeService.tokens().glassRegular : ThemeService.tokens().surface)
+    .border({ width: { top: 1 }, color: ThemeService.tokens().line })
   }
 
   build() {
     Column() {
+      Text(this.themeId + (this.dark ? 'd' : 'l'))
+        .width(0)
+        .height(0)
+        .visibility(Visibility.None)
       Tabs({ barPosition: BarPosition.End, index: this.currentTab }) {
         TabContent() {
           MapPage({ visible: this.currentTab === 0 })
@@ -73,6 +88,6 @@ export struct HomePage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('app.color.paper'))
+    .backgroundColor(ThemeService.tokens().canvas)
   }
 }
