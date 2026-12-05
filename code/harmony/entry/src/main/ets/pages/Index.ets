@@ -23,6 +23,7 @@ import { OpponentsPage } from './OpponentsPage';
 import { ChangesPage } from './ChangesPage';
 import { LostPage } from './LostPage';
 import { CraftBenchPage } from './CraftBenchPage';
+import { VisualFixturePage } from './VisualFixturePage';
 import { ThemeService } from '../services/ThemeService';
 
 /**
@@ -142,6 +143,8 @@ struct Index {
       LostPage()
     } else if (name === Nav.CRAFT_BENCH) {
       CraftBenchPage()
+    } else if (name === Nav.VISUAL_FIXTURE) {
+      VisualFixturePage()
     }
   }
 

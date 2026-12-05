@@ -9,6 +9,7 @@ export class NavParams {
   sportProvided: boolean = false;
   bbox: number[] | null = null;
   feedbackId: string = '';
+  fixture: string = '';
 }
 
 /** 页面名常量与导航入口。 */
@@ -34,6 +35,7 @@ export class Nav {
   static readonly CHANGES: string = 'ChangesPage';
   static readonly LOST: string = 'LostPage';
   static readonly CRAFT_BENCH: string = 'CraftBenchPage';
+  static readonly VISUAL_FIXTURE: string = 'VisualFixturePage';
 
   static params: NavParams = new NavParams();
   private static stack: NavPathStack | null = null;

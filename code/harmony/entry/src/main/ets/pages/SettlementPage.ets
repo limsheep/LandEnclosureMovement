@@ -27,6 +27,8 @@ const TAG: string = 'SettlementPage';
  */
 @Component
 export struct SettlementPage {
+  /** 仅视觉夹具使用：跳过本地记录加载，渲染一次已落印的样例。 */
+  @Prop preview: boolean = false;
   @State loaded: boolean = false;
   @State missing: boolean = false;
   @State sport: Sport = Sport.Run;
@@ -69,6 +71,10 @@ export struct SettlementPage {
   private sealDoneTimer: number = -1;
 
   aboutToAppear(): void {
+    if (this.preview) {
+      this.applyPreview();
+      return;
+    }
     this.localId = Nav.params.sessionId;
     this.loadSession();
     EventBus.on(Events.SESSIONS, this.onSessionsChanged);
@@ -76,6 +82,26 @@ export struct SettlementPage {
       this.slowTimer = -1;
       this.slow = true;
     }, 10000);
+  }
+
+  private applyPreview(): void {
+    this.localId = 'preview';
+    this.loaded = true;
+    this.missing = false;
+    this.slow = false;
+    this.sport = Sport.Run;
+    this.result = TerritoryResult.Granted;
+    this.pendingSync = false;
+    this.netGainM2 = 18400;
+    this.gainedFromOthersM2 = 6200;
+    this.grantedAreaM2 = 24600;
+    this.layerTotalM2 = 126000;
+    this.affectedTerritoryCount = 3;
+    this.seasonPoints = 209;
+    this.seasonRank = 12;
+    this.trackPoints = [];
+    this.grantGeometry = null;
+    this.finishSeal(this.netGainM2);
   }
 
   aboutToDisappear(): void {

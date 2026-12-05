@@ -7,7 +7,7 @@ import { LiquidSlider } from '../components/LiquidSlider';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { RollingNumber } from '../components/RollingNumber';
 import { SkeletonList } from '../components/SkeletonList';
-import { Nav } from '../services/Nav';
+import { Nav, NavParams } from '../services/Nav';
 import { BackButton } from '../components/BackButton';
 import { ThemeService } from '../services/ThemeService';
 import { TerritorySheet } from '../components/TerritorySheet';
@@ -338,8 +338,13 @@ export struct CraftBenchPage {
     .width('100%')
   }
 
-  private demoTerritory(): Territory {
-    const territory = new Territory();
+  private openFixture(fixture: string): void {
+    const params = new NavParams();
+    params.fixture = fixture;
+    Nav.pushWithParams(Nav.VISUAL_FIXTURE, params);
+  }
+
+  private demoTerritory(): Territory {    const territory = new Territory();
     territory.id = 'craft-demo';
     territory.name = '荔红二路';
     territory.sport = Sport.Run;
@@ -382,6 +387,39 @@ export struct CraftBenchPage {
               .fontColor(this.tokens().textSecondary)
               .width('100%')
               .padding({ left: 16, right: 16 })
+
+            Flex({ wrap: FlexWrap.Wrap }) {
+              Button('领地夹具')
+                .fontSize(12)
+                .height(36)
+                .margin({ right: 8, bottom: 8 })
+                .backgroundColor(this.tokens().surfaceSunken)
+                .fontColor(this.tokens().text)
+                .onClick(() => this.openFixture('territory'))
+              Button('登录夹具')
+                .fontSize(12)
+                .height(36)
+                .margin({ right: 8, bottom: 8 })
+                .backgroundColor(this.tokens().surfaceSunken)
+                .fontColor(this.tokens().text)
+                .onClick(() => this.openFixture('login'))
+              Button('开场夹具')
+                .fontSize(12)
+                .height(36)
+                .margin({ right: 8, bottom: 8 })
+                .backgroundColor(this.tokens().surfaceSunken)
+                .fontColor(this.tokens().text)
+                .onClick(() => this.openFixture('onboarding'))
+              Button('结算夹具')
+                .fontSize(12)
+                .height(36)
+                .margin({ right: 8, bottom: 8 })
+                .backgroundColor(this.tokens().surfaceSunken)
+                .fontColor(this.tokens().text)
+                .onClick(() => this.openFixture('settlement'))
+            }
+            .width('100%')
+            .padding({ left: 16, right: 16 })
 
             CraftCard({ index: '01', title: '按压回弹' }) {
               this.pressDemo()

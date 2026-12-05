@@ -157,6 +157,16 @@ test('EXP-DS-11 减少动效：主按钮不再做按压缩放', () => {
   assert.ok(button.includes('this.pressScale = 1.0'));
 });
 
+test('EXP-DS-12 视觉夹具：结算页样例可渲染且不写账本', () => {
+  const fixture = readEts('pages/VisualFixturePage.ets');
+  const settlement = readEts('pages/SettlementPage.ets');
+  assert.ok(fixture.includes("fixture === 'settlement'"));
+  assert.ok(fixture.includes('SettlementPage({ preview: true })'));
+  assert.ok(settlement.includes('@Prop preview: boolean'));
+  assert.ok(settlement.includes('this.applyPreview()'));
+  assert.ok(settlement.includes('this.finishSeal(this.netGainM2)'));
+});
+
 test('EXP-VIS-01 视觉矩阵：12 页 × 3 主题 × 2 明暗 = 72，命名唯一', () => {
   const entries = matrix();
   assert.equal(entries.length, 72);
