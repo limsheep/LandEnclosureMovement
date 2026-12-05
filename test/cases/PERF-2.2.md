@@ -2,7 +2,7 @@
 
 - 日期：2026-12-05
 - 设备：`6YB0226305000003`（A 档真机）
-- 包：`land-enclosure-2.2.0.hap`，2,842,644 bytes（versionCode 2002000 / build 57）
+- 包：`land-enclosure-2.2.0.hap`，2,839,634 bytes（versionCode 2002000 / build 57，含记录失败态）
 - 命令：`node test/device/perf-snapshot.mjs --hap test/.tmp/land-enclosure-2.2.0.hap`
 - 原始数据：`test/.tmp/perf-latest.json`
 
@@ -10,8 +10,8 @@
 
 | 指标 | 实测 | PRD 预算 | 结论 |
 | --- | --- | --- | --- |
-| 冷启动到进程 | 770 ms（另一次 506 ms） | ≤1.0 s | 通过 |
-| 进程 PSS（稳定后） | 190.0 MB | ≤220 MB | 通过 |
+| 冷启动到进程 | 834 ms（多次 506–1004 ms） | ≤1.0 s | 通过（偶发 1004 ms，需继续压启动） |
+| 进程 PSS（稳定后） | 192.1 MB（多次 179.8–195.5 MB） | ≤220 MB | 通过 |
 | HAP 体积 | 2.84 MB | 2.1 基础上 +≤2 MB | 通过（约 +0.24 MB） |
 | 72 张基线 | 72/72 | 72/72 | 通过 |
 | 200% 主路径 | 地图/运动/结算/记录/赛季/排行榜/我的/设置 | P0 不裁切 | 通过 |

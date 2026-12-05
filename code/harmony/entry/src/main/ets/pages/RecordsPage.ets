@@ -38,6 +38,7 @@ export struct RecordsPage {
   @State groups: RecordGroup[] = [];
   @State filter: string = 'all';
   @State loaded: boolean = false;
+  @State loadFailed: boolean = false;
   @State visibleCount: number = PAGE_SIZE;
   @State refreshing: boolean = false;
   @StorageLink('appearance.theme') themeId: string = 'liquid_glass';
@@ -74,6 +75,7 @@ export struct RecordsPage {
   /** 先用本机记录渲染；运动刚结束时它已经落盘，不用等云端。 */
   private load(): void {
     const run = async (): Promise<void> => {
+      this.loadFailed = false;
       try {
         // 多取一些供筛选与按月汇总；界面仍按 20 条分页。
         const list = await RecordsService.get().listLocal(200);
@@ -81,6 +83,7 @@ export struct RecordsPage {
         this.applyFilter();
       } catch (error) {
         Logger.error(TAG, 'list failed ' + JSON.stringify(error));
+        this.loadFailed = true;
       }
       this.loaded = true;
       this.refreshing = false;
@@ -493,13 +496,23 @@ export struct RecordsPage {
         .scrollBar(BarState.Off)
       } else if (this.loaded) {
         Column() {
-          EmptyState({
-            message: Copy.emptyRecords(),
-            actionLabel: '去地图',
-            onAction: () => {
-              this.goMap();
-            }
-          })
+          if (this.loadFailed) {
+            EmptyState({
+              message: '记录没有读出来，请再试一次',
+              actionLabel: '重试',
+              onAction: () => {
+                this.load();
+              }
+            })
+          } else {
+            EmptyState({
+              message: Copy.emptyRecords(),
+              actionLabel: '去地图',
+              onAction: () => {
+                this.goMap();
+              }
+            })
+          }
         }
         .width('100%')
         .layoutWeight(1)

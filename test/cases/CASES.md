@@ -152,6 +152,7 @@
 | EXP-REC-09 | 删除后不被补回 | 删记录写本机墓碑，云端合并跳过；服务端删除失败也不会复活；换账号清墓碑 | 是（contract/source） |
 | EXP-REC-10 | 记录本地优先与云端缩略图 | 列表先读本机（运动结束立即出现），云端后台补齐；云端记录用服务端 preview 画缩略图 | 是（contract/two-oh） |
 | EXP-REC-11 | 回看轨迹不留断点 | 已结束的记录把暂停/丢星分段连成一条线；运动中仍按分段画（缺口是真的没记录到） | 是（contract/source） |
+| EXP-REC-12 | 记录读取失败 | 失败态有解释与重试，不伪装成空记录；首次读取仍显示骨架 | 是（contract/source） |
 | EXP-RECLAIM-01 | 精确夺回 | 整块失去时通知里存几何，7 天内新圈按真实多边形求交 ≥50% 才算夺回；老数据退回 bbox | 是（server + contract） |
 | EXP-CITY-02 | 城市周报 | /me/city/weekly 汇总本周各城市 gained/lost 与会话数；护照页展示前三个城市 | 是（server + contract + experience） |
 | EXP-CITY-01 | 城市印章 | /me/city/stamps 按城市聚合当前持有领地（面积/块数/首次落印）；护照页展示城市与面积 | 是（server + contract + experience） |
@@ -361,6 +362,7 @@
 | MAN-24 | 2.2 设计系统走查 | 页头/列表行/按钮使用 2.2 字阶与最小高度；无文字符号导航；72 张基线通过 | 人工 |
 | MAN-25 | 2.2 地图/字号/动效 | 暗色地图可读；200% 八条主路径不裁字；减少动效无位移残留 | 人工 |
 | MAN-26 | 2.2 性能/夹具 | 冷启动 ≤1.0s、PSS ≤220MB；四类夹具不写账本、返回不残留 | 人工 |
+| MAN-27 | 2.2 六页状态 | 按 `STATES-2.2.md` 核对空/错/载；记录读取失败可重试，不伪装成空记录 | 人工 + contract |
 
 ## 15. 真机自动化冒烟
 
@@ -379,7 +381,7 @@
 
 MAN-01、MAN-02、MAN-03、MAN-04、MAN-05、MAN-06、MAN-07、MAN-08、MAN-09、MAN-10、
 MAN-11、MAN-12、MAN-13、MAN-14、MAN-15、MAN-16、MAN-17、MAN-18、MAN-19、MAN-20、MAN-21、
-MAN-22、MAN-23、MAN-24、MAN-25、MAN-26。
+MAN-22、MAN-23、MAN-24、MAN-25、MAN-26、MAN-27。
 
 ## 17. 明确不在自动化范围
 

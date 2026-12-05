@@ -508,6 +508,15 @@ test('EXP-REC-11 记录回看把分段连成一条线：暂停/丢星不再留�
     '运动中保持分段绘制');
 });
 
+test('EXP-REC-12 记录读取失败有独立重试，不把错误伪装成空记录', () => {
+  const page = readEts('pages/RecordsPage.ets');
+  assert.ok(page.includes('@State loadFailed: boolean = false'), '缺少读取失败状态');
+  assert.ok(page.includes("message: '记录没有读出来，请再试一次'"), '失败态要有解释');
+  assert.ok(page.includes("actionLabel: '重试'"), '失败态要能重试');
+  assert.ok(page.includes('this.loadFailed = false;'), '重试前要清掉失败态');
+  assert.ok(page.includes('SkeletonList({ rows: 5, rowHeight: 72 })'), '首次读取保留骨架');
+});
+
 test('EXP-AUTH-09 华为登录失败给原因不给码：码进日志，界面只讲原因', () => {
   const auth = readEts('services/AuthService.ets');
   assert.ok(auth.includes("'login failed: code='"), '登录失败必须把 Account Kit 错误码写进日志');
