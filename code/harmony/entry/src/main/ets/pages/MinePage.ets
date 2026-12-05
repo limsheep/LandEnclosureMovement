@@ -608,8 +608,8 @@ export struct MinePage {
       AppIcon({ name: 'chevronRight', iconSize: 18, color: ThemeService.tokens().textSecondary })
     }
     .width('100%')
-    .height(Layout22.ROW_HEIGHT)
-    .padding({ left: 16, right: 16 })
+    .constraintSize({ minHeight: Layout22.ROW_HEIGHT })
+    .padding({ left: 16, right: 16, top: 8, bottom: 8 })
     .onClick(() => {
       this.onEntryTap(key);
     })

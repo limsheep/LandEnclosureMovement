@@ -64,7 +64,8 @@ export struct PrimaryButton {
       .backgroundColor(this.fill(this.tokens()))
       .borderWidth(this.outlined ? 1 : 0)
       .borderColor(this.tokens().line)
-      .height(this.tokens().buttonHeight)
+      .constraintSize({ minHeight: this.tokens().buttonHeight })
+      .padding({ top: 6, bottom: 6 })
       .width('100%')
       .borderRadius(this.tokens().buttonRadius)
       .shadow({

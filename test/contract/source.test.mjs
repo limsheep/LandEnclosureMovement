@@ -95,7 +95,7 @@ test('EXP-A11Y-01 图标按钮与关键动作都有无障碍旁白', () => {
   assert.ok(sheet.includes("accessibilityText('放弃这块领地')"));
 });
 
-test('EXP-A11Y-02 点击目标不小于 44×44，主按钮 52 高、26 圆角', () => {
+test('EXP-A11Y-02 点击目标不小于 44×44，主按钮至少 52 高、26 圆角', () => {
   const map = readEts('pages/MapPage.ets');
   const workout = readEts('pages/WorkoutPage.ets');
   const sheet = readEts('components/TerritorySheet.ets');
@@ -108,7 +108,7 @@ test('EXP-A11Y-02 点击目标不小于 44×44，主按钮 52 高、26 圆角', 
   assert.ok(sheet.includes('Metric.TOUCH_MIN'));
   assert.ok(theme.includes('PRIMARY_BUTTON_HEIGHT: number = 52'));
   assert.ok(theme.includes('PRIMARY_BUTTON_RADIUS: number = 26'));
-  assert.ok(button.includes('.height(this.tokens().buttonHeight)'));
+  assert.ok(button.includes('.constraintSize({ minHeight: this.tokens().buttonHeight })'));
   assert.ok(button.includes('.borderRadius(this.tokens().buttonRadius)'));
   assert.ok(button.includes('.width(\'100%\')'));
 });

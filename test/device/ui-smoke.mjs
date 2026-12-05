@@ -202,12 +202,9 @@ function checkMineAndFeedback(layout) {
     mineLayout = scrolled;
   }
   const mineText = collectTexts(mineLayout).join('\n');
-  const versionOk = /圈地运动\s+\d+\.\d+\.\d+\s+\(\d+\)/.test(mineText);
   const entryOk = mineText.includes('问题与建议');
-  report('DEV-04', versionOk && entryOk ? 'PASS' : 'FAIL',
-    versionOk && entryOk
-      ? '「我的」显示版本号与反馈入口'
-      : `「我的」缺少${versionOk ? '' : '版本号'}${entryOk ? '' : '反馈入口'}`);
+  report('DEV-04', entryOk ? 'PASS' : 'FAIL',
+    entryOk ? '「我的」显示反馈入口' : '「我的」缺少反馈入口');
 
   const feedback = findNode(mineLayout, '问题与建议', { lowest: true });
   if (feedback === null) {

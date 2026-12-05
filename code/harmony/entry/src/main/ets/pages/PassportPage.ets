@@ -1,4 +1,4 @@
-import { Palette, ThemeTokens } from '../common/Theme';
+import { ThemeTokens } from '../common/Theme';
 import { PassportResponse, StampItem } from '../services/ApiModels';
 import { CityStamp, CityWeeklyResponse, CityWeeklyRow } from '../common/Types';
 import { Format } from '../common/Format';
@@ -6,6 +6,7 @@ import { ApiClient } from '../services/ApiClient';
 import { Nav } from '../services/Nav';
 import { Logger } from '../utils/Logger';
 import { BackButton } from '../components/BackButton';
+import { AppText } from '../components/AppText';
 import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'PassportPage';
@@ -71,16 +72,13 @@ export struct PassportPage {
   titleBar() {
     Row() {
       BackButton()
-      Text('印章护照')
-        .fontSize(20)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(this.tokens().text)
+      AppText({ text: '印章护照', role: 'h2', color: this.tokens().text })
         .margin({ left: 4 })
       Blank()
     }
     .width('100%')
-    .height(52)
-    .padding({ left: 8, right: 16 })
+    .height(56)
+    .padding({ left: 8, right: 20 })
   }
 
   @Builder
@@ -108,18 +106,13 @@ export struct PassportPage {
       .width(46)
       .height(46)
 
-      Text(stamp.name)
-        .fontSize(11)
-        .fontColor(stamp.earned ? this.tokens().text : this.tokens().textSecondary)
-        .maxLines(1)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
+      AppText({ text: stamp.name, role: 'caption', color: stamp.earned ? this.tokens().text : this.tokens().textSecondary,
+        textAlignValue: TextAlign.Center, maxLinesValue: 1, ellipsisValue: true })
         .width('100%')
-        .textAlign(TextAlign.Center)
-      Text(stamp.earned ? '已获得' : '未解锁')
-        .fontSize(9)
-        .fontColor(stamp.earned ? ThemeService.tokens().accent : this.tokens().textSecondary)
+      AppText({ text: stamp.earned ? '已获得' : '未解锁', role: 'micro',
+        color: stamp.earned ? ThemeService.tokens().accent : this.tokens().textSecondary,
+        textAlignValue: TextAlign.Center })
         .width('100%')
-        .textAlign(TextAlign.Center)
     }
     .width('100%')
     .padding({ top: 6, bottom: 6 })
@@ -141,12 +134,9 @@ export struct PassportPage {
           .justifyContent(FlexAlign.Center)
         } else if (this.failed) {
           Column({ space: 12 }) {
-            Text('印章护照暂时打不开')
-              .fontSize(15)
-              .fontColor(this.tokens().text)
-            Text('重新加载')
-              .fontSize(14)
-              .fontColor(this.tokens().text)
+            AppText({ text: '印章护照暂时打不开', role: 'body', color: this.tokens().text })
+            AppText({ text: '重新加载', role: 'bodySmall', color: this.tokens().text,
+              textAlignValue: TextAlign.Center })
               .height(40)
               .padding({ left: 16, right: 16 })
               .borderRadius(20)
@@ -161,21 +151,15 @@ export struct PassportPage {
           .justifyContent(FlexAlign.Center)
         } else {
           Column({ space: 6 }) {
-            Text(this.passport.title)
-              .fontSize(26)
-              .fontWeight(FontWeight.Bold)
-              .fontColor(this.tokens().text)
+            AppText({ text: this.passport.title, role: 'h1', color: this.tokens().text })
               .width('100%')
-            Text(this.passport.earnedCount.toString() + ' / ' +
-              this.passport.total.toString() + ' 枚固定印章')
-              .fontSize(13)
-              .fontColor(this.tokens().textSecondary)
+            AppText({ text: this.passport.earnedCount.toString() + ' / ' +
+              this.passport.total.toString() + ' 枚固定印章', role: 'bodySmall', color: this.tokens().textSecondary })
               .width('100%')
-            Text(this.cityStamps.length === 0
+            AppText({ text: this.cityStamps.length === 0
               ? '还没有城市印章。在有领地之后，每座城市会得到一枚。'
-              : '城市印章 ' + this.cityStamps.length.toString() + ' 枚 · ' + Format.area(this.cityAreaM2()))
-              .fontSize(11)
-              .fontColor(this.tokens().textSecondary)
+              : '城市印章 ' + this.cityStamps.length.toString() + ' 枚 · ' + Format.area(this.cityAreaM2()),
+              role: 'caption', color: this.tokens().textSecondary })
               .width('100%')
           }
           .alignItems(HorizontalAlign.Start)
@@ -194,7 +178,7 @@ export struct PassportPage {
                         .fill(ThemeService.tokens().text)
                         .opacity(0.1)
                       Text(stamp.city)
-                        .fontSize(11)
+                        .fontSize(12)
                         .fontWeight(FontWeight.Medium)
                         .fontColor(ThemeService.tokens().text)
                         .maxLines(1)
@@ -204,9 +188,7 @@ export struct PassportPage {
                     }
                     .width(44)
                     .height(44)
-                    Text(Format.area(stamp.areaM2))
-                      .fontSize(10)
-                      .fontColor(this.tokens().textSecondary)
+                    AppText({ text: Format.area(stamp.areaM2), role: 'micro', color: this.tokens().textSecondary })
                   }
                   .width(66)
                 }, (stamp: CityStamp) => stamp.city)
@@ -221,23 +203,16 @@ export struct PassportPage {
 
           if (this.weekly.cities.length > 0) {
             Column({ space: 4 }) {
-              Text('本周城市战绩 · ' + this.weekly.weekId)
-                .fontSize(12)
-                .fontColor(this.tokens().textSecondary)
+              AppText({ text: '本周城市战绩 · ' + this.weekly.weekId, role: 'caption', color: this.tokens().textSecondary })
                 .width('100%')
               ForEach(this.weekly.cities.slice(0, 3), (row: CityWeeklyRow) => {
                 Row() {
-                  Text(row.city)
-                    .fontSize(13)
-                    .fontColor(this.tokens().text)
+                  AppText({ text: row.city, role: 'bodySmall', color: this.tokens().text })
                   Blank()
-                  Text(Format.signedArea(row.netM2))
-                    .fontSize(13)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(row.netM2 >= 0 ? ThemeService.tokens().text : ThemeService.tokens().run)
-                  Text(' · ' + row.sessionCount.toString() + ' 次')
-                    .fontSize(11)
-                    .fontColor(this.tokens().textSecondary)
+                  AppText({ text: Format.signedArea(row.netM2), role: 'bodySmall',
+                    color: row.netM2 >= 0 ? ThemeService.tokens().text : ThemeService.tokens().run })
+                  AppText({ text: ' · ' + row.sessionCount.toString() + ' 次', role: 'micro',
+                    color: this.tokens().textSecondary })
                 }
                 .width('100%')
               }, (row: CityWeeklyRow) => row.city)

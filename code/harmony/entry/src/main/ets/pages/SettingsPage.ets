@@ -372,8 +372,8 @@ export struct SettingsPage {
       AppIcon({ name: 'chevronRight', iconSize: 18, color: ThemeService.tokens().textSecondary })
     }
     .width('100%')
-    .height(52)
-    .padding({ left: 16, right: 16 })
+    .constraintSize({ minHeight: 52 })
+    .padding({ left: 16, right: 16, top: 8, bottom: 8 })
     .backgroundColor(this.tokens().surface)
     .onClick(() => {
       action();

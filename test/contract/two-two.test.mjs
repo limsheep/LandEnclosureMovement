@@ -127,6 +127,17 @@ test('EXP-DS-08 运动主数字用 Display 40 + 等宽数字，结算净得 40',
   assert.ok(settlement.includes("role: 'h2'"));
 });
 
+test('EXP-DS-09 200% 字号不裁字：列表行与主按钮用 minHeight 而非固定高度', () => {
+  const settings = readEts('pages/SettingsPage.ets');
+  assert.ok(settings.includes('.constraintSize({ minHeight: 52 })'));
+  assert.ok(settings.includes('top: 8, bottom: 8'));
+  const mine = readEts('pages/MinePage.ets');
+  assert.ok(mine.includes('.constraintSize({ minHeight: Layout22.ROW_HEIGHT })'));
+  const button = readEts('components/PrimaryButton.ets');
+  assert.ok(button.includes('.constraintSize({ minHeight: this.tokens().buttonHeight })'));
+  assert.ok(button.includes('top: 6, bottom: 6'));
+});
+
 test('EXP-VIS-01 视觉矩阵：12 页 × 3 主题 × 2 明暗 = 72，命名唯一', () => {
   const entries = matrix();
   assert.equal(entries.length, 72);
