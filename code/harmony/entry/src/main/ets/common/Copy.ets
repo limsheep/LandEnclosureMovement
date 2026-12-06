@@ -333,22 +333,37 @@ export class Copy {
   }
 
   static rulesTransfer(ratioPercent: number, mergeM: number): string {
-    return '圈到别人的地：' + ratioPercent.toString() +
+    return ratioPercent.toString() +
       '% 以上整块归你，其余只切走与你的轨迹相交的部分；' +
       '自己的地在 ' + mergeM.toString() + ' m 内会自动并成一块。';
   }
 
-  static rulesInvalid(durationS: number): string {
-    return '这些情况不算数：没回到起点、时长不到 ' + durationS.toString() +
-      ' 秒、速度超出该运动的范围、单次面积超出上限。';
+  static rulesInvalidTitle(): string {
+    return '这些情况不算数';
+  }
+
+  static rulesInvalidOpen(): string {
+    return '没回到起点附近，圈没合上';
+  }
+
+  static rulesInvalidShort(durationS: number): string {
+    return '时长不到 ' + durationS.toString() + ' 秒';
+  }
+
+  static rulesInvalidSpeed(): string {
+    return '速度超出该运动的范围，见上面的门槛表';
+  }
+
+  static rulesInvalidBig(): string {
+    return '单次面积超出该运动的上限';
   }
 
   static rulesOffline(): string {
-    return '没网也能跑：轨迹先存在这台手机，联网后自动结算；结算前别人看到的地仍是原主，没结算成功的可以重试。';
+    return '轨迹先存在这台手机，联网后自动结算；结算前别人看到的地仍是原主，没结算成功的可以重试。';
   }
 
   static rulesSeason(minAreaM2: number, base: number, cap: number, perWhole: number, transferCap: number): string {
-    return '赛季分：净增或从别人手里拿到 ' + minAreaM2.toString() + ' m² 以上才有分，' +
+    return '净增或从别人手里拿到 ' + minAreaM2.toString() + ' m² 以上才有分，' +
       base.toString() + ' 分起、每 2000 m² 加 1 分、单次最多 ' + cap.toString() + ' 分；' +
       '整块夺回每块加 ' + perWhole.toString() + ' 分、最多 ' + transferCap.toString() + ' 分。';
   }
@@ -358,7 +373,7 @@ export class Copy {
   }
 
   static rulesLost(days: number): string {
-    return '失去与夺回：地被圈走就失去；' + days.toString() + ' 天内回到失地位置、圈住一半以上，记一次夺回。';
+    return '地被圈走就失去；' + days.toString() + ' 天内回到失地位置、圈住一半以上，记一次夺回。';
   }
 
   static rulesFooter(): string {

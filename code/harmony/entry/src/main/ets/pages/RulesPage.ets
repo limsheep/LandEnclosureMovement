@@ -158,7 +158,12 @@ export struct RulesPage {
       this.bullet(Copy.rulesCloseDistance(sportConfig(Sport.Run).closeThresholdM))
       this.bullet(Copy.rulesCloseRing(sportConfig(Sport.Run).minPerimeterM,
         sportConfig(Sport.Run).minAreaM2))
-      this.bullet(Copy.rulesInvalid(TrackPolicy.MIN_DURATION_S))
+
+      this.sectionTitle(Copy.rulesInvalidTitle())
+      this.bullet(Copy.rulesInvalidOpen())
+      this.bullet(Copy.rulesInvalidShort(TrackPolicy.MIN_DURATION_S))
+      this.bullet(Copy.rulesInvalidSpeed())
+      this.bullet(Copy.rulesInvalidBig())
 
       this.sectionTitle(Copy.rulesSportTable())
       Column({ space: Space.S }) {
