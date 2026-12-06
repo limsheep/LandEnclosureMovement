@@ -3,7 +3,8 @@
  *
  * 对应用例：EXP-REC-13、EXP-REC-14、EXP-MAP-17、EXP-MAP-18、EXP-CITY-03、
  * EXP-EMPTY-01、EXP-MINE-08/09、EXP-SEASON-03、EXP-LEAD-03、EXP-SET-02、
- * EXP-REC-15/16、EXP-THEME-04、EXP-TRACK-06、EXP-MAP-19、EXP-OFFLINE-02/03、EXP-RULE-01/02/03。
+ * EXP-REC-15/16、EXP-THEME-04、EXP-TRACK-06、EXP-MAP-19、EXP-OFFLINE-02/03、EXP-RULE-01/02/03、
+ * EXP-BATTLE-02/03。
  * 只守结构：文案入口、折叠阈值、可关提示、跟随与离线的接线；
  * 视觉效果与真机操作由截图和人工清单覆盖。
  */
@@ -248,5 +249,34 @@ test('EXP-SET-03 位置点不够时说清楚是没定位', () => {
   assert.ok(copy.includes('定位没开'), '要告诉用户原因');
   for (const text of ['这次没有记录到位置', '定位没开或一直在原地时']) {
     assert.ok(!text.includes('!'), '文案不用感叹号');
+  }
+});
+
+test('EXP-BATTLE-02 战报卡有两套风格，默认战报', () => {
+  const page = readEts('pages/BattleReportPage.ets');
+  assert.ok(page.includes('const STYLE_DISPATCH: number = 0;') && page.includes('const STYLE_SURVEY: number = 1;'),
+    '两套风格各有一个常量');
+  assert.ok(page.includes('@State style: number = STYLE_DISPATCH;'), '默认是战报');
+  assert.ok(page.includes('this.styleChip(Copy.battleStyleDispatch(), STYLE_DISPATCH)'),
+    '风格一：战报可切换');
+  assert.ok(page.includes('this.styleChip(Copy.battleStyleSurvey(), STYLE_SURVEY)'),
+    '风格二：测绘图版可切换');
+  assert.ok(page.includes('if (this.style === STYLE_DISPATCH) {'), '按风格渲染对应卡片');
+  assert.equal(page.split(".id('battleCard')").length - 1, 2, '两套卡片各有关键 id，同一时刻只渲染一张');
+  assert.ok(page.includes("scale: 3"), '导出仍是 3 倍 → 1080×1440');
+  const copy = readEts('common/Copy.ets');
+  assert.ok(copy.includes("return '战报';") && copy.includes("return '测绘图版';"), '两种风格名称在文案层');
+});
+
+test('EXP-BATTLE-03 卡片上的数字全部来自领地数据', () => {
+  const page = readEts('pages/BattleReportPage.ets');
+  assert.ok(page.includes('private perimeterM(): number'), '周长由几何算，不写死');
+  assert.ok(page.includes('private haversine('), '球面近似与结算口径一致');
+  assert.ok(page.includes('private serialNo(): string'), '期号由领地 id 派生');
+  assert.ok(page.includes('Format.thousands(Math.round(Math.max(0, this.territory.areaM2)))'), '精确面积取整千分位');
+  assert.ok(page.includes('this.areaKm2()') && page.includes('this.perimeterText()'), '两种风格共用同一组数字');
+  assert.ok(page.includes('Copy.battleLegend(Format.sportName('), '图例写运动名，不写死');
+  for (const hard of ['201,320', '1,992', '0.20 km²']) {
+    assert.ok(!page.includes(hard), '页面里不写死示例数字：' + hard);
   }
 });

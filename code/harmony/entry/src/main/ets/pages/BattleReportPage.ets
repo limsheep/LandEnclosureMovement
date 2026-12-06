@@ -5,9 +5,12 @@ import { image } from '@kit.ImageKit';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { common } from '@kit.AbilityKit';
 import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
+import { Copy } from '../common/Copy';
 import { Format } from '../common/Format';
-import { Palette, Space } from '../common/Theme';
-import { Territory } from '../common/Types';
+import { Palette } from '../common/Theme';
+import { Territory, Sport } from '../common/Types';
+import { ApiClient } from '../services/ApiClient';
+import { EmblemItem } from '../services/ApiModels';
 import { Nav } from '../services/Nav';
 import { TerritoryService } from '../services/TerritoryService';
 import { Logger } from '../utils/Logger';
@@ -19,7 +22,25 @@ const TAG: string = 'BattleReportPage';
 const CARD_W: number = 360;
 const CARD_H: number = 480;
 
-/** FR-17：领地战报卡预览与保存到相册。 */
+const STYLE_DISPATCH: number = 0;
+const STYLE_SURVEY: number = 1;
+
+const INK: string = '#17211B';
+const PAPER: string = '#F4F1EA';
+const SURVEY_BG: string = '#F2F6F3';
+const SURVEY_PLOT: string = '#F7FAF8';
+const METER_R: number = 6371008.8;
+
+/** 把领地环按等比缩放进卡片里的一块矩形。 */
+class CardFit {
+  scale: number = 1;
+  offsetX: number = 0;
+  offsetY: number = 0;
+  minLng: number = 0;
+  maxLat: number = 0;
+}
+
+/** FR-17：领地战报卡。两套风格：战报（默认）与测绘图版。 */
 @Component
 export struct BattleReportPage {
   @State territory: Territory | null = null;
@@ -27,10 +48,19 @@ export struct BattleReportPage {
   @State failed: boolean = false;
   @State showNickname: boolean = true;
   @State saving: boolean = false;
-  @State cardReady: boolean = false;
+  @State style: number = STYLE_DISPATCH;
+  @State emblems: EmblemItem[] = [];
 
-  private settings: RenderingContextSettings = new RenderingContextSettings(true);
-  private ctx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.settings);
+  private dispatchReady: boolean = false;
+  private surveyReady: boolean = false;
+  private plotReady: boolean = false;
+
+  private dispatchSettings: RenderingContextSettings = new RenderingContextSettings(true);
+  private dispatchCtx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.dispatchSettings);
+  private surveySettings: RenderingContextSettings = new RenderingContextSettings(true);
+  private surveyCtx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.surveySettings);
+  private plotSettings: RenderingContextSettings = new RenderingContextSettings(true);
+  private plotCtx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.plotSettings);
 
   aboutToAppear(): void {
     this.load();
@@ -48,7 +78,13 @@ export struct BattleReportPage {
       this.failed = false;
       try {
         this.territory = await TerritoryService.get().detail(id);
-        this.drawSilhouette();
+        try {
+          const passport = await ApiClient.get().passport();
+          this.emblems = passport.emblems;
+        } catch (error) {
+          Logger.warn(TAG, 'emblems failed ' + JSON.stringify(error));
+        }
+        this.redraw();
       } catch (error) {
         Logger.warn(TAG, 'load failed ' + JSON.stringify(error));
         this.failed = true;
@@ -59,56 +95,249 @@ export struct BattleReportPage {
     run();
   }
 
-  private drawSilhouette(): void {
-    if (!this.cardReady || this.territory === null) {
-      return;
+  private accent(): string {
+    const sport = this.territory !== null ? this.territory.sport : null;
+    return sport !== null ? ThemeService.tokens().layer(sport) : ThemeService.tokens().run;
+  }
+
+  private displayName(): string {
+    if (this.territory !== null && this.territory.name.length > 0) {
+      return this.territory.name;
     }
-    this.ctx.clearRect(0, 0, CARD_W, CARD_H);
-    const territory = this.territory;
+    return '未命名领地';
+  }
+
+  /** 徽记在数据里是 id（如 earth），展示用的是护照里对应的字。 */
+  private emblem(): string {
+    if (this.territory === null || this.territory.emblem.length === 0) {
+      return '';
+    }
+    for (const item of this.emblems) {
+      if (item.id === this.territory.emblem) {
+        return item.name;
+      }
+    }
+    return '';
+  }
+
+  private ownerText(): string {
+    if (this.territory === null || !this.showNickname) {
+      return Copy.battleAnonymous();
+    }
+    return this.territory.owner.nickname + ' · ' + this.territory.owner.shortCode;
+  }
+
+  private dateText(): string {
+    return this.territory !== null ? Format.chineseDate(this.territory.acquiredAt) : '';
+  }
+
+  private areaKm2(): string {
+    if (this.territory === null) {
+      return '0.00';
+    }
+    return (Math.max(0, this.territory.areaM2) / 1000000).toFixed(2);
+  }
+
+  private areaExact(): string {
+    if (this.territory === null) {
+      return '0';
+    }
+    return Format.thousands(Math.round(Math.max(0, this.territory.areaM2)));
+  }
+
+  /** 期号由领地 id 派生：同一块地永远同一号，换设备也一样。 */
+  private serialNo(): string {
+    if (this.territory === null || this.territory.id.length === 0) {
+      return '000';
+    }
+    let hash = 7;
+    const id = this.territory.id;
+    for (let i = 0; i < id.length; i++) {
+      hash = (hash * 31 + id.charCodeAt(i)) % 997;
+    }
+    return (hash + 1).toString().padStart(3, '0');
+  }
+
+  private outerRing(): number[][] {
+    if (this.territory === null) {
+      return [];
+    }
+    const coordinates: number[][][][] = this.territory.geometry.coordinates;
+    if (coordinates.length === 0 || coordinates[0].length === 0) {
+      return [];
+    }
+    return coordinates[0][0];
+  }
+
+  private haversine(lat1: number, lng1: number, lat2: number, lng2: number): number {
+    const toRad = Math.PI / 180;
+    const dLat = (lat2 - lat1) * toRad;
+    const dLng = (lng2 - lng1) * toRad;
+    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * METER_R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  /** 外环周长，米。与结算时的口径一致（球面近似）。 */
+  private perimeterM(): number {
+    const ring = this.outerRing();
+    if (ring.length < 3) {
+      return 0;
+    }
+    let total = 0;
+    for (let i = 0; i < ring.length; i++) {
+      const current = ring[i];
+      const next = ring[(i + 1) % ring.length];
+      total += this.haversine(current[1], current[0], next[1], next[0]);
+    }
+    return total;
+  }
+
+  private perimeterText(): string {
+    return Format.thousands(Math.round(this.perimeterM()));
+  }
+
+  private fit(ring: number[][], x: number, y: number, width: number, height: number): CardFit {
+    const result = new CardFit();
     let minLng = Number.POSITIVE_INFINITY;
     let maxLng = Number.NEGATIVE_INFINITY;
     let minLat = Number.POSITIVE_INFINITY;
     let maxLat = Number.NEGATIVE_INFINITY;
-    for (const polygon of territory.geometry.coordinates) {
-      for (const ring of polygon) {
-        for (const point of ring) {
-          minLng = Math.min(minLng, point[0]);
-          maxLng = Math.max(maxLng, point[0]);
-          minLat = Math.min(minLat, point[1]);
-          maxLat = Math.max(maxLat, point[1]);
-        }
-      }
+    for (const point of ring) {
+      minLng = Math.min(minLng, point[0]);
+      maxLng = Math.max(maxLng, point[0]);
+      minLat = Math.min(minLat, point[1]);
+      maxLat = Math.max(maxLat, point[1]);
     }
     if (!Number.isFinite(minLng) || !Number.isFinite(minLat)) {
-      return;
+      return result;
     }
     const spanLng = Math.max(1e-7, maxLng - minLng);
     const spanLat = Math.max(1e-7, maxLat - minLat);
-    const scale = Math.min((CARD_W - 72) / spanLng, (CARD_H - 120) / spanLat);
-    const offsetX = (CARD_W - spanLng * scale) / 2;
-    const offsetY = 54 + (CARD_H - 120 - spanLat * scale) / 2;
-    this.ctx.fillStyle = ThemeService.tokens().layer(territory.sport);
-    this.ctx.globalAlpha = 0.88;
-    for (const polygon of territory.geometry.coordinates) {
-      for (const ring of polygon) {
-        if (ring.length < 3) {
-          continue;
-        }
-        this.ctx.beginPath();
-        for (let i = 0; i < ring.length; i++) {
-          const x = offsetX + (ring[i][0] - minLng) * scale;
-          const y = offsetY + (maxLat - ring[i][1]) * scale;
-          if (i === 0) {
-            this.ctx.moveTo(x, y);
-          } else {
-            this.ctx.lineTo(x, y);
-          }
-        }
-        this.ctx.closePath();
-        this.ctx.fill();
+    const scale = Math.min(width / spanLng, height / spanLat);
+    result.scale = scale;
+    result.minLng = minLng;
+    result.maxLat = maxLat;
+    result.offsetX = x + (width - spanLng * scale) / 2;
+    result.offsetY = y + (height - spanLat * scale) / 2;
+    return result;
+  }
+
+  private traceRing(ctx: CanvasRenderingContext2D, ring: number[][], box: CardFit): void {
+    if (ring.length < 3) {
+      return;
+    }
+    ctx.beginPath();
+    for (let i = 0; i < ring.length; i++) {
+      const x = box.offsetX + (ring[i][0] - box.minLng) * box.scale;
+      const y = box.offsetY + (box.maxLat - ring[i][1]) * box.scale;
+      if (i === 0) {
+        ctx.moveTo(x, y);
+      } else {
+        ctx.lineTo(x, y);
       }
     }
-    this.ctx.globalAlpha = 1;
+    ctx.closePath();
+  }
+
+  private redraw(): void {
+    if (this.style === STYLE_DISPATCH) {
+      this.drawDispatch();
+    } else {
+      this.drawSurveyGrid();
+      this.drawSurveyPlot();
+    }
+  }
+
+  /** 战报：暗底红光 + 白描斜线填充的领地剪影。 */
+  private drawDispatch(): void {
+    if (!this.dispatchReady) {
+      return;
+    }
+    const ctx = this.dispatchCtx;
+    ctx.clearRect(0, 0, CARD_W, CARD_H);
+    const glow = ctx.createRadialGradient(-30, -20, 8, 70, 70, 330);
+    glow.addColorStop(0, 'rgba(226,61,43,0.36)');
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, CARD_W, CARD_H);
+
+    const ring = this.outerRing();
+    if (ring.length < 3) {
+      return;
+    }
+    const box = this.fit(ring, 176, 44, 172, 208);
+    this.traceRing(ctx, ring, box);
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(244,241,234,0.26)';
+    ctx.lineWidth = 1;
+    for (let x = -CARD_H; x < CARD_W + CARD_H; x += 5) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + CARD_H, CARD_H);
+      ctx.stroke();
+    }
+    ctx.restore();
+    this.traceRing(ctx, ring, box);
+    ctx.strokeStyle = PAPER;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  /** 测绘图版：网格底。 */
+  private drawSurveyGrid(): void {
+    if (!this.surveyReady) {
+      return;
+    }
+    const ctx = this.surveyCtx;
+    ctx.clearRect(0, 0, CARD_W, CARD_H);
+    ctx.strokeStyle = 'rgba(23,33,27,0.07)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= CARD_W; x += 13.5) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, CARD_H);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= CARD_H; y += 13.5) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(CARD_W, y);
+      ctx.stroke();
+    }
+  }
+
+  /** 测绘图版：图框里的领地多边形。 */
+  private drawSurveyPlot(): void {
+    if (!this.plotReady) {
+      return;
+    }
+    const ctx = this.plotCtx;
+    ctx.clearRect(0, 0, 316, 200);
+    const ring = this.outerRing();
+    if (ring.length < 3) {
+      return;
+    }
+    const box = this.fit(ring, 26, 20, 264, 158);
+    this.traceRing(ctx, ring, box);
+    ctx.fillStyle = this.accent();
+    ctx.globalAlpha = 0.14;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = this.accent();
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    let sumX = 0;
+    let sumY = 0;
+    for (const point of ring) {
+      sumX += box.offsetX + (point[0] - box.minLng) * box.scale;
+      sumY += box.offsetY + (box.maxLat - point[1]) * box.scale;
+    }
+    ctx.fillStyle = this.accent();
+    ctx.beginPath();
+    ctx.arc(sumX / ring.length, sumY / ring.length, 1.6, 0, Math.PI * 2);
+    ctx.fill();
   }
 
   private toast(message: string): void {
@@ -119,7 +348,7 @@ export struct BattleReportPage {
     }
   }
 
-  /** 把战报卡渲成 1080×1440 的 JPEG：卡片 360×480 vp，按 3 倍截图。 */
+  /** 把卡片渲成 1080×1440 的 JPEG：卡片 360×480 vp，按 3 倍截图。 */
   private async renderCardFile(): Promise<string> {
     const pixelMap = await componentSnapshot.get('battleCard', {
       scale: 3,
@@ -162,7 +391,7 @@ export struct BattleReportPage {
     run();
   }
 
-  /** 系统分享面板：把同一张 1080×1440 卡片直接分享出去。 */
+  /** 系统分享面板：把当前风格的卡片直接分享出去。 */
   private shareCard(): void {
     if (this.saving || this.territory === null) {
       return;
@@ -194,62 +423,351 @@ export struct BattleReportPage {
   }
 
   @Builder
-  card() {
-    Stack() {
-      Canvas(this.ctx)
+  statsCell(label: string, value: string) {
+    Column({ space: 5 }) {
+      Text(label)
+        .fontSize(7)
+        .letterSpacing(2)
+        .fontColor('#99F4F1EA')
+      Text(value)
+        .fontSize(15)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(PAPER)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+    }
+    .alignItems(HorizontalAlign.Start)
+    .layoutWeight(1)
+  }
+
+  /** 风格一：战报（暗底、巨号面积、白描剪影）。 */
+  @Builder
+  dispatchCard() {
+    Stack({ alignContent: Alignment.TopStart }) {
+      Canvas(this.dispatchCtx)
         .width(CARD_W)
         .height(CARD_H)
         .onReady(() => {
-          this.cardReady = true;
-          this.drawSilhouette();
+          this.dispatchReady = true;
+          this.drawDispatch();
         })
-      Column({ space: 4 }) {
-        Row() {
-          Text('圈地运动')
-            .fontSize(10)
-            .fontColor('#A9B3AC')
-          Blank()
-          Text('制图局')
-            .fontSize(10)
-            .fontColor('#A9B3AC')
+      Text(this.serialNo())
+        .fontSize(104)
+        .fontWeight(FontWeight.Bold)
+        .fontColor('#0AF4F1EA')
+        .position({ x: 198, y: 300 })
+      Stack()
+        .width(CARD_W - 38)
+        .height(CARD_H - 38)
+        .borderWidth(1)
+        .borderColor('#33F4F1EA')
+        .position({ x: 19, y: 19 })
+
+      Row() {
+        Text('圈 地 运 动')
+          .fontSize(8)
+          .letterSpacing(2.2)
+          .fontColor('#B3F4F1EA')
+        Blank()
+        Text(Copy.battleSerial(this.serialNo()))
+          .fontSize(8)
+          .letterSpacing(1)
+          .fontColor(this.accent())
+      }
+      .width(CARD_W - 48)
+      .position({ x: 24, y: 24 })
+
+      Text(this.areaKm2())
+        .fontSize(92)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(this.accent())
+        .position({ x: 22, y: 44 })
+      Text(Copy.battleSquareKilometers())
+        .fontSize(14)
+        .letterSpacing(5)
+        .fontColor('#CCF4F1EA')
+        .position({ x: 26, y: 148 })
+
+      Row({ space: 8 }) {
+        if (this.emblem().length > 0) {
+          Stack() {
+            Text(this.emblem())
+              .fontSize(15)
+              .fontWeight(FontWeight.Bold)
+              .fontColor('#FFFFFF')
+          }
+          .width(29)
+          .height(29)
+          .borderRadius(4)
+          .backgroundColor(this.accent())
         }
-        .width('100%')
-        Text(this.territory !== null && this.territory.name.length > 0
-          ? this.territory.name : '未命名领地')
-          .fontSize(22)
+
+        Text(this.displayName())
+          .fontSize(25)
           .fontWeight(FontWeight.Bold)
-          .fontColor(Palette.PAPER)
-          .width('100%')
+          .fontColor(PAPER)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
-        Text(Format.area(this.territory !== null ? this.territory.areaM2 : 0))
-          .fontSize(28)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(this.territory !== null ? ThemeService.tokens().layer(this.territory.sport) : ThemeService.tokens().run)
-          .width('100%')
-        Blank()
-        if (this.showNickname && this.territory !== null) {
-          Text(this.territory.owner.nickname + ' · ' + this.territory.owner.shortCode)
-            .fontSize(12)
-            .fontColor(Palette.PAPER)
-            .width('100%')
-        }
-        Text(this.territory !== null ? Format.chineseDate(this.territory.acquiredAt) : '')
-          .fontSize(11)
-          .fontColor('#A9B3AC')
-          .width('100%')
       }
-      .alignItems(HorizontalAlign.Start)
-      .width('100%')
-      .height('100%')
-      .padding(20)
+      .width(CARD_W - 48)
+      .position({ x: 24, y: 178 })
+
+      Text(Copy.battleHolder())
+        .fontSize(7)
+        .letterSpacing(2)
+        .fontColor('#99F4F1EA')
+        .position({ x: 24, y: 240 })
+      Text(this.ownerText())
+        .fontSize(13)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(PAPER)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .width(196)
+        .position({ x: 84, y: 234 })
+      Text(this.dateText())
+        .fontSize(8)
+        .fontColor('#CCF4F1EA')
+        .textAlign(TextAlign.End)
+        .width(90)
+        .position({ x: 246, y: 237 })
+
+      Row() {
+        this.statsCell(Copy.battleArea(), this.areaExact() + ' m²')
+        Divider()
+          .vertical(true)
+          .height(22)
+          .strokeWidth(1)
+          .color('#33F4F1EA')
+          .margin({ left: 10, right: 10 })
+        this.statsCell(Copy.battlePerimeter(), this.perimeterText() + ' m')
+        Divider()
+          .vertical(true)
+          .height(22)
+          .strokeWidth(1)
+          .color('#33F4F1EA')
+          .margin({ left: 10, right: 10 })
+        this.statsCell(Copy.battleStatus(), Copy.battleSealed())
+      }
+      .width(CARD_W - 48)
+      .height(50)
+      .border({ width: { top: 1, bottom: 1 }, color: '#33F4F1EA' })
+      .position({ x: 24, y: 262 })
+
+      Text(Copy.battleTagline())
+        .fontSize(12)
+        .fontWeight(FontWeight.Bold)
+        .fontColor('#CCF4F1EA')
+        .position({ x: 24, y: 404 })
+      Row() {
+        Text(Copy.battleMaker())
+          .fontSize(7)
+          .letterSpacing(1.4)
+          .fontColor('#80F4F1EA')
+        Blank()
+        Text(Copy.battleSerialShort(this.serialNo()))
+          .fontSize(7)
+          .letterSpacing(1.4)
+          .fontColor('#80F4F1EA')
+      }
+      .width(CARD_W - 48)
+      .position({ x: 24, y: 434 })
     }
     .width(CARD_W)
     .height(CARD_H)
     .borderRadius(18)
-    .backgroundColor('#17211B')
+    .backgroundColor(INK)
     .clip(true)
     .id('battleCard')
+  }
+
+  @Builder
+  surveyCell(label: string, value: string) {
+    Column({ space: 5 }) {
+      Text(label)
+        .fontSize(7)
+        .letterSpacing(2.2)
+        .fontColor('#8817211B')
+      Text(value)
+        .fontSize(12)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(INK)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+    }
+    .alignItems(HorizontalAlign.Start)
+    .layoutWeight(1)
+  }
+
+  /** 风格二：测绘图版（网格、图框、图名区）。 */
+  @Builder
+  surveyCard() {
+    Stack({ alignContent: Alignment.TopStart }) {
+      Canvas(this.surveyCtx)
+        .width(CARD_W)
+        .height(CARD_H)
+        .onReady(() => {
+          this.surveyReady = true;
+          this.drawSurveyGrid();
+        })
+
+      Row() {
+        Text(Copy.battleSurveyTitle())
+          .fontSize(13)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(INK)
+        Blank()
+        Text(Copy.battleSurveyMaker())
+          .fontSize(8)
+          .fontColor('#9917211B')
+      }
+      .width(CARD_W - 44)
+      .position({ x: 22, y: 18 })
+
+      Stack({ alignContent: Alignment.TopStart }) {
+        Canvas(this.plotCtx)
+          .width(316)
+          .height(200)
+          .onReady(() => {
+            this.plotReady = true;
+            this.drawSurveyPlot();
+          })
+        Text(Copy.battleSurveyScale())
+          .fontSize(7)
+          .fontColor('#CC17211B')
+          .padding({ left: 5, right: 5, top: 2, bottom: 2 })
+          .backgroundColor(SURVEY_PLOT)
+          .borderWidth(1)
+          .borderColor('#3317211B')
+          .position({ x: 10, y: 8 })
+        Text(Copy.battleSurveyNorth())
+          .fontSize(7)
+          .letterSpacing(1)
+          .fontColor('#9917211B')
+          .position({ x: 286, y: 8 })
+        Text(Copy.battleSurveyPerimeter(this.perimeterText()))
+          .fontSize(7)
+          .fontColor('#CC17211B')
+          .padding({ left: 5, right: 5, top: 2, bottom: 2 })
+          .backgroundColor(SURVEY_PLOT)
+          .borderWidth(1)
+          .borderColor('#3317211B')
+          .position({ x: 226, y: 168 })
+      }
+      .width(316)
+      .height(200)
+      .borderWidth(1)
+      .borderColor('#3317211B')
+      .backgroundColor(SURVEY_PLOT)
+      .position({ x: 22, y: 50 })
+      .clip(true)
+
+      Row() {
+        this.surveyCell(Copy.battleSerialLabel(), this.serialNo())
+        Divider()
+          .vertical(true)
+          .height(26)
+          .strokeWidth(1)
+          .color('#3317211B')
+          .margin({ left: 8, right: 8 })
+        this.surveyCell(Copy.battleArea(), this.areaKm2() + ' km²')
+        Divider()
+          .vertical(true)
+          .height(26)
+          .strokeWidth(1)
+          .color('#3317211B')
+          .margin({ left: 8, right: 8 })
+        this.surveyCell(Copy.battlePerimeter(), this.perimeterText() + ' m')
+      }
+      .width(CARD_W - 44)
+      .height(50)
+      .border({ width: { top: 1, bottom: 1 }, color: '#3317211B' })
+      .position({ x: 22, y: 258 })
+
+      Text(Copy.battleSurveyNote())
+        .fontSize(7)
+        .lineHeight(11)
+        .fontColor('#8017211B')
+        .width(250)
+        .position({ x: 22, y: 326 })
+
+      Stack()
+        .width(CARD_W - 44)
+        .height(2)
+        .backgroundColor(INK)
+        .position({ x: 22, y: 386 })
+
+      Text(this.displayName())
+        .fontSize(21)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(INK)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .width(150)
+        .position({ x: 22, y: 398 })
+      Text(this.areaExact())
+        .fontSize(40)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(INK)
+        .textAlign(TextAlign.End)
+        .width(196)
+        .position({ x: 142, y: 390 })
+      Text(Copy.battleSquareMeters())
+        .fontSize(9)
+        .letterSpacing(2)
+        .fontColor('#9917211B')
+        .textAlign(TextAlign.End)
+        .width(196)
+        .position({ x: 142, y: 432 })
+      Text(this.ownerText() + ' · ' + this.dateText())
+        .fontSize(7.5)
+        .fontColor('#9917211B')
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .width(210)
+        .position({ x: 22, y: 424 })
+
+      Row() {
+        Row({ space: 4 }) {
+          Text('')
+            .width(5)
+            .height(5)
+            .backgroundColor(this.accent())
+          Text(Copy.battleLegend(Format.sportName(this.territory !== null ? this.territory.sport : Sport.Run)))
+            .fontSize(7)
+            .fontColor('#9917211B')
+        }
+        Blank()
+        Text(this.areaKm2() + ' km²')
+          .fontSize(7)
+          .fontColor('#9917211B')
+      }
+      .width(CARD_W - 44)
+      .position({ x: 22, y: 452 })
+    }
+    .width(CARD_W)
+    .height(CARD_H)
+    .borderRadius(18)
+    .backgroundColor(SURVEY_BG)
+    .clip(true)
+    .id('battleCard')
+  }
+
+  @Builder
+  styleChip(label: string, value: number) {
+    Text(label)
+      .fontSize(13)
+      .fontWeight(this.style === value ? FontWeight.Medium : FontWeight.Normal)
+      .fontColor(this.style === value ? ThemeService.tokens().canvas : ThemeService.tokens().text)
+      .height(34)
+      .padding({ left: 14, right: 14 })
+      .borderRadius(17)
+      .backgroundColor(this.style === value ? ThemeService.tokens().text : ThemeService.tokens().surface)
+      .onClick(() => {
+        if (this.style !== value) {
+          this.style = value;
+        }
+      })
   }
 
   build() {
@@ -301,7 +819,25 @@ export struct BattleReportPage {
         } else {
           Scroll() {
             Column({ space: 16 }) {
-              this.card()
+              Row() {
+                Text(Copy.battleStyleLabel())
+                  .fontSize(13)
+                  .fontColor(ThemeService.tokens().textSecondary)
+                Blank()
+                Row({ space: 8 }) {
+                  this.styleChip(Copy.battleStyleDispatch(), STYLE_DISPATCH)
+                  this.styleChip(Copy.battleStyleSurvey(), STYLE_SURVEY)
+                }
+              }
+              .width('100%')
+              .padding({ left: 16, right: 16 })
+
+              if (this.style === STYLE_DISPATCH) {
+                this.dispatchCard()
+              } else {
+                this.surveyCard()
+              }
+
               Row() {
                 Text('显示昵称 / 短号')
                   .fontSize(14)
@@ -344,7 +880,7 @@ export struct BattleReportPage {
                   })
               }
               .width('100%')
-              Text('战报卡只包含领地剪影与面积，不含轨迹点或精确位置。')
+              Text(Copy.battleSilhouetteOnly())
                 .fontSize(11)
                 .fontColor(ThemeService.tokens().textSecondary)
                 .width('100%')

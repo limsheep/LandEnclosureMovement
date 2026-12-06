@@ -392,4 +392,101 @@ export class Copy {
   static noFixAux(): string {
     return '定位没开或一直在原地时，拿不到轨迹点。记录已保存，去空旷一点的地方再试。';
   }
+
+  /** 战报卡：两种风格，默认「战报」。 */
+  static battleStyleLabel(): string {
+    return '卡片风格';
+  }
+
+  static battleStyleDispatch(): string {
+    return '战报';
+  }
+
+  static battleStyleSurvey(): string {
+    return '测绘图版';
+  }
+
+  static battleSerial(no: string): string {
+    return '战报第 ' + no + ' 号';
+  }
+
+  static battleSerialShort(no: string): string {
+    return '战 报 第 ' + no + ' 号';
+  }
+
+  static battleTagline(): string {
+    return '每一块地，都有出处。';
+  }
+
+  static battleMaker(): string {
+    return '圈 地 运 动 · 制 图 局';
+  }
+
+  static battleHolder(): string {
+    return '持 有 者';
+  }
+
+  static battleAnonymous(): string {
+    return '匿名跑者';
+  }
+
+  static battleSurveyTitle(): string {
+    return '测 绘 图 版';
+  }
+
+  static battleSurveyMaker(): string {
+    return '圈地运动 · 制图局';
+  }
+
+  static battleSurveyScale(): string {
+    return '图幅 1:2 000';
+  }
+
+  static battleSurveyNorth(): string {
+    return '北 ↑';
+  }
+
+  static battleSurveyPerimeter(perimeter: string): string {
+    return '周长 ' + perimeter + ' m';
+  }
+
+  static battleSurveyNote(): string {
+    return '量算：WGS84 经纬度按球面近似计算面积与周长，四舍五入到米；本图只保留领地轮廓，不含轨迹点。';
+  }
+
+  static battleLegend(sportName: string): string {
+    return sportName + '领地 · 已结算';
+  }
+
+  static battleArea(): string {
+    return '面 积';
+  }
+
+  static battlePerimeter(): string {
+    return '周 长';
+  }
+
+  static battleStatus(): string {
+    return '状 态';
+  }
+
+  static battleSerialLabel(): string {
+    return '图 号';
+  }
+
+  static battleSealed(): string {
+    return '已 落 印';
+  }
+
+  static battleSquareMeters(): string {
+    return '平 方 米';
+  }
+
+  static battleSquareKilometers(): string {
+    return '平 方 公 里';
+  }
+
+  static battleSilhouetteOnly(): string {
+    return '战报卡只包含领地剪影与面积，不含轨迹点或精确位置。';
+  }
 }
