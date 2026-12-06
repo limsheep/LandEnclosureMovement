@@ -525,7 +525,12 @@ export async function finishSession({ store, user, sessionId, body = {}, now = n
   let closure = null;
   let speed = null;
 
-  if (stats.durationS < TRACK_POLICY.MIN_DURATION_S) {
+  if (session.points.length < 2) {
+    // 一个点都凑不到两个：不是「时长太短」也不是「没合上」，是根本没拿到定位。
+    // 只有一个点时时长恒为 0，落到时长分支会误报「时间太短」，所以这条要排在前面。
+    result = RESULTS.REJECTED;
+    reason = '这次没有记录到位置：定位没开或一直在原地';
+  } else if (stats.durationS < TRACK_POLICY.MIN_DURATION_S) {
     result = RESULTS.TOO_SHORT;
   } else {
     closure = extractClosure(session.points, session.sport, deadlineMs);
@@ -546,7 +551,8 @@ export async function finishSession({ store, user, sessionId, body = {}, now = n
   }
 
   if (result !== RESULTS.GRANTED) {
-    reason = rejectReason(result, session.sport);
+    // 有的分支已经写了更具体的原因（例如「没记录到位置」），不要再覆盖掉。
+    reason = reason ?? rejectReason(result, session.sport);
     session.status = 'finished';
     session.result = result;
     session.reason = reason;

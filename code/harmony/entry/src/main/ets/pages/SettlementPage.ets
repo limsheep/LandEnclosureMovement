@@ -395,9 +395,9 @@ export struct SettlementPage {
     Nav.clearToRoot();
   }
 
-  /** 一个位置点都没记录到：服务端只能拒收，跟「轨迹不合规」是两回事。 */
+  /** 位置点凑不到两个：服务端只能拒收，跟「轨迹不合规」是两回事。 */
   private noFix(): boolean {
-    return this.result === TerritoryResult.Rejected && this.trackPoints.length === 0;
+    return this.result === TerritoryResult.Rejected && this.trackPoints.length < 2;
   }
 
   private titleText(): string {

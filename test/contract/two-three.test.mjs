@@ -238,9 +238,9 @@ test('EXP-RULE-04 赛季计分口径与服务端一致', () => {
   assert.ok(SEASON_SRC.includes('Math.min(45, Math.max(0, transferredWholeCount) * 15'), '服务端夺回公式未变');
 });
 
-test('EXP-SET-03 一个点都没记录到时说清楚是没定位', () => {
-  assert.ok(SETTLEMENT.includes('this.result === TerritoryResult.Rejected && this.trackPoints.length === 0'),
-    '结算页要区分「拒收」与「没记录到位置」');
+test('EXP-SET-03 位置点不够时说清楚是没定位', () => {
+  assert.ok(SETTLEMENT.includes('this.result === TerritoryResult.Rejected && this.trackPoints.length < 2'),
+    '结算页要区分「拒收」与「没记录到位置」，口径与服务端的少于两个点一致');
   assert.ok(SETTLEMENT.includes('Copy.noFixTitle()'), '标题换成没定位的说法');
   assert.ok(SETTLEMENT.includes('Copy.noFixAux()'), '说明换成没定位的说法');
   const copy = readEts('common/Copy.ets');
