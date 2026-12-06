@@ -277,7 +277,13 @@ export function createHuaweiAuth(config, deps = {}) {
       const code = typeof input?.code === 'string' ? input.code : '';
       let idToken = typeof input?.idToken === 'string' ? input.idToken : '';
       if (config.clientSecret.length > 0) {
+        if (code.length === 0) {
+          throw authFailed('缺少华为账号授权码');
+        }
         idToken = await exchangeCode(code);
+      }
+      if (idToken.length === 0 && code.length === 0) {
+        throw authFailed('缺少华为账号授权码或 ID Token');
       }
       const payload = await verifyIdToken(idToken);
       return { openId: 'huawei:' + payload.sub };

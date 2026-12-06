@@ -87,7 +87,7 @@ test('认证、/me 与昵称修改', async (t) => {
   assertErrorShape(await api.raw('GET', '/me', { token: auth.token }), 401, 'UNAUTHORIZED');
 });
 
-test('华为登录：code 必填、校验失败拒绝、sub 稳定', async (t) => {
+test('华为登录：code 与 idToken 至少一个、校验失败拒绝、sub 稳定', async (t) => {
   const huaweiAuth = {
     async authenticate(input) {
       if (input.idToken !== 'signed-test-token') {
@@ -115,6 +115,17 @@ test('华为登录：code 必填、校验失败拒绝、sub 稳定', async (t) =
     400,
     'INVALID_ARGUMENT'
   );
+  assertErrorShape(
+    await api.raw('POST', '/auth/huawei', { body: { code: 123 } }),
+    400,
+    'INVALID_ARGUMENT'
+  );
+
+  // 客户端在拿不到授权码时只带 idToken，也要能登录。
+  const byIdToken = await api.ok('POST', '/auth/huawei', {
+    body: { idToken: 'signed-test-token', nickname: '华为跑者' }
+  });
+  assert.equal(byIdToken.user.nickname, '华为跑者');
 
   // 没有验签通过的 idToken，不再走 code 摘要兜底。
   assertErrorShape(

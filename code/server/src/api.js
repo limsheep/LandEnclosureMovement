@@ -337,10 +337,14 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
 
   router.post('/auth/huawei', asyncHandler(async (req, res) => {
     const body = req.body ?? {};
-    if (typeof body.code !== 'string' || body.code.trim().length === 0) {
-      throw badRequest('code 不能为空');
+    if (typeof body.code !== 'string' && body.code !== undefined && body.code !== null) {
+      throw badRequest('code 必须是字符串');
     }
-    const code = body.code.trim();
+    const code = typeof body.code === 'string' ? body.code.trim() : '';
+    if (code.length === 0 &&
+      !(typeof body.idToken === 'string' && body.idToken.trim().length > 0)) {
+      throw badRequest('code 与 idToken 至少需要一个');
+    }
     const suppliedNickname = body.nickname === undefined
       ? null
       : validateNickname(body.nickname);

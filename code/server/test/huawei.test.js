@@ -200,6 +200,41 @@ test('配置 client_secret 时用 code 换 id_token，并校验换回来的 toke
   assert.match(tokenBody, /client_secret=secret-1/);
 });
 
+test('华为 idToken：只有 idToken 没有授权码也能登录', async () => {
+  const counter = { calls: 0 };
+  const auth = createHuaweiAuth(config(), { fetchImpl: jwksFetch(counter) });
+  const result = await auth.authenticate({ idToken: makeToken(basePayload({ sub: 'huawei-直接换' })) });
+  assert.equal(result.openId, 'huawei:huawei-直接换');
+});
+
+test('华为 idToken：授权码与 idToken 都没有时说清楚缺什么', async () => {
+  const auth = createHuaweiAuth(config(), { fetchImpl: jwksFetch({ calls: 0 }) });
+  await assert.rejects(auth.authenticate({}), (error) => {
+    assert.ok(error instanceof ApiError);
+    assert.ok(error.message.includes('缺少华为账号授权码或 ID Token'));
+    return true;
+  });
+});
+
+test('配置 client_secret 时只给 idToken 不给 code，提示缺授权码而不是去校验 token', async () => {
+  let exchanged = 0;
+  const auth = createHuaweiAuth(config({ clientSecret: 'secret-1' }), {
+    fetchImpl: async (url) => {
+      exchanged++;
+      throw new Error('unexpected fetch ' + url);
+    }
+  });
+  await assert.rejects(
+    auth.authenticate({ idToken: makeToken(basePayload()) }),
+    (error) => {
+      assert.ok(error instanceof ApiError);
+      assert.ok(error.message.includes('缺少华为账号授权码'));
+      return true;
+    }
+  );
+  assert.equal(exchanged, 0, '没有授权码就不该去换 token');
+});
+
 test('华为校验服务不可用时返回 503，而不是放行', async () => {
   const auth = createHuaweiAuth(config(), {
     fetchImpl: async () => {
