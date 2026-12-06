@@ -489,4 +489,16 @@ export class Copy {
   static battleSilhouetteOnly(): string {
     return '战报卡只包含领地剪影与面积，不含轨迹点或精确位置。';
   }
+
+  static battleSaved(): string {
+    return '已保存到相册，图库「照片」里能看到';
+  }
+
+  static battleSaveEmpty(): string {
+    return '没有保存';
+  }
+
+  static battleSaveFailed(): string {
+    return '保存没有完成，请重试';
+  }
 }

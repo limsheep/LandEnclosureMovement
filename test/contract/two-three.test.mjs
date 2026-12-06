@@ -4,7 +4,7 @@
  * 对应用例：EXP-REC-13、EXP-REC-14、EXP-MAP-17、EXP-MAP-18、EXP-CITY-03、
  * EXP-EMPTY-01、EXP-MINE-08/09、EXP-SEASON-03、EXP-LEAD-03、EXP-SET-02、
  * EXP-REC-15/16、EXP-THEME-04、EXP-TRACK-06、EXP-MAP-19、EXP-OFFLINE-02/03、EXP-RULE-01/02/03、
- * EXP-BATTLE-02/03。
+ * EXP-BATTLE-02/03/04。
  * 只守结构：文案入口、折叠阈值、可关提示、跟随与离线的接线；
  * 视觉效果与真机操作由截图和人工清单覆盖。
  */
@@ -279,4 +279,15 @@ test('EXP-BATTLE-03 卡片上的数字全部来自领地数据', () => {
   for (const hard of ['201,320', '1,992', '0.20 km²']) {
     assert.ok(!page.includes(hard), '页面里不写死示例数字：' + hard);
   }
+});
+
+test('EXP-BATTLE-04 保存到相册会把内容写进系统给的资源', () => {
+  const page = readEts('pages/BattleReportPage.ets');
+  assert.ok(page.includes('helper.showAssetsCreationDialog('), '走系统保存对话框');
+  assert.ok(page.includes('if (targets.length === 0) {'), '用户取消时不报成功');
+  assert.ok(page.includes('fs.openSync(target, fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC)'),
+    '系统只建空资源，必须自己打开目标');
+  assert.ok(page.includes('fs.copyFileSync(source.fd, dest.fd)'), '把卡片内容写进目标，否则图库里看不到图');
+  const copy = readEts('common/Copy.ets');
+  assert.ok(copy.includes("return '已保存到相册，图库「照片」里能看到';"), '保存成功要告诉用户去哪找');
 });

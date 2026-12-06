@@ -375,15 +375,33 @@ export struct BattleReportPage {
         const context = getContext(this) as common.UIAbilityContext;
         const helper = photoAccessHelper.getPhotoAccessHelper(context);
         const uri = fileUri.getUriFromPath(path);
-        await helper.showAssetsCreationDialog([uri], [{
-          title: '圈地运动战报',
+        // 系统只是先建一条空资源，必须把卡片内容写进去，否则图库里看不到图。
+        const targets = await helper.showAssetsCreationDialog([uri], [{
+          title: '圈地运动战报_' + Date.now().toString(),
           fileNameExtension: 'jpg',
           photoType: photoAccessHelper.PhotoType.IMAGE
         }]);
-        this.toast('战报卡已保存');
+        if (targets.length === 0) {
+          this.toast(Copy.battleSaveEmpty());
+          return;
+        }
+        const source = fs.openSync(uri, fs.OpenMode.READ_ONLY);
+        try {
+          for (const target of targets) {
+            const dest = fs.openSync(target, fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
+            try {
+              fs.copyFileSync(source.fd, dest.fd);
+            } finally {
+              fs.closeSync(dest);
+            }
+          }
+        } finally {
+          fs.closeSync(source);
+        }
+        this.toast(Copy.battleSaved());
       } catch (error) {
         Logger.warn(TAG, 'save failed ' + JSON.stringify(error));
-        this.toast('保存没有完成，请重试');
+        this.toast(Copy.battleSaveFailed());
       } finally {
         this.saving = false;
       }
