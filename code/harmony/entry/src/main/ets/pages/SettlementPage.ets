@@ -395,12 +395,17 @@ export struct SettlementPage {
     Nav.clearToRoot();
   }
 
+  /** 一个位置点都没记录到：服务端只能拒收，跟「轨迹不合规」是两回事。 */
+  private noFix(): boolean {
+    return this.result === TerritoryResult.Rejected && this.trackPoints.length === 0;
+  }
+
   private titleText(): string {
-    return Copy.resultTitle(this.result, this.sport);
+    return this.noFix() ? Copy.noFixTitle() : Copy.resultTitle(this.result, this.sport);
   }
 
   private auxText(): string {
-    return Copy.resultAux(this.result, this.sport);
+    return this.noFix() ? Copy.noFixAux() : Copy.resultAux(this.result, this.sport);
   }
 
   private showMergedLine(): boolean {

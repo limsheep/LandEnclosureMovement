@@ -383,4 +383,13 @@ export class Copy {
   static openRules(): string {
     return '看规则';
   }
+
+  /** 一个位置点都没有：不是「轨迹不合规」，而是根本没拿到定位。 */
+  static noFixTitle(): string {
+    return '这次没有记录到位置';
+  }
+
+  static noFixAux(): string {
+    return '定位没开或一直在原地时，拿不到轨迹点。记录已保存，去空旷一点的地方再试。';
+  }
 }

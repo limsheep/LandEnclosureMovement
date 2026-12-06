@@ -237,3 +237,16 @@ test('EXP-RULE-04 赛季计分口径与服务端一致', () => {
   assert.ok(SEASON_SRC.includes('Math.min(30, 10 + Math.floor'), '服务端发放公式未变');
   assert.ok(SEASON_SRC.includes('Math.min(45, Math.max(0, transferredWholeCount) * 15'), '服务端夺回公式未变');
 });
+
+test('EXP-SET-03 一个点都没记录到时说清楚是没定位', () => {
+  assert.ok(SETTLEMENT.includes('this.result === TerritoryResult.Rejected && this.trackPoints.length === 0'),
+    '结算页要区分「拒收」与「没记录到位置」');
+  assert.ok(SETTLEMENT.includes('Copy.noFixTitle()'), '标题换成没定位的说法');
+  assert.ok(SETTLEMENT.includes('Copy.noFixAux()'), '说明换成没定位的说法');
+  const copy = readEts('common/Copy.ets');
+  assert.ok(copy.includes("return '这次没有记录到位置';"));
+  assert.ok(copy.includes('定位没开'), '要告诉用户原因');
+  for (const text of ['这次没有记录到位置', '定位没开或一直在原地时']) {
+    assert.ok(!text.includes('!'), '文案不用感叹号');
+  }
+});

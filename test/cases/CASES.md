@@ -375,6 +375,7 @@
 | EXP-RULE-02 | 规则入口 | 我的页「圈地规则」、记录详情「看规则」、结算未成圈「看规则」三处都能到规则页 | 是（contract/two-three） |
 | EXP-RULE-03 | 规则页路由 | `Nav.RULES` 常量、`Index.ets` 引入与 destination 都齐 | 是（contract/two-three） |
 | EXP-RULE-04 | 赛季口径一致 | 客户端 `SeasonRules` 与服务端 `season.js` 的 50 m² 门槛、10 基础分、2000 m² 步长、30/45 上限、15 分/块逐项一致 | 是（contract/two-three） |
+| EXP-SET-03 | 一个位置点都没有 | 结算页说「这次没有记录到位置」并说明定位没开或一直原地会导致拿不到点，不再说「轨迹没有通过校验」 | 是（contract/two-three） |
 
 ## 14. 源码契约与无障碍
 

@@ -854,11 +854,25 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
 
     const body = req.body ?? {};
     const startedAt = Date.now();
-    const response = await withLock(`sport:${session.sport}`, () =>
-      withPgAdvisoryLock(`land-enclosure:sport:${session.sport}`, () =>
-        finishSession({ store, user: req.user, sessionId: session.id, body, now: now() })
-      )
-    );
+    let response;
+    try {
+      response = await withLock(`sport:${session.sport}`, () =>
+        withPgAdvisoryLock(`land-enclosure:sport:${session.sport}`, () =>
+          finishSession({ store, user: req.user, sessionId: session.id, body, now: now() })
+        )
+      );
+    } catch (error) {
+      // 4xx 说明这次送来的轨迹本身有问题：同一份 payload 再试也不会成，
+      // 留着 status=active 会堵死之后所有运动（结算永远停在「正在确认领地」）。
+      // 429 是限流，过一会儿还能成，保留会话。
+      const permanent = error instanceof ApiError && error.status >= 400 && error.status < 500 &&
+        error.code !== 'SETTLE_RATE_LIMIT' && session.status === 'active';
+      if (permanent) {
+        store.discardSession(session.id, error.message);
+        await store.save();
+      }
+      throw error;
+    }
     const elapsed = Date.now() - startedAt;
     console.log(`[settle] ${session.id} points=${session.points.length} ms=${elapsed}` +
       (elapsed > 1000 ? ' SLOW' : ''));

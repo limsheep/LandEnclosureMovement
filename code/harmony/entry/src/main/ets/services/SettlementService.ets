@@ -25,6 +25,7 @@ const TAG: string = 'Settlement';
 const CODE_NETWORK: string = 'NETWORK';
 const CODE_UNAUTHORIZED: string = 'UNAUTHORIZED';
 const CODE_SESSION_ACTIVE: string = 'SESSION_ACTIVE';
+const CODE_RATE_LIMIT: string = 'SETTLE_RATE_LIMIT';
 
 export class SettlementService {
   private static instance: SettlementService | null = null;
@@ -163,6 +164,12 @@ export class SettlementService {
       if (code === CODE_UNAUTHORIZED) {
         // 登录态失效：保留待同步，重新登录后由 SyncService 补
         Logger.warn(TAG, 'finish unauthorized, keep pending: ' + session.id);
+        await this.markPending(session);
+        return;
+      }
+      if (code === CODE_RATE_LIMIT) {
+        // 限流不是轨迹有问题：过一会儿还能成，别把记录钉成「没通过校验」。
+        Logger.warn(TAG, 'finish rate limited, keep pending: ' + session.id);
         await this.markPending(session);
         return;
       }
