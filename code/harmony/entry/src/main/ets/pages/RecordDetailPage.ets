@@ -276,21 +276,35 @@ export struct RecordDetailPage {
           .fontSize(13)
           .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
-        Text('去地图再跑一圈')
-          .fontSize(13)
-          .fontColor(ThemeService.tokens().text)
-          .constraintSize({ minHeight: 36 })
-          .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-          .borderRadius(18)
-          .borderWidth(1)
-          .borderColor(ThemeService.tokens().line)
-          .margin({ top: Space.S })
-          .onClick(() => {
-            AppStorage.setOrCreate<number>('homeTabIndex', 0);
-            if (Nav.canGoBack()) {
-              Nav.clearToRoot();
-            }
-          })
+        Row({ space: Space.S }) {
+          Text('去地图再跑一圈')
+            .fontSize(13)
+            .fontColor(ThemeService.tokens().text)
+            .constraintSize({ minHeight: 36 })
+            .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+            .borderRadius(18)
+            .borderWidth(1)
+            .borderColor(ThemeService.tokens().line)
+            .onClick(() => {
+              AppStorage.setOrCreate<number>('homeTabIndex', 0);
+              if (Nav.canGoBack()) {
+                Nav.clearToRoot();
+              }
+            })
+          Text(Copy.openRules())
+            .fontSize(13)
+            .fontColor(ThemeService.tokens().textSecondary)
+            .constraintSize({ minHeight: 36 })
+            .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+            .borderRadius(18)
+            .borderWidth(1)
+            .borderColor(ThemeService.tokens().line)
+            .onClick(() => {
+              Nav.push(Nav.RULES);
+            })
+        }
+        .width('100%')
+        .margin({ top: Space.S })
       }
 
       if (session.pendingSync) {

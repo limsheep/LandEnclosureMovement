@@ -367,6 +367,15 @@
 | EXP-OFFLINE-03 | 离线可见 | 运动页与地图页显示离线说明；网络恢复/断开即时更新；冷启动断网也能判断出来 | 是（contract/two-three） |
 | EXP-OFFLINE-04 | 断网冷启动 | token 与上次的用户快照都在时，直接进主界面（不弹登录页）；服务端 401 才清快照并回登录页 | 是（contract/two-three） |
 
+## 13.5 圈地规则（可查）
+
+| ID | 场景 / 操作 | 预期 | 自动化 |
+| --- | --- | --- | --- |
+| EXP-RULE-01 | 规则数字口径 | 收口距离、最短周长、最小面积、整块划转 95%、合并 3 m、最短时长、赛季门槛与夺回天数全部取自 `SportConfig`/`TrackPolicy`/`SeasonRules`，页面里没有写死的数字 | 是（contract/two-three） |
+| EXP-RULE-02 | 规则入口 | 我的页「圈地规则」、记录详情「看规则」、结算未成圈「看规则」三处都能到规则页 | 是（contract/two-three） |
+| EXP-RULE-03 | 规则页路由 | `Nav.RULES` 常量、`Index.ets` 引入与 destination 都齐 | 是（contract/two-three） |
+| EXP-RULE-04 | 赛季口径一致 | 客户端 `SeasonRules` 与服务端 `season.js` 的 50 m² 门槛、10 基础分、2000 m² 步长、30/45 上限、15 分/块逐项一致 | 是（contract/two-three） |
+
 ## 14. 源码契约与无障碍
 
 | ID | 场景 / 操作 | 预期 | 自动化 |
@@ -392,6 +401,7 @@
 | MAN-25 | 2.2 地图/字号/动效 | 暗色地图可读；200% 八条主路径不裁字；减少动效无位移残留 | 人工 |
 | MAN-26 | 2.2 性能/夹具 | 冷启动 ≤1.0s、PSS ≤220MB；四类夹具不写账本、返回不残留 | 人工 |
 | MAN-27 | 2.2 六页状态 | 按 `STATES-2.2.md` 核对空/错/载；记录读取失败可重试，不伪装成空记录 | 人工 + contract |
+| MAN-28 | 2.3 规则页 | 三处入口可达；三类运动门槛 + 赛季/夺回/离线四段齐全；数字与结算一致；深浅色可读 | 人工 + contract |
 
 ## 15. 真机自动化冒烟
 
@@ -410,7 +420,7 @@
 
 MAN-01、MAN-02、MAN-03、MAN-04、MAN-05、MAN-06、MAN-07、MAN-08、MAN-09、MAN-10、
 MAN-11、MAN-12、MAN-13、MAN-14、MAN-15、MAN-16、MAN-17、MAN-18、MAN-19、MAN-20、MAN-21、
-MAN-22、MAN-23、MAN-24、MAN-25、MAN-26、MAN-27。
+MAN-22、MAN-23、MAN-24、MAN-25、MAN-26、MAN-27、MAN-28。
 
 ## 17. 明确不在自动化范围
 

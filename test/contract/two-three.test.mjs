@@ -3,14 +3,17 @@
  *
  * 对应用例：EXP-REC-13、EXP-REC-14、EXP-MAP-17、EXP-MAP-18、EXP-CITY-03、
  * EXP-EMPTY-01、EXP-MINE-08/09、EXP-SEASON-03、EXP-LEAD-03、EXP-SET-02、
- * EXP-REC-15/16、EXP-THEME-04、EXP-TRACK-06、EXP-MAP-19、EXP-OFFLINE-02/03。
+ * EXP-REC-15/16、EXP-THEME-04、EXP-TRACK-06、EXP-MAP-19、EXP-OFFLINE-02/03、EXP-RULE-01/02/03。
  * 只守结构：文案入口、折叠阈值、可关提示、跟随与离线的接线；
  * 视觉效果与真机操作由截图和人工清单覆盖。
  */
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { readEts, chineseStrings } from '../lib/source.mjs';
+import { ROOT } from '../lib/paths.mjs';
 
 const RECORDS = readEts('pages/RecordsPage.ets');
 const DETAIL = readEts('pages/RecordDetailPage.ets');
@@ -26,6 +29,12 @@ const SEASON = readEts('pages/SeasonPage.ets');
 const SETTINGS = readEts('pages/SettingsPage.ets');
 const WORKOUT = readEts('pages/WorkoutPage.ets');
 const TRACKER = readEts('services/Tracker.ets');
+const RULES = readEts('pages/RulesPage.ets');
+const SPEC = readEts('common/SportConfig.ets');
+const SEASON_SRC = fs.readFileSync(path.join(ROOT, 'code', 'server', 'src', 'season.js'), 'utf8');
+const NAV = readEts('services/Nav.ets');
+const INDEX = readEts('pages/Index.ets');
+const SETTLEMENT = readEts('pages/SettlementPage.ets');
 
 test('EXP-REC-13 记录列表收起没走成圈的短记录', () => {
   assert.ok(RECORDS.includes('hidden: LocalSession[] = []'), 'RecordGroup 需要有 hidden 分组');
@@ -186,4 +195,45 @@ test('EXP-OFFLINE-03 离线时说明清楚', () => {
   const sync = readEts('services/SyncService.ets');
   assert.ok(sync.includes('EventBus.emit(Events.NETWORK'), '网络监听服务要广播状态');
   assert.ok(sync.includes('getDefaultNet()'), '冷启动断网时也要判断出离线');
+});
+
+test('EXP-RULE-01 规则页的数字全部取自配置，不另写一套口径', () => {
+  assert.ok(RULES.includes('sportConfig(sport)'), '门槛要按运动取配置');
+  assert.ok(RULES.includes('cfg.closeThresholdM'), '收口距离取自配置');
+  assert.ok(RULES.includes('cfg.minPerimeterM'), '最短周长取自配置');
+  assert.ok(RULES.includes('cfg.minAreaM2'), '最小面积取自配置');
+  assert.ok(RULES.includes('TrackPolicy.WHOLE_TRANSFER_RATIO'), '整块划转比例取自配置');
+  assert.ok(RULES.includes('TrackPolicy.MERGE_DISTANCE_M'), '合并距离取自配置');
+  assert.ok(RULES.includes('TrackPolicy.MIN_DURATION_S'), '最短时长取自配置');
+  assert.ok(RULES.includes('SeasonRules.MIN_GAIN_M2'), '赛季门槛取自配置');
+  assert.ok(RULES.includes('SeasonRules.RECLAIM_DAYS'), '夺回天数取自配置');
+  assert.ok(!RULES.includes('400 m'), '页面里不能写死周长');
+  assert.ok(!RULES.includes('2000 m²'), '页面里不能写死面积');
+  assert.ok(!RULES.includes('95%'), '页面里不能写死划转比例');
+});
+
+test('EXP-RULE-02 规则页三个入口都接得上', () => {
+  assert.ok(MINE.includes("this.entryRow('rules', Copy.rulesEntry(), false, false)"), '我的页要有入口');
+  assert.ok(MINE.includes('Nav.push(Nav.RULES)'), '我的页入口要能跳转');
+  assert.ok(DETAIL.includes('Copy.openRules()'), '记录详情要有看规则');
+  assert.ok(SETTLEMENT.includes('Copy.openRules()'), '结算未成圈时要有看规则');
+  assert.ok(SETTLEMENT.includes('Nav.push(Nav.RULES)'), '结算页要能跳规则');
+});
+
+test('EXP-RULE-03 规则页已注册到路由', () => {
+  assert.ok(NAV.includes("static readonly RULES: string = 'RulesPage';"), '页面名常量');
+  assert.ok(INDEX.includes('import { RulesPage } from'), 'Index 要引入页面');
+  assert.ok(INDEX.includes('name === Nav.RULES'), 'Index 要挂 destination');
+});
+
+test('EXP-RULE-04 赛季计分口径与服务端一致', () => {
+  assert.ok(SPEC.includes('static readonly MIN_GAIN_M2: number = 50'), '客户端门槛与 season.js 一致');
+  assert.ok(SPEC.includes('static readonly BASE_POINTS: number = 10'), '基础分一致');
+  assert.ok(SPEC.includes('static readonly AREA_STEP_M2: number = 2000'), '面积步长一致');
+  assert.ok(SPEC.includes('static readonly GRANT_MAX: number = 30'), '发放上限一致');
+  assert.ok(SPEC.includes('static readonly PER_WHOLE_POINTS: number = 15'), '整块夺回加分一致');
+  assert.ok(SPEC.includes('static readonly TRANSFER_MAX: number = 45'), '夺回上限一致');
+  assert.ok(SEASON_SRC.includes('netGainM2 < 50 && gainedFromOthersM2 < 50'), '服务端门槛未变');
+  assert.ok(SEASON_SRC.includes('Math.min(30, 10 + Math.floor'), '服务端发放公式未变');
+  assert.ok(SEASON_SRC.includes('Math.min(45, Math.max(0, transferredWholeCount) * 15'), '服务端夺回公式未变');
 });

@@ -22,6 +22,7 @@ export class Nav {
   static readonly LEADERBOARD: string = 'LeaderboardPage';
   static readonly NOTIFICATIONS: string = 'NotificationsPage';
   static readonly PRIVACY: string = 'PrivacyPage';
+  static readonly RULES: string = 'RulesPage';
   static readonly DELETE_ACCOUNT: string = 'DeleteAccountPage';
   static readonly FEEDBACK: string = 'FeedbackPage';
   static readonly FEEDBACK_HISTORY: string = 'FeedbackHistoryPage';

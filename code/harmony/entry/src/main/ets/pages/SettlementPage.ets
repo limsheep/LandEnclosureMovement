@@ -658,6 +658,17 @@ export struct SettlementPage {
           }
           .width('100%')
           .margin({ top: Space.L })
+          Text(Copy.openRules() + '，看看这次是哪一条没过')
+            .fontSize(13)
+            .fontColor(this.tokens().textSecondary)
+            .width('100%')
+            .textAlign(TextAlign.Center)
+            .constraintSize({ minHeight: Metric.TOUCH_MIN })
+            .padding({ top: 6, bottom: 6 })
+            .margin({ top: Space.XS })
+            .onClick(() => {
+              Nav.push(Nav.RULES);
+            })
         }
       }
     }

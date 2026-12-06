@@ -62,6 +62,26 @@ export function sportConfig(sport: Sport): SportConfig {
   return cfg;
 }
 
+/** 赛季计分规则（与服务端 `code/server/src/season.js` 保持一致，规则页要能查到）。 */
+export class SeasonRules {
+  /** 净增或从别人手里拿到的最小面积，低于此值不给分。 */
+  static readonly MIN_GAIN_M2: number = 50;
+  /** 基础分。 */
+  static readonly BASE_POINTS: number = 10;
+  /** 每多少 m² 加 1 分。 */
+  static readonly AREA_STEP_M2: number = 2000;
+  /** 单次发放上限。 */
+  static readonly GRANT_MAX: number = 30;
+  /** 整块夺回每块加的分。 */
+  static readonly PER_WHOLE_POINTS: number = 15;
+  /** 整块夺回加分上限。 */
+  static readonly TRANSFER_MAX: number = 45;
+  /** 失去后还能算夺回的天数。 */
+  static readonly RECLAIM_DAYS: number = 7;
+  /** 夺回判定：与失地几何相交比例下限。 */
+  static readonly RECLAIM_RATIO: number = 0.5;
+}
+
 /** 共用常量（不随运动层变化）。 */
 export class TrackPolicy {
   /** 水平精度差于该值的点丢弃。 */

@@ -298,4 +298,74 @@ export class Copy {
   static emptyNotificationsHint(): string {
     return '有人圈走你的地、领地结算，都会在这里留一条。';
   }
+
+  /** 圈地规则页（可查，避免只在提示里出现「未闭合」这类结论词）。 */
+  static rulesTitle(): string {
+    return '圈地规则';
+  }
+
+  static rulesEntry(): string {
+    return '圈地规则';
+  }
+
+  static rulesEntryHint(): string {
+    return '面积、收口、夺回怎么算';
+  }
+
+  static rulesIntro(): string {
+    return '这些是规则本身，不是提示。看完再决定怎么跑，能省掉大部分「为什么没算」的疑问。';
+  }
+
+  static rulesCloseIntro(): string {
+    return '一圈要能合上，才算圈出一块地。两件事同时成立：';
+  }
+
+  static rulesCloseDistance(distanceM: number): string {
+    return '结束前走回起点 ' + distanceM.toString() + ' m 以内';
+  }
+
+  static rulesCloseRing(perimeterM: number, areaM2: number): string {
+    return '这一圈周长至少 ' + perimeterM.toString() + ' m、面积至少 ' + areaM2.toString() + ' m²';
+  }
+
+  static rulesSportTable(): string {
+    return '三种运动门槛不同，步行门槛最低';
+  }
+
+  static rulesTransfer(ratioPercent: number, mergeM: number): string {
+    return '圈到别人的地：' + ratioPercent.toString() +
+      '% 以上整块归你，其余只切走与你的轨迹相交的部分；' +
+      '自己的地在 ' + mergeM.toString() + ' m 内会自动并成一块。';
+  }
+
+  static rulesInvalid(durationS: number): string {
+    return '这些情况不算数：没回到起点、时长不到 ' + durationS.toString() +
+      ' 秒、速度超出该运动的范围、单次面积超出上限。';
+  }
+
+  static rulesOffline(): string {
+    return '没网也能跑：轨迹先存在这台手机，联网后自动结算；结算前别人看到的地仍是原主，没结算成功的可以重试。';
+  }
+
+  static rulesSeason(minAreaM2: number, base: number, cap: number, perWhole: number, transferCap: number): string {
+    return '赛季分：净增或从别人手里拿到 ' + minAreaM2.toString() + ' m² 以上才有分，' +
+      base.toString() + ' 分起、每 2000 m² 加 1 分、单次最多 ' + cap.toString() + ' 分；' +
+      '整块夺回每块加 ' + perWhole.toString() + ' 分、最多 ' + transferCap.toString() + ' 分。';
+  }
+
+  static rulesWeek(): string {
+    return '赛季按自然周算：周一 00:00 到周日 24:00，剩多少时间在赛季页顶部。';
+  }
+
+  static rulesLost(days: number): string {
+    return '失去与夺回：地被圈走就失去；' + days.toString() + ' 天内回到失地位置、圈住一半以上，记一次夺回。';
+  }
+
+  static rulesFooter(): string {
+    return '规则随版本更新，以本页和结算结果为准。';
+  }
+
+  static openRules(): string {
+    return '看规则';
+  }
 }

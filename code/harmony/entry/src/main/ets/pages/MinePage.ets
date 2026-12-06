@@ -579,6 +579,10 @@ export struct MinePage {
       this.openPrivacy();
       return;
     }
+    if (key === 'rules') {
+      Nav.push(Nav.RULES);
+      return;
+    }
     if (key === 'logout') {
       this.confirmLogout();
       return;
@@ -728,6 +732,10 @@ export struct MinePage {
 
             this.sectionLabel('消息与设置')
             Column() {
+              this.entryRow('rules', Copy.rulesEntry(), false, false)
+              Divider()
+                .color(this.tokens().line)
+                .strokeWidth(1)
               this.entryRow('notifications', '通知', false, true)
               Divider()
                 .color(this.tokens().line)

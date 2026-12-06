@@ -9,6 +9,7 @@ import { RecordDetailPage } from './RecordDetailPage';
 import { LeaderboardPage } from './LeaderboardPage';
 import { NotificationsPage } from './NotificationsPage';
 import { PrivacyPage } from './PrivacyPage';
+import { RulesPage } from './RulesPage';
 import { DeleteAccountPage } from './DeleteAccountPage';
 import { FeedbackPage } from './FeedbackPage';
 import { FeedbackHistoryPage } from './FeedbackHistoryPage';
@@ -117,6 +118,8 @@ struct Index {
       NotificationsPage()
     } else if (name === Nav.PRIVACY) {
       PrivacyPage()
+    } else if (name === Nav.RULES) {
+      RulesPage()
     } else if (name === Nav.DELETE_ACCOUNT) {
       DeleteAccountPage()
     } else if (name === Nav.FEEDBACK) {
