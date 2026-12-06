@@ -670,8 +670,17 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
     if (!isSport(body.sport)) {
       throw badRequest('sport 必须是 run / ride / walk');
     }
-    if (store.activeSessionForUser(req.user.id)) {
-      throw conflict('SESSION_ACTIVE', '还有一次运动没有结束');
+    const active = store.activeSessionForUser(req.user.id);
+    if (active) {
+      // 杀进程 / 没电会让服务端永远留着一场 active：不清理的话之后每次开始运动
+      // 都会 409，结算一直停在「正在确认领地」。超过 STALE_ACTIVE_MS 就按放弃处理。
+      const startedMs = Date.parse(active.startedAt);
+      const stale = Number.isFinite(startedMs) &&
+        Date.now() - startedMs > TRACK_POLICY.STALE_ACTIVE_MS;
+      if (!stale) {
+        throw conflict('SESSION_ACTIVE', '还有一次运动没有结束');
+      }
+      store.discardSession(active.id, '这场运动很久没有结束，已按放弃处理');
     }
     const session = store.createSession({
       userId: req.user.id,

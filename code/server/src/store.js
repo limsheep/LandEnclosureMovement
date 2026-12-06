@@ -503,6 +503,23 @@ export function createStore({ filePath = null, avatarDir = null, pgPrimary = nul
       ) ?? null;
     },
 
+    /**
+     * 把一场永远结束不了的「进行中」会话按放弃处理（客户端杀进程 / 手机没电）。
+     * 不写账本、不发通知：它本来就没有结算出任何领地。
+     */
+    discardSession(id, reason = '长时间没有结束，已按放弃处理') {
+      const session = db.sessions[id];
+      if (!session || session.status !== 'active') {
+        return null;
+      }
+      session.status = 'finished';
+      session.endedAt = session.endedAt ?? nowIso();
+      session.result = RESULTS.REJECTED;
+      session.reason = reason;
+      session.finish = null;
+      return session;
+    },
+
     listSessionsForUser(userId, limit = 50, before = null) {
       return Object.values(db.sessions)
         .filter((session) => session.userId === userId)

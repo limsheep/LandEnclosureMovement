@@ -127,7 +127,15 @@ export const TRACK_POLICY = Object.freeze({
   /** 上传批量：时间。 */
   UPLOAD_BATCH_MS: 10000,
   /** 面积 / 相交计算的数值清理下限：小于该值的组件视为不存在。 */
-  GEOMETRY_EPSILON_M2: 0.5
+  GEOMETRY_EPSILON_M2: 0.5,
+  /**
+   * 服务端一场「进行中」的会话超过这个时长还没结束，就按放弃处理。
+   *
+   * 触发场景是用户杀进程 / 手机没电：服务端那边永远留着 status=active 的会话，
+   * 之后每次 POST /sessions 都会 409，结算永远停在「正在确认领地」。
+   * 2 小时远长于正常单次运动，又短到用户第二天就能恢复。
+   */
+  STALE_ACTIVE_MS: 2 * 60 * 60 * 1000
 });
 
 export const RESULTS = Object.freeze({
