@@ -4,7 +4,7 @@
  * 对应用例：EXP-REC-13、EXP-REC-14、EXP-MAP-17、EXP-MAP-18、EXP-CITY-03、
  * EXP-EMPTY-01、EXP-MINE-08/09、EXP-SEASON-03、EXP-LEAD-03、EXP-SET-02、
  * EXP-REC-15/16、EXP-THEME-04、EXP-TRACK-06、EXP-MAP-19、EXP-OFFLINE-02/03、EXP-RULE-01/02/03、
- * EXP-BATTLE-02/03/04。
+ * EXP-BATTLE-02/03/04/05。
  * 只守结构：文案入口、折叠阈值、可关提示、跟随与离线的接线；
  * 视觉效果与真机操作由截图和人工清单覆盖。
  */
@@ -290,4 +290,21 @@ test('EXP-BATTLE-04 保存到相册会把内容写进系统给的资源', () => 
   assert.ok(page.includes('fs.copyFileSync(source.fd, dest.fd)'), '把卡片内容写进目标，否则图库里看不到图');
   const copy = readEts('common/Copy.ets');
   assert.ok(copy.includes("return '已保存到相册，图库「照片」里能看到';"), '保存成功要告诉用户去哪找');
+});
+test('EXP-BATTLE-05 圈内地图：先从地图页拍干净的底图，再按轮廓裁进卡片', () => {
+  const page = readEts('pages/BattleReportPage.ets');
+  assert.ok(page.includes('@State useMap: boolean = false;'), '圈内地图默认关闭');
+  assert.ok(page.includes('this.useMap = value;'), '开关能切换');
+  assert.ok(page.includes('private paintMap('), '卡片按轮廓裁图');
+  assert.ok(page.includes('ctx.drawImage(this.capture.image,'), '画的是地图页拍到的真图');
+  assert.ok(page.includes('rgba(23,33,27,0.34)'), '真图之上压一层暗色，保证文字可读');
+  const mapPage = readEts('pages/MapPage.ets');
+  assert.ok(mapPage.includes('await this.captureForBattleReport(id);'), '先拍再进战报页，避免页面拿到空槽位');
+  assert.ok(mapPage.includes('BattleMapStore.put('), '拍到的图放在会话级缓存里');
+  const canvas = readEts('components/MapCanvas.ets');
+  assert.ok(canvas.includes('async captureTerritory(ring: number[][]): Promise<BattleMapCapture | null>'),
+    '地图组件负责拍图与外环投影');
+  assert.ok(canvas.includes('map capture out of viewport'), '轮廓出屏就退回剪影，不裁出黑块');
+  assert.ok(canvas.includes('async setShotMode(hidden: boolean): Promise<void>'), '拍图期间藏掉自家图层');
+  assert.ok(canvas.includes('if (this.shotMode) {'), '拍图期间不再往地图上加图层');
 });

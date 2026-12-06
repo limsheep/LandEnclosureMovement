@@ -8,6 +8,7 @@ import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
 import { Copy } from '../common/Copy';
 import { Format } from '../common/Format';
 import { Palette } from '../common/Theme';
+import { Geo } from '../common/Geo';
 import { Territory, Sport } from '../common/Types';
 import { ApiClient } from '../services/ApiClient';
 import { EmblemItem } from '../services/ApiModels';
@@ -17,6 +18,7 @@ import { Logger } from '../utils/Logger';
 import { BackButton } from '../components/BackButton';
 import { ThemeService } from '../services/ThemeService';
 import { ElasticSwitch } from '../components/ElasticSwitch';
+import { BattleMapCapture, BattleMapStore } from '../services/BattleMapStore';
 
 const TAG: string = 'BattleReportPage';
 const CARD_W: number = 360;
@@ -50,6 +52,8 @@ export struct BattleReportPage {
   @State saving: boolean = false;
   @State style: number = STYLE_DISPATCH;
   @State emblems: EmblemItem[] = [];
+  @State useMap: boolean = false;
+  private capture: BattleMapCapture | null = null;
 
   private dispatchReady: boolean = false;
   private surveyReady: boolean = false;
@@ -63,6 +67,7 @@ export struct BattleReportPage {
   private plotCtx: CanvasRenderingContext2D = new CanvasRenderingContext2D(this.plotSettings);
 
   aboutToAppear(): void {
+    this.capture = BattleMapStore.read();
     this.load();
   }
 
@@ -162,11 +167,60 @@ export struct BattleReportPage {
     if (this.territory === null) {
       return [];
     }
-    const coordinates: number[][][][] = this.territory.geometry.coordinates;
-    if (coordinates.length === 0 || coordinates[0].length === 0) {
-      return [];
+    return Geo.outerRing(this.territory.geometry);
+  }
+
+  /** 地图截图可用吗：要有图，也要有外环在图片里的坐标。 */
+  private mapReady(): boolean {
+    return this.useMap && this.capture !== null && this.capture.image !== null &&
+      this.capture.points.length >= 3;
+  }
+
+  /**
+   * 卡片里要画的环。开「圈内地图」时用截图里的归一化坐标（x 当经度、y 取反当纬度），
+   * 轮廓与底图就能严丝合缝；否则用真实经纬度。
+   */
+  private cardRing(): number[][] {
+    if (this.mapReady() && this.capture !== null) {
+      const ring: number[][] = [];
+      for (const point of this.capture.points) {
+        ring.push([point[0], 1 - point[1]]);
+      }
+      return ring;
     }
-    return coordinates[0][0];
+    return this.outerRing();
+  }
+
+  /** 把地图截图按外环裁出来，铺进卡片的那块矩形。 */
+  private paintMap(ctx: CanvasRenderingContext2D, ring: number[][], box: CardFit): void {
+    if (this.capture === null || this.capture.image === null || this.capture.points.length < 3) {
+      return;
+    }
+    const info = this.capture.image.getImageInfoSync();
+    if (info.size.width <= 0 || info.size.height <= 0) {
+      return;
+    }
+    let uMin = 1;
+    let uMax = 0;
+    let vMin = 1;
+    let vMax = 0;
+    for (const point of this.capture.points) {
+      uMin = Math.min(uMin, point[0]);
+      uMax = Math.max(uMax, point[0]);
+      vMin = Math.min(vMin, point[1]);
+      vMax = Math.max(vMax, point[1]);
+    }
+    if (uMax <= uMin || vMax <= vMin) {
+      return;
+    }
+    ctx.save();
+    this.traceRing(ctx, ring, box);
+    ctx.clip();
+    ctx.drawImage(this.capture.image,
+      uMin * info.size.width, vMin * info.size.height,
+      (uMax - uMin) * info.size.width, (vMax - vMin) * info.size.height,
+      box.offsetX, box.offsetY, (uMax - uMin) * box.scale, (vMax - vMin) * box.scale);
+    ctx.restore();
   }
 
   private haversine(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -262,7 +316,7 @@ export struct BattleReportPage {
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, CARD_W, CARD_H);
 
-    const ring = this.outerRing();
+    const ring = this.cardRing();
     if (ring.length < 3) {
       return;
     }
@@ -270,13 +324,20 @@ export struct BattleReportPage {
     this.traceRing(ctx, ring, box);
     ctx.save();
     ctx.clip();
-    ctx.strokeStyle = 'rgba(244,241,234,0.26)';
-    ctx.lineWidth = 1;
-    for (let x = -CARD_H; x < CARD_W + CARD_H; x += 5) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x + CARD_H, CARD_H);
-      ctx.stroke();
+    if (this.mapReady()) {
+      this.paintMap(ctx, ring, box);
+      this.traceRing(ctx, ring, box);
+      ctx.fillStyle = 'rgba(23,33,27,0.34)';
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = 'rgba(244,241,234,0.26)';
+      ctx.lineWidth = 1;
+      for (let x = -CARD_H; x < CARD_W + CARD_H; x += 5) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + CARD_H, CARD_H);
+        ctx.stroke();
+      }
     }
     ctx.restore();
     this.traceRing(ctx, ring, box);
@@ -315,16 +376,20 @@ export struct BattleReportPage {
     }
     const ctx = this.plotCtx;
     ctx.clearRect(0, 0, 316, 200);
-    const ring = this.outerRing();
+    const ring = this.cardRing();
     if (ring.length < 3) {
       return;
     }
     const box = this.fit(ring, 26, 20, 264, 158);
     this.traceRing(ctx, ring, box);
-    ctx.fillStyle = this.accent();
-    ctx.globalAlpha = 0.14;
-    ctx.fill();
-    ctx.globalAlpha = 1;
+    if (this.mapReady()) {
+      this.paintMap(ctx, ring, box);
+    } else {
+      ctx.fillStyle = this.accent();
+      ctx.globalAlpha = 0.14;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
     ctx.strokeStyle = this.accent();
     ctx.lineWidth = 3;
     ctx.stroke();
@@ -854,6 +919,30 @@ export struct BattleReportPage {
                 this.dispatchCard()
               } else {
                 this.surveyCard()
+              }
+
+              Row() {
+                Text('圈内地图')
+                  .fontSize(14)
+                  .fontColor(ThemeService.tokens().text)
+                Blank()
+                ElasticSwitch({
+                  isOn: this.useMap,
+                  onChanged: (value: boolean) => {
+                    this.useMap = value;
+                    this.redraw();
+                  }
+                })
+              }
+              .width('100%')
+              .padding({ left: 16, right: 16 })
+
+              if (this.capture === null) {
+                Text('这次没拿到地图：从地图上点块领地进来，就带底图了')
+                  .fontSize(11)
+                  .fontColor(ThemeService.tokens().textSecondary)
+                  .width('100%')
+                  .padding({ left: 16, right: 16 })
               }
 
               Row() {

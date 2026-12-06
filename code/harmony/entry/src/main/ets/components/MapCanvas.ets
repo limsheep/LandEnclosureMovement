@@ -1,5 +1,7 @@
 import { MapComponent, mapCommon, map } from '@kit.MapKit';
 import { AsyncCallback, BusinessError } from '@kit.BasicServicesKit';
+import { image } from '@kit.ImageKit';
+import { BattleMapCapture } from '../services/BattleMapStore';
 import { TrackPoint, Territory, Geometry, Sport } from '../common/Types';
 import { Motion22 } from '../common/DesignTokens';
 import { Palette } from '../common/Theme';
@@ -50,6 +52,13 @@ export class MapBridge {
   private trackOverlays: TrackOverlay[] = [];
   private trackSeq: number = 0;
   private meMarker: map.Marker | null = null;
+  /** 战报卡截图期间为 true：不再往地图上添图层，避免刚藏完又被一轮刷新画回来。 */
+  private shotMode: boolean = false;
+  /** 截图前最后一次画在地图上的数据，恢复时按它重画。 */
+  private shotTerritories: Territory[] = [];
+  private shotChanges: ChangeItem[] = [];
+  private shotSport: Sport = Sport.Run;
+  private shotOwnUserId: string = '';
   /** 轨迹起点（绿）与终点（红）标记；终点随运动中最后一个点移动。 */
   private startMarker: map.Marker | null = null;
   private endMarker: map.Marker | null = null;
@@ -186,6 +195,145 @@ export class MapBridge {
     }
   }
 
+  /** 领地外环在屏幕上的像素坐标 [[x, y]]，用来把地图截图裁进卡片。 */
+  ringToScreen(ring: number[][]): number[][] {
+    if (this.controller === null) {
+      return [];
+    }
+    const points: number[][] = [];
+    try {
+      const projection = this.controller.getProjection();
+      for (const point of ring) {
+        const gcj = Coord.wgs84ToGcj02(point[1], point[0]);
+        const screen: mapCommon.MapPoint = projection.toScreenLocation({
+          latitude: gcj[0],
+          longitude: gcj[1]
+        });
+        points.push([screen.positionX, screen.positionY]);
+      }
+    } catch (error) {
+      Logger.warn(TAG, 'ringToScreen failed ' + JSON.stringify(error));
+      return [];
+    }
+    return points;
+  }
+
+  /** 截图前先把自家图层藏起来：卡片上要的是干净底图，不是 app 的染色多边形和定位点。 */
+  private hideOverlaysForShot(): void {
+    for (const overlay of this.territories) {
+      if (overlay.polygon !== null) {
+        overlay.polygon.setVisible(false);
+      }
+    }
+    for (const marker of this.ownMarkers) {
+      marker.setVisible(false);
+    }
+    for (const marker of this.labelMarkers) {
+      marker.setVisible(false);
+    }
+    for (const polygon of this.changePolygons) {
+      polygon.setVisible(false);
+    }
+    if (this.meMarker !== null) {
+      this.meMarker.setVisible(false);
+    }
+    this.setMyLocationEnabled(false);
+  }
+
+  private restoreOverlaysAfterShot(): void {
+    for (const overlay of this.territories) {
+      if (overlay.polygon !== null) {
+        overlay.polygon.setVisible(true);
+      }
+    }
+    for (const marker of this.ownMarkers) {
+      marker.setVisible(true);
+    }
+    for (const marker of this.labelMarkers) {
+      marker.setVisible(true);
+    }
+    for (const polygon of this.changePolygons) {
+      polygon.setVisible(true);
+    }
+    if (this.meMarker !== null) {
+      this.meMarker.setVisible(true);
+    }
+    this.setMyLocationEnabled(true);
+  }
+
+  /**
+   * 战报卡截图用的干净底图：藏掉自家图层、期间不再新增，拍完再按缓存重画。
+   */
+  async setShotMode(hidden: boolean): Promise<void> {
+    this.shotMode = hidden;
+    if (hidden) {
+      this.hideOverlaysForShot();
+      return;
+    }
+    this.restoreOverlaysAfterShot();
+    if (this.shotTerritories.length > 0) {
+      this.drawTerritories(this.shotTerritories, this.shotSport, this.shotOwnUserId);
+    }
+    if (this.shotChanges.length > 0) {
+      this.drawChanges(this.shotChanges);
+    }
+  }
+
+  /** 等图层的显示状态落到画面上，再拍。 */
+  private async pauseForShot(): Promise<void> {
+    await new Promise<void>((resolve) => {
+      setTimeout(() => {
+        resolve();
+      }, 160);
+    });
+  }
+
+  /**
+   * 拍一张当前地图，并记下外环在图片里的归一化坐标（0–1）。
+   * 战报卡用它把真实地图裁进领地轮廓；拿不到就返回 null，卡片退回剪影画法。
+   */
+  async captureTerritory(ring: number[][]): Promise<BattleMapCapture | null> {
+    if (this.controller === null || ring.length < 3) {
+      return null;
+    }
+    const screen = this.ringToScreen(ring);
+    if (screen.length < 3) {
+      return null;
+    }
+    let shot: image.PixelMap | null = null;
+    await this.setShotMode(true);
+    try {
+      await this.pauseForShot();
+      shot = await this.controller.snapshot();
+    } catch (error) {
+      Logger.warn(TAG, 'map snapshot failed ' + JSON.stringify(error));
+    } finally {
+      await this.setShotMode(false);
+    }
+    if (shot === null) {
+      return null;
+    }
+    const info = shot.getImageInfoSync();
+    Logger.info(TAG, 'map snapshot ' + info.size.width.toString() + 'x' + info.size.height.toString() +
+      ' view ' + this.widthPx.toString() + 'x' + this.heightPx.toString());
+    const points: number[][] = [];
+    for (const point of screen) {
+      const u = point[0] / this.widthPx;
+      const v = point[1] / this.heightPx;
+      if (u < 0 || u > 1 || v < 0 || v > 1) {
+        // 轮廓有一部分在屏幕外，裁出来会是黑的，宁可不带图。
+        Logger.warn(TAG, 'map capture out of viewport');
+        return null;
+      }
+      points.push([u, v]);
+    }
+    const capture = new BattleMapCapture();
+    capture.image = shot;
+    capture.points = points;
+    capture.stamp = Date.now();
+    return capture;
+  }
+
   moveTo(lat: number, lng: number, zoom: number, animate: boolean): void {
     if (this.controller === null) {
       return;
@@ -213,6 +361,10 @@ export class MapBridge {
   /** 近 7 天变化图层：用 bbox 矩形近似，获得为绿、失去为红。 */
   drawChanges(list: ChangeItem[]): void {
     if (this.controller === null) {
+      return;
+    }
+    this.shotChanges = list;
+    if (this.shotMode) {
       return;
     }
     this.clearChanges();
@@ -332,6 +484,12 @@ export class MapBridge {
     if (this.controller === null) {
       return;
     }
+    this.shotTerritories = list;
+    this.shotSport = sport;
+    this.shotOwnUserId = ownUserId;
+    if (this.shotMode) {
+      return;
+    }
     this.clearTerritories();
     const seq = ++this.renderSeq;
     let markersLeft = 50;
@@ -449,7 +607,7 @@ export class MapBridge {
 
   /** 画本次发放 / 待确认的几何。 */
   drawPreview(geometry: Geometry, sport: Sport, pending: boolean): void {
-    if (this.controller === null) {
+    if (this.controller === null || this.shotMode) {
       return;
     }
     this.clearPreview();
@@ -911,7 +1069,7 @@ export class MapBridge {
 
   /** 自己的位置标记（“我”）。不依赖系统蓝点，避免和领地混淆。 */
   showMe(lat: number, lng: number): void {
-    if (this.controller === null) {
+    if (this.controller === null || this.shotMode) {
       return;
     }
     const gcj = Coord.wgs84ToGcj02(lat, lng);

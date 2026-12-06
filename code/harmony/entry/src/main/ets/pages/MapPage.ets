@@ -5,6 +5,7 @@ import { AppConfig } from '../services/Config';
 import { GeoFix, LocationService } from '../services/LocationService';
 import { Nav } from '../services/Nav';
 import { TerritoryService } from '../services/TerritoryService';
+import { BattleMapStore } from '../services/BattleMapStore';
 import { SyncService } from '../services/SyncService';
 import { EmblemItem } from '../services/ApiModels';
 import { Tracker } from '../services/Tracker';
@@ -962,7 +963,42 @@ export struct MapPage {
 
   private openBattleReport(id: string): void {
     Nav.params.territoryId = id;
-    Nav.push(Nav.BATTLE_REPORT);
+    // 先把当前地图拍下来，战报卡里可选地把真实地图裁进领地轮廓。
+    const run = async (): Promise<void> => {
+      BattleMapStore.put(null);
+      await this.captureForBattleReport(id);
+      Nav.push(Nav.BATTLE_REPORT);
+    };
+    run();
+  }
+
+  private async captureForBattleReport(id: string): Promise<void> {
+    const bridge = this.bridge;
+    if (bridge === null) {
+      Logger.warn(TAG, 'battle map capture skipped: map not ready');
+      return;
+    }
+    const list = AppStore.get().territories;
+    let territory: Territory | null = null;
+    for (let i = 0; i < list.length; i += 1) {
+      if (list[i].id === id) {
+        territory = list[i];
+        break;
+      }
+    }
+    if (territory === null) {
+      Logger.warn(TAG, 'battle map capture skipped: territory not found');
+      return;
+    }
+    // 先把这块地完整放进视野，否则截到的图里轮廓有一半在屏幕外，裁出来是黑的。
+    bridge.fitGeometry(territory.geometry, 120);
+    await new Promise<void>((resolve) => {
+      setTimeout(() => {
+        resolve();
+      }, 800);
+    });
+    const capture = await bridge.captureTerritory(Geo.outerRing(territory.geometry));
+    BattleMapStore.put(capture);
   }
 
   private async renameTerritory(id: string, name: string): Promise<Territory> {

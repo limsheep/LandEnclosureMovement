@@ -139,6 +139,14 @@ export class Geo {
     return box;
   }
 
+  /** 第一个多边形的外环。战报卡与地图截图都按这一圈取形状。 */
+  static outerRing(geometry: Geometry): number[][] {
+    if (geometry.coordinates.length === 0 || geometry.coordinates[0].length === 0) {
+      return [];
+    }
+    return geometry.coordinates[0][0];
+  }
+
   /** 外环转成 LatLng 列表，Map Kit 用。 */
   static ringToLatLngs(ring: number[][]): LatLng[] {
     const list: LatLng[] = [];
