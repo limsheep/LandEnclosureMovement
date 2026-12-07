@@ -39,6 +39,7 @@ import com.landenclosure.app.ui.components.EmptyState
 import com.landenclosure.app.ui.components.GlassCard
 import com.landenclosure.app.ui.components.InlineBanner
 import com.landenclosure.app.ui.components.LoadingBlock
+import com.landenclosure.app.ui.components.RemoteAvatar
 import com.landenclosure.app.ui.components.SportSegmented
 import com.landenclosure.app.ui.components.tokens
 import com.landenclosure.app.ui.components.type
@@ -167,19 +168,11 @@ private fun LeaderRow(entry: LeaderboardEntry, highlight: Boolean) {
                 )
             }
             Spacer(Modifier.width(10.dp))
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(tokens.surfaceSunken),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = entry.user.nickname.take(1),
-                    style = type.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = tokens.text
-                )
-            }
+            RemoteAvatar(
+                nickname = entry.user.nickname,
+                avatarUrl = entry.user.avatarUrl,
+                size = 36.dp
+            )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(

@@ -111,6 +111,24 @@ class AppState(
         }
     }
 
+    suspend fun rename(nickname: String) {
+        val user = api.updateNickname(nickname.trim())
+        me.value = me.value?.copy(user = user) ?: MeResponse(user = user)
+        persistMe()
+    }
+
+    suspend fun changeAvatar(base64: String, mimeType: String) {
+        val user = api.uploadAvatar(base64, mimeType)
+        me.value = me.value?.copy(user = user) ?: MeResponse(user = user)
+        persistMe()
+    }
+
+    /** 改名与换头像后把资料写回本地缓存，冷启动离线也能看到自己的新样子。 */
+    private suspend fun persistMe() {
+        val current = me.value ?: return
+        settings.setCachedMe(api.jsonRef.encodeToString(MeResponse.serializer(), current))
+    }
+
     fun refreshUnread() {
         scope.launch {
             try {

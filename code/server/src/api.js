@@ -8,6 +8,7 @@
 import { randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import express from 'express';
 import { adminHtml } from './admin-ui.js';
+import { importAvatarFromUrl, magicMatches as avatarMagicMatches } from './avatar-import.js';
 import { versionInfo } from './version.js';
 import { TRACK_POLICY, isSport } from './config.js';
 import { ApiError, badRequest, conflict, forbidden, notFound, unauthorized } from './errors.js';
@@ -263,22 +264,6 @@ function feedbackSummaryRows({ items, total, filter }) {
     rows.push([`类型 · ${FEEDBACK_TYPE_LABEL[type] ?? type}`, count]);
   }
   return rows;
-}
-
-function avatarMagicMatches(buffer, ext) {
-  if (ext === 'jpg') {
-    return buffer.length >= 3 && buffer[0] === 0xFF && buffer[1] === 0xD8 && buffer[2] === 0xFF;
-  }
-  if (ext === 'png') {
-    return buffer.length >= 8 &&
-      buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]));
-  }
-  if (ext === 'webp') {
-    return buffer.length >= 12 &&
-      buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
-      buffer.subarray(8, 12).toString('ascii') === 'WEBP';
-  }
-  return false;
 }
 
 function publicAvatarBase(req) {
@@ -562,10 +547,21 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
       user = store.createUser({
         openId,
         nickname: suppliedNickname ?? defaultNickname('华友'),
-        avatarUrl: body.avatarUrl ?? null
+        avatarUrl: null
       });
-    } else if (user.avatarUrl === null && typeof body.avatarUrl === 'string' && body.avatarUrl.length > 0) {
-      store.updateUser(user.id, { avatarUrl: body.avatarUrl });
+    }
+    if (user.avatarUrl === null || user.avatarUrl === undefined) {
+      // 端上传来的可能只是本机 content:// 或临时链接，别的端加载不到；
+      // 能抓回来说明是可用图片，落到我们自己的头像目录再对外。
+      const imported = await importAvatarFromUrl({
+        store,
+        userId: user.id,
+        url: body.avatarUrl,
+        publicBase: publicAvatarBase(req)
+      });
+      if (imported) {
+        user = store.updateUser(user.id, { avatarUrl: imported }) ?? user;
+      }
     }
     const token = store.createToken(user.id);
     await store.save();

@@ -27,6 +27,14 @@ val agcClient: Map<*, *> = if (agconnectFile.exists()) {
 fun agcValue(key: String, fallback: String): String =
     (agcClient[key] as? String)?.takeIf { it.isNotBlank() } ?: fallback
 
+// 版本号单一来源：仓库根 version.json，与鸿蒙端、服务端保持一致。
+val versionManifest = rootProject.file("../../version.json")
+val versionText = if (versionManifest.exists()) versionManifest.readText() else ""
+fun versionField(key: String, fallback: String): String =
+    Regex("\"" + key + "\"\\s*:\\s*\"([^\"]+)\"").find(versionText)?.groupValues?.get(1) ?: fallback
+val appVersionName = versionField("versionName", "2.4.0")
+val appVersionCode = Regex("\"versionCode\"\\s*:\\s*(\\d+)").find(versionText)?.groupValues?.get(1)?.toInt() ?: 2004000
+
 android {
     namespace = "com.landenclosure.app"
     compileSdk = 35
@@ -36,15 +44,15 @@ android {
         applicationId = "com.landenclosure.android"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2002101
-        versionName = "2.2.1-android.1"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         // 本地联调可用 -PapiBase=http://10.0.2.2:8080/v1 覆盖默认线上地址。
         val apiBase = (project.findProperty("apiBase") as String?) ?: "https://120-25-102-120.sslip.io/v1"
         buildConfigField("String", "API_BASE", "\"$apiBase\"")
         buildConfigField("String", "TILE_URL", "\"https://tile.openstreetmap.org/{z}/{x}/{y}.png\"")
-        buildConfigField("int", "VERSION_CODE", "2002101")
-        buildConfigField("String", "VERSION_NAME", "\"2.2.1-android.1\"")
+        buildConfigField("int", "VERSION_CODE", appVersionCode.toString())
+        buildConfigField("String", "VERSION_NAME", "\"$appVersionName\"")
 
         // 华为账号（Account Kit）参数：默认沿用 HarmonyOS 端同一个 AGC Client ID。
         // 在 AGC 中给 Android 应用单独创建应用后，用 -PhuaweiAppId / -PhuaweiApiKey 覆盖，

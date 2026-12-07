@@ -7,7 +7,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { ETS_DIR, HARMONY_DIR, RESOURCES_DIR } from './paths.mjs';
+import { ANDROID_DIR, ETS_DIR, HARMONY_DIR, RESOURCES_DIR } from './paths.mjs';
 
 export function readEts(relativePath) {
   return fs.readFileSync(path.join(ETS_DIR, relativePath), 'utf8').replace(/\r\n/g, '\n');
@@ -15,6 +15,11 @@ export function readEts(relativePath) {
 
 export function readHarmony(relativePath) {
   return fs.readFileSync(path.join(HARMONY_DIR, relativePath), 'utf8').replace(/\r\n/g, '\n');
+}
+
+/** 读安卓工程源码（相对 `code/android`），换行统一成 LF 便于断言。 */
+export function readAndroid(relativePath) {
+  return fs.readFileSync(path.join(ANDROID_DIR, relativePath), 'utf8').replace(/\r\n/g, '\n');
 }
 
 export function readResource(relativePath) {

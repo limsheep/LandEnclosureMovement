@@ -7,6 +7,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { readEts, readHarmony } from '../lib/source.mjs';
 
 function readJson(relativeFromHarmonyRoot) {
@@ -162,6 +163,24 @@ test('EXP-AVATAR-06 头像入口：2 MB 限制、上传更新与失败提示', (
   assert.ok(auth.includes('ApiClient.get().uploadAvatar(data, mimeType)'));
   const client = readEts('services/ApiClient.ets');
   assert.ok(client.includes("this.request(http.RequestMethod.POST, '/me/avatar'"));
+});
+
+test('EXP-AVATAR-07 华为登录的头像要回源落盘：只认 http(s) 图片，绝不存外链', () => {
+  const api = fs.readFileSync(new URL('../../code/server/src/api.js', import.meta.url), 'utf8');
+  assert.ok(api.includes("import { importAvatarFromUrl, magicMatches as avatarMagicMatches } from './avatar-import.js';"),
+    '头像回源逻辑要独立成模块，便于单测');
+  assert.ok(api.includes("const imported = await importAvatarFromUrl({"), '华为登录时要尝试把头像抓回来');
+  assert.ok(api.includes('user = store.updateUser(user.id, { avatarUrl: imported }) ?? user;'),
+    '抓回来之后写自己的地址');
+  assert.ok(!api.includes('avatarUrl: body.avatarUrl ?? null'), '不能把客户端传来的地址直接存库');
+
+  const importer = fs.readFileSync(new URL('../../code/server/src/avatar-import.js', import.meta.url), 'utf8');
+  assert.ok(importer.includes("url.trim()"), '先去首尾空格');
+  assert.ok(importer.includes("/^https?:\\/\\//i.test(trimmed)"), '只接受 http(s)，content:// 与 file:// 一律忽略');
+  assert.ok(importer.includes('AbortSignal.timeout(timeoutMs)'), '抓取要有超时，别把登录卡住');
+  assert.ok(importer.includes('AVATAR_MAX_BYTES'), '要限大小');
+  assert.ok(importer.includes('magicMatches(buffer, ext)'), '要校验文件头');
+  assert.ok(importer.includes('store.saveAvatar(userId, image.buffer, image.ext)'), '落进自己的头像目录');
 });
 
 test('EXP-REC-07 记录云端合并：分页拉取、按 serverId 去重、按时间倒序', () => {

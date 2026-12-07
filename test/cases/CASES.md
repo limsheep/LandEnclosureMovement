@@ -218,6 +218,10 @@
 | EXP-AVATAR-04 | 头像文件名 | 非法文件名与路径穿越 404 | 是 |
 | EXP-AVATAR-05 | 注销清理 | 注销后头像文件 404 | 是 |
 | EXP-AVATAR-06 | 客户端头像入口 | 相册选择、2 MB 限制、上传/失败提示；ApiClient 走 /me/avatar | 是（contract/two-oh） |
+| EXP-AVATAR-07 | 华为登录头像回源 | 只抓 http(s)、限大小、校验文件头；抓回后落到 /v1/avatars，外链不写库 | 是（contract/two-oh + server/avatar-import） |
+| EXP-ANDROID-01 | 安卓改名 | 「我的」点头像旁昵称开对话框，2–16 字校验，保存走 /me/nickname 并写回缓存 | 是（contract/android） |
+| EXP-ANDROID-02 | 安卓换头像 | 系统相册选图、长边 512/质量 88 压缩后上传 /me/avatar，头像位置显示真实头像 | 是（contract/android） |
+| EXP-ANDROID-03 | 两端排行榜头像 | 鸿蒙与安卓排行榜都渲染 avatarUrl，取不到回落到首字；安卓复用 OkHttp 不引图片库 | 是（contract/android） |
 | CL-FBL-01~05 | 反馈文案映射 | 状态/状态色/类型/分类/时间与页面一致 | 是（client-logic/feedback-labels） |
 | CL-VER-01 | 客户端版本号 | semver、versionCode 公式、buildNumber、更新时间合法 | 是 |
 | MAN-18 | 真机反馈全链路 | 我的→问题与建议→提交→我的反馈→详情时间线；后台答复可见 | 人工 |
