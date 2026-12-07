@@ -57,10 +57,16 @@ export function huaweiConfigFromEnv(env = process.env) {
   const clients = [primary];
   const androidId = (env.HUAWEI_ANDROID_CLIENT_ID ?? '').trim();
   if (androidId.length > 0) {
+    // 安卓端 authorize 用的 client_id 是 AGC 应用的 app_id，而换 token 时
+    // 有些 AGC 项目要求用 oauth_client 的 client_id，两者可以不同：
+    // audiences 里额外记下 authorize 用的 id，供 id_token 的 aud 校验。
+    const audience = (env.HUAWEI_ANDROID_AUDIENCE ?? '').trim();
+    const audiences = audience.length > 0 && audience !== androidId ? [androidId, audience] : [androidId];
     clients.push({
       clientId: androidId,
       clientSecret: readSecret(env, 'HUAWEI_ANDROID_CLIENT_SECRET', 'HUAWEI_ANDROID_CLIENT_SECRET_FILE'),
-      redirectUri: (env.HUAWEI_ANDROID_REDIRECT_URI ?? '').trim()
+      redirectUri: (env.HUAWEI_ANDROID_REDIRECT_URI ?? '').trim(),
+      audiences
     });
   }
   return {
@@ -327,7 +333,18 @@ export function createHuaweiAuth(config, deps = {}) {
       if (idToken.length === 0 && code.length === 0) {
         throw authFailed('缺少华为账号授权码或 ID Token');
       }
-      const payload = await verifyIdToken(idToken, clients.map((client) => client.clientId));
+      const audiences = [];
+      for (const client of clients) {
+        const list = Array.isArray(client.audiences) && client.audiences.length > 0
+          ? client.audiences
+          : [client.clientId];
+        for (const audience of list) {
+          if (!audiences.includes(audience)) {
+            audiences.push(audience);
+          }
+        }
+      }
+      const payload = await verifyIdToken(idToken, audiences);
       return { openId: 'huawei:' + payload.sub };
     }
   };
