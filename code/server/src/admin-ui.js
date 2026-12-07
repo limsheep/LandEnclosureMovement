@@ -36,7 +36,9 @@ export function adminHtml() {
   .meta{font-size:12px;color:var(--muted);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .item .line{display:flex;gap:9px;align-items:flex-start}
   .item .body{flex:1;min-width:0}
-  .item .pick{margin-top:2px;cursor:pointer}
+  .item .pick,.batch input[type=checkbox]{width:16px;height:16px;min-width:16px;padding:0;margin:0;border:0;background:transparent;flex:0 0 auto;accent-color:#17211b;cursor:pointer}
+  .batch input[type=text]{width:auto;flex:1;min-width:200px}
+  .batch select{width:auto;min-width:120px;padding:6px 8px}
   .batch{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line);background:#fbf7ef}
   .batch select{width:auto;min-width:120px} .batch input[type=text]{flex:1;min-width:200px}
   .batch .count{font-size:13px;color:var(--muted);white-space:nowrap}
