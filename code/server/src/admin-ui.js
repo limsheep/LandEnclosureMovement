@@ -137,7 +137,13 @@ export function adminHtml() {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
       return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
     });
-  };
+  };  function timeText(value) {
+    if (!value) { return ''; }
+    var date = new Date(value);
+    if (isNaN(date.getTime())) { return String(value); }
+    return date.toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai', hour12: false }).replace('T', ' ');
+  }
+
   var statusLabel = {new:'新反馈',in_progress:'处理中',resolved:'已解决',closed:'已关闭'};
   var typeLabel = {issue:'问题',suggestion:'建议'};
   var categoryLabel = {login:'登录',location:'定位',map:'地图',settlement:'结算',record:'记录',performance:'性能',account:'账号',other:'其他'};
@@ -209,7 +215,7 @@ export function adminHtml() {
           '<div class="meta">' + esc(typeLabel[item.type] || item.type) + ' · ' +
           esc(categoryLabel[item.category] || item.category) + ' · ' +
           esc(item.nicknameSnapshot || '用户') + ' · v' + esc(item.appVersion || '-') + ' · ' +
-          esc(item.createdAt) + (item.logText ? ' · 含日志' : '') + '</div></div>' +
+          esc(timeText(item.createdAt)) + (item.logText ? ' · 含日志' : '') + '</div></div>' +
           '<span class="badge ' + esc(item.status) + '">' + esc(statusLabel[item.status] || item.status) + '</span></div>';
       }).join('');
       updateBatch();
@@ -328,7 +334,7 @@ export function adminHtml() {
           ? '<div class="content" style="margin:6px 0">' + esc(event.reply || '（空）') + '</div>'
           : '';
         return '<div style="border-left:2px solid var(--line);padding:2px 0 10px 10px;margin-left:4px">' +
-          '<div style="font-size:12px;color:var(--muted)">' + esc(event.at) + ' · ' + esc(title) + '</div>' +
+          '<div style="font-size:12px;color:var(--muted)">' + esc(timeText(event.at)) + ' · ' + esc(title) + '</div>' +
           body + '</div>';
       }).join('');
       var images = Array.isArray(item.images) ? item.images : [];
@@ -344,8 +350,8 @@ export function adminHtml() {
         '<span>联系方式</span><b>' + esc(item.contact || '-') + '</b>' +
         '<span>版本</span><b>v' + esc(item.appVersion || '-') + ' (' + esc(item.versionCode || 0) + ')</b>' +
         '<span>设备</span><b>' + esc(item.platform || '-') + ' · ' + esc(item.deviceModel || '-') + ' · ' + esc(item.osVersion || '-') + '</b>' +
-        '<span>提交时间</span><b>' + esc(item.createdAt) + '</b>' +
-        '<span>更新时间</span><b>' + esc(item.updatedAt) + '</b></div>' +
+        '<span>提交时间</span><b>' + esc(timeText(item.createdAt)) + '</b>' +
+        '<span>更新时间</span><b>' + esc(timeText(item.updatedAt)) + '</b></div>' +
         '<div class="content">' + esc(item.content) + '</div>' +
         shots +
         '<div class="detail-actions"><select id="dstatus">' + statusOptions(item.status) + '</select>' +
@@ -425,6 +431,11 @@ export function adminHtml() {
   document.getElementById('q').addEventListener('input', schedule);
   document.getElementById('status').addEventListener('change', loadList);
   document.getElementById('type').addEventListener('change', loadList);
+  document.getElementById('platform').addEventListener('change', function () {
+    selected = {};
+    clearBatchInputs();
+    loadList();
+  });
   document.getElementById('list').addEventListener('click', function (event) {
     if (event.target && event.target.classList && event.target.classList.contains('pick')) { return; }
     var node = event.target;

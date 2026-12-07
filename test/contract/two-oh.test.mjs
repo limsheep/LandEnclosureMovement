@@ -310,6 +310,18 @@ test('EXP-FEEDBACK-16 后台按系统筛选：鸿蒙 / 安卓，列表与导出�
   assert.ok(adminUi.includes('<option value="harmony">鸿蒙</option>'));
   assert.ok(adminUi.includes('<option value="android">安卓</option>'));
   assert.ok(adminUi.includes("'&platform=' + platform"), '列表与导出都要带上平台条件');
+  const platformChange = adminUi.slice(adminUi.indexOf("document.getElementById('platform').addEventListener('change'"));
+  assert.ok(platformChange.slice(0, 220).includes('loadList();'),
+  '切换系统就要立刻重拉列表，不用再点刷新');
+});
+
+test('EXP-FEEDBACK-17 后台的时间按北京时间显示，不直接甩 ISO', () => {
+  const adminUi = readHarmony('../../code/server/src/admin-ui.js');
+  assert.ok(adminUi.includes("date.toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai', hour12: false })"),
+  '时间要按北京时间格式化');
+  assert.ok(adminUi.includes('esc(timeText(item.createdAt))'), '列表与详情都用格式化后的时间');
+  assert.ok(adminUi.includes('esc(timeText(item.updatedAt))'), '更新时间同样格式化');
+  assert.ok(adminUi.includes('esc(timeText(event.at))'), '处理进展的时间也要格式化');
 });
 
 test('EXP-VERSION-03 客户端「我的」与反馈详情都展示当前版本', () => {
