@@ -163,7 +163,7 @@ fun SettingsScreen(
                 SettingRow(
                     title = "服务器地址",
                     subtitle = "真机联调时可改为开发机的局域网地址",
-                    value = app.settings.baseUrl,
+                    value = app.settings.baseUrl.removePrefix("https://").removePrefix("http://").removeSuffix("/v1"),
                     onClick = { showServerDialog = true }
                 )
                 SettingRow(
