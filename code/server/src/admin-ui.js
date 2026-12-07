@@ -34,6 +34,12 @@ export function adminHtml() {
   .badge.new{background:#fde4e0;color:#a3291f}.badge.in_progress{background:#fff0cf;color:#7a5513}
   .badge.resolved{background:#dff1e6;color:#1f6b45}.badge.closed{background:#e8e5df;color:#6c655b}
   .meta{font-size:12px;color:var(--muted);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .item .line{display:flex;gap:9px;align-items:flex-start}
+  .item .body{flex:1;min-width:0}
+  .item .pick{margin-top:2px;cursor:pointer}
+  .batch{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line);background:#fbf7ef}
+  .batch select{width:auto;min-width:120px} .batch input[type=text]{flex:1;min-width:200px}
+  .batch .count{font-size:13px;color:var(--muted);white-space:nowrap}
   #detail{overflow:auto;padding:16px;flex:1} #detail h2{font-size:17px;margin:0 0 8px}
   .kv{display:grid;grid-template-columns:88px 1fr;gap:4px 8px;font-size:13px;margin:10px 0;color:var(--muted)}
   .kv b{color:var(--ink);font-weight:500}
@@ -88,6 +94,20 @@ export function adminHtml() {
       <button class="primary" id="exportBtn" title="按当前筛选条件导出全部反馈">导出 Excel</button>
     </div>
     <div class="stats" id="stats"></div>
+    <div class="batch" id="batchBar">
+      <input type="checkbox" id="batchAll" title="全选当前列表">
+      <span class="count" id="batchCount">已选 0 条</span>
+      <select id="batchStatus">
+        <option value="">不改变状态</option>
+        <option value="new">新反馈</option>
+        <option value="in_progress">处理中</option>
+        <option value="resolved">已解决</option>
+        <option value="closed">已关闭</option>
+      </select>
+      <input type="text" id="batchReply" placeholder="批量答复（留空则不改答复，用户可见）">
+      <button class="primary" id="batchApply">应用到选中</button>
+      <button id="batchClear">清除选择</button>
+    </div>
     <div id="list"><div class="empty">加载中…</div></div>
   </section>
   <section class="panel">
@@ -101,6 +121,7 @@ export function adminHtml() {
   var API = '/v1';
   var token = sessionStorage.getItem('le-admin-token') || '';
   var currentId = '';
+  var selected = {};
   var timer = -1;
   var esc = function (value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
@@ -169,14 +190,17 @@ export function adminHtml() {
       if (!data.items.length) { list.innerHTML = '<div class="empty">没有符合条件的反馈</div>'; return; }
       list.innerHTML = data.items.map(function (item) {
         var active = item.id === currentId ? ' active' : '';
+        var checked = selected[item.id] ? ' checked' : '';
         return '<div class="item' + active + '" data-id="' + esc(item.id) + '">' +
-          '<div class="row1"><span class="title">' + esc(item.content).slice(0, 80) + '</span>' +
+          '<div class="line"><input type="checkbox" class="pick" data-id="' + esc(item.id) + '"' + checked + '>' +
+          '<div class="body"><div class="row1"><span class="title">' + esc(item.content).slice(0, 80) + '</span>' +
           '<span class="badge ' + esc(item.status) + '">' + esc(statusLabel[item.status] || item.status) + '</span></div>' +
           '<div class="meta">' + esc(typeLabel[item.type] || item.type) + ' · ' +
           esc(categoryLabel[item.category] || item.category) + ' · ' +
           esc(item.nicknameSnapshot || '用户') + ' · v' + esc(item.appVersion || '-') + ' · ' +
-          esc(item.createdAt) + (item.logText ? ' · 含日志' : '') + '</div></div>';
+          esc(item.createdAt) + (item.logText ? ' · 含日志' : '') + '</div></div></div>';
       }).join('');
+      updateBatch();
     } catch (e) {
       if (e.status === 401 || e.status === 403) { showLogin('令牌无效或已过期'); return; }
       document.getElementById('list').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
@@ -222,6 +246,58 @@ export function adminHtml() {
       button.disabled = false;
       button.textContent = original;
     }
+  }
+
+  function selectedIds() {
+    return Object.keys(selected).filter(function (id) { return selected[id]; });
+  }
+  function updateBatch() {
+    var ids = selectedIds();
+    var count = document.getElementById('batchCount');
+    var apply = document.getElementById('batchApply');
+    var all = document.getElementById('batchAll');
+    if (!count) { return; }
+    count.textContent = '已选 ' + ids.length + ' 条';
+    apply.disabled = ids.length === 0;
+    var picks = document.querySelectorAll('#list .pick');
+    all.checked = picks.length > 0 && ids.length === picks.length;
+    all.indeterminate = ids.length > 0 && ids.length < picks.length;
+  }
+  async function applyBatch() {
+    var ids = selectedIds();
+    if (ids.length === 0) { alert('先勾选要处理的反馈'); return; }
+    var status = document.getElementById('batchStatus').value;
+    var reply = document.getElementById('batchReply').value.trim();
+    if (!status && !reply) { alert('选一个状态，或者写一条答复'); return; }
+    var patch = { ids: ids };
+    if (status) { patch.status = status; }
+    if (reply) { patch.reply = reply; }
+    var what = [];
+    if (status) { what.push('状态改为「' + (statusLabel[status] || status) + '」'); }
+    if (reply) { what.push('写入同一条答复（用户可见）'); }
+    if (!confirm('把选中的 ' + ids.length + ' 条反馈' + what.join('，') + '？')) { return; }
+    var button = document.getElementById('batchApply');
+    button.disabled = true;
+    try {
+      var result = await api('/admin/feedback/batch', { method: 'POST', body: JSON.stringify(patch) });
+      var message = '已更新 ' + result.updated + ' 条';
+      if (result.missing && result.missing.length) { message += '，' + result.missing.length + ' 条已不存在'; }
+      alert(message);
+      selected = {};
+      clearBatchInputs();
+      await loadStats();
+      await loadList();
+      if (currentId && ids.indexOf(currentId) >= 0) { await openDetail(currentId); }
+    } catch (e) {
+      alert(e.message);
+    } finally {
+      button.disabled = false;
+      updateBatch();
+    }
+  }
+  function clearBatchInputs() {
+    document.getElementById('batchStatus').value = '';
+    document.getElementById('batchReply').value = '';
   }
 
   async function openDetail(id) {
@@ -337,12 +413,37 @@ export function adminHtml() {
   document.getElementById('status').addEventListener('change', loadList);
   document.getElementById('type').addEventListener('change', loadList);
   document.getElementById('list').addEventListener('click', function (event) {
+    if (event.target && event.target.classList && event.target.classList.contains('pick')) { return; }
     var node = event.target;
     while (node && node !== this) {
       if (node.dataset && node.dataset.id) { openDetail(node.dataset.id); return; }
       node = node.parentNode;
     }
   });
+  document.getElementById('list').addEventListener('change', function (event) {
+    var target = event.target;
+    if (!target || !target.classList || !target.classList.contains('pick')) { return; }
+    selected[target.dataset.id] = target.checked;
+    updateBatch();
+  });
+  document.getElementById('batchAll').addEventListener('change', function () {
+    var checked = this.checked;
+    var picks = document.querySelectorAll('#list .pick');
+    selected = {};
+    for (var i = 0; i < picks.length; i++) {
+      picks[i].checked = checked;
+      if (checked) { selected[picks[i].dataset.id] = true; }
+    }
+    updateBatch();
+  });
+  document.getElementById('batchApply').onclick = applyBatch;
+  document.getElementById('batchClear').onclick = function () {
+    selected = {};
+    clearBatchInputs();
+    var picks = document.querySelectorAll('#list .pick');
+    for (var i = 0; i < picks.length; i++) { picks[i].checked = false; }
+    updateBatch();
+  };
   loadVersion();
   if (token) {
     api('/admin/stats').then(function () { showApp(); loadStats(); loadList(); }).catch(function () {

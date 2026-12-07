@@ -166,6 +166,36 @@ function shanghaiStamp(now = new Date()) {
     .replaceAll(':', '');
 }
 
+/**
+ * 后台改反馈时接受的字段：状态、公开答复、内部备注。
+ * 单条 PATCH 与批量接口共用，避免两边规则漂移。
+ */
+function feedbackPatchFromBody(body) {
+  const patch = {};
+  if (body.status !== undefined) {
+    if (!['new', 'in_progress', 'resolved', 'closed'].includes(body.status)) {
+      throw badRequest('status 必须是 new / in_progress / resolved / closed');
+    }
+    patch.status = body.status;
+  }
+  if (body.reply !== undefined) {
+    if (typeof body.reply !== 'string' || body.reply.length > 2000) {
+      throw badRequest('reply 必须是不超过 2000 字的字符串');
+    }
+    patch.reply = body.reply.trim();
+  }
+  if (body.adminNote !== undefined) {
+    if (typeof body.adminNote !== 'string' || body.adminNote.length > 4000) {
+      throw badRequest('adminNote 必须是不超过 4000 字的字符串');
+    }
+    patch.adminNote = body.adminNote.trim();
+  }
+  if (Object.keys(patch).length === 0) {
+    throw badRequest('没有可更新的字段');
+  }
+  return patch;
+}
+
 const FEEDBACK_EXPORT_HEADERS = ['提交时间', '类型', '分类', '状态', '昵称', '用户ID', '联系方式',
   '内容', '截图数', 'App 版本', '平台', '机型', '系统', '管理员备注', '回复', '反馈ID'];
 const FEEDBACK_EXPORT_WIDTHS = [19, 8, 8, 9, 14, 38, 22, 60, 8, 11, 12, 18, 16, 24, 30, 38];
@@ -368,6 +398,41 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
     res.send(workbook);
   });
 
+  router.post('/admin/feedback/batch', asyncHandler(async (req, res) => {
+    const body = req.body ?? {};
+    const ids = body.ids;
+    if (!Array.isArray(ids) || ids.length === 0) {
+      throw badRequest('ids 必须是非空数组');
+    }
+    if (ids.length > 200) {
+      throw badRequest('一次最多处理 200 条');
+    }
+    const unique = [];
+    for (const id of ids) {
+      if (typeof id !== 'string' || id.length === 0) {
+        throw badRequest('ids 里的每项都必须是非空字符串');
+      }
+      if (!unique.includes(id)) {
+        unique.push(id);
+      }
+    }
+    const patch = feedbackPatchFromBody(body);
+    const missing = [];
+    let updated = 0;
+    for (const id of unique) {
+      const item = store.updateFeedback(id, patch);
+      if (item === null) {
+        missing.push(id);
+        continue;
+      }
+      updated += 1;
+    }
+    if (updated > 0) {
+      await store.save();
+    }
+    res.json({ updated, missing });
+  }));
+
   router.get('/admin/feedback/:id', (req, res) => {
     const item = store.getFeedback(req.params.id);
     if (item === null) {
@@ -409,30 +474,12 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
     res.status(204).end();
   }));
 
+  /**
+   * 批量处理：多选后一次改状态、写同一条答复或内部备注。
+   * 只保存一次，避免几十条反馈逐个落盘；找不到的 id 不报错，回在 missing 里。
+   */
   router.patch('/admin/feedback/:id', asyncHandler(async (req, res) => {
-    const body = req.body ?? {};
-    const patch = {};
-    if (body.status !== undefined) {
-      if (!['new', 'in_progress', 'resolved', 'closed'].includes(body.status)) {
-        throw badRequest('status 必须是 new / in_progress / resolved / closed');
-      }
-      patch.status = body.status;
-    }
-    if (body.reply !== undefined) {
-      if (typeof body.reply !== 'string' || body.reply.length > 2000) {
-        throw badRequest('reply 必须是不超过 2000 字的字符串');
-      }
-      patch.reply = body.reply.trim();
-    }
-    if (body.adminNote !== undefined) {
-      if (typeof body.adminNote !== 'string' || body.adminNote.length > 4000) {
-        throw badRequest('adminNote 必须是不超过 4000 字的字符串');
-      }
-      patch.adminNote = body.adminNote.trim();
-    }
-    if (Object.keys(patch).length === 0) {
-      throw badRequest('没有可更新的字段');
-    }
+    const patch = feedbackPatchFromBody(req.body ?? {});
     const item = store.updateFeedback(req.params.id, patch);
     if (item === null) {
       throw notFound('反馈不存在');

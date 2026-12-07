@@ -263,6 +263,29 @@ test('EXP-FEEDBACK-14 后台一键导出：按筛选导出 xlsx，明细与统�
   assert.ok(!adminUi.includes('export.xlsx?token='), '不要把令牌拼进 URL');
 });
 
+test('EXP-FEEDBACK-15 后台多选批量改状态与答复：一次请求，缺的 id 单独回报', () => {
+  const api = readHarmony('../../code/server/src/api.js');
+  assert.ok(api.includes("router.post('/admin/feedback/batch'"), '缺少批量处理路由');
+  assert.ok(api.indexOf("'/admin/feedback/batch'") < api.indexOf("'/admin/feedback/:id'"),
+    '批量路由要排在 :id 之前，否则 /batch 会被当成 id');
+  assert.ok(api.includes('function feedbackPatchFromBody('), '状态与答复的校验要抽出来给单条与批量共用');
+  assert.ok(api.includes('store.updateFeedback(id, patch)'), '批量逐条走同一套更新逻辑');
+  assert.ok(api.includes('ids.length > 200'), '一次最多 200 条');
+  assert.ok(api.includes('missing'), '找不到的 id 要单独回报，不能整批失败');
+
+  const adminUi = readHarmony('../../code/server/src/admin-ui.js');
+  assert.ok(adminUi.includes('class="pick"'), '列表项要有复选框');
+  assert.ok(adminUi.includes('id="batchAll"'), '要有全选');
+  assert.ok(adminUi.includes('id="batchApply"'), '要有批量应用按钮');
+  assert.ok(adminUi.includes('function updateBatch('), '选中数量与按钮状态要跟着走');
+  assert.ok(adminUi.includes('function applyBatch('), '缺少批量提交');
+  assert.ok(adminUi.includes("'/admin/feedback/batch'"), '批量提交要打批量接口');
+  assert.ok(adminUi.includes("classList.contains('pick')"), '点复选框不能顺带打开详情');
+
+  const batchTest = readHarmony('../../code/server/test/feedback-batch.test.js');
+  assert.ok(batchTest.includes("'/me/feedback'"), '要从用户侧确认状态与答复真的露出来了');
+});
+
 test('EXP-VERSION-03 客户端「我的」与反馈详情都展示当前版本', () => {
   const mine = readEts('pages/MinePage.ets');
   assert.ok(mine.includes('AppVersion.NAME'));

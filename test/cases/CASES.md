@@ -205,6 +205,7 @@
 | EXP-FEEDBACK-12 | 联系方式回填 | 成功提交后记住联系方式并持久化，下次打开反馈页自动带出；失败不记 | 是（contract/two-oh） |
 | EXP-FEEDBACK-13 | 反馈截图 | 客户端可选最多 3 张、压到长边 1280 上传；服务端校验类型/大小/张数并落盘；后台用令牌查看；删反馈清文件 | 是（contract/two-oh + server） |
 | EXP-FEEDBACK-14 | 后台一键导出 | 后台工具栏「导出 Excel」按当前筛选条件导出 xlsx（明细 + 统计两张表），令牌走请求头；空表也能打开；服务端自拼 OOXML + zip，不引依赖 | 是（server/xlsx） |
+| EXP-FEEDBACK-15 | 后台多选批量处理 | 列表可多选（全选/单选），一次改状态并可写同一条答复；单条与批量共用同一套校验，最多 200 条，找不到的 id 回在 missing 里不整批失败；用户侧 /me/feedback 能看到新状态与答复 | 是（server/batch） |
 | EXP-VERSION-01 | 版本接口 | versionName/versionCode/buildNumber/updatedAt/changelog 齐全 | 是（experience/version） |
 | EXP-VERSION-02 | changelog 一致性 | 最新条目与当前版本一致，含日期与说明 | 是 |
 | EXP-VERSION-03 | 客户端版本展示 | 「我的」底部、反馈页、反馈详情都显示版本 | 是（contract/two-oh） |
