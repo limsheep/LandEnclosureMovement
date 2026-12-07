@@ -105,16 +105,20 @@ function sessionFromRow(row) {
   };
 }
 
-export async function listSessionsPg(userId, limit, before = null) {
+export async function listSessionsPg(userId, limit, before = null, sport = null) {
   const clientPool = getPool();
   if (clientPool === null) {
     return null;
   }
   const params = [userId, limit + 1];
   let where = 'user_id = $1';
+  if (sport !== null) {
+    params.push(sport);
+    where += ` AND sport = $${params.length}`;
+  }
   if (before !== null) {
     params.push(before);
-    where += ' AND started_at < $3';
+    where += ` AND started_at < $${params.length}`;
   }
   const result = await clientPool.query(
     `SELECT * FROM sessions WHERE ${where}

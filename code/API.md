@@ -147,7 +147,7 @@ interface LeaderboardResponse {
 | GET | `/avatars/{name}` | — | 头像图片字节（公开，带 immutable 缓存） |
 | DELETE | `/me` | — | `204`（注销：删领地/轨迹/账本/榜单/头像，范围变无主） |
 | POST | `/sessions` | `{ sport }` | `{ session: SessionSummary }` |
-| GET | `/sessions?limit=50&before=ISO` | 按开始时间倒序分页 | `{ sessions, hasMore, nextBefore }` |
+| GET | `/sessions?limit=50&before=ISO&sport=run` | 按开始时间倒序分页，`sport` 可选（run/ride/walk） | `{ sessions, hasMore, nextBefore }` |
 | GET | `/sessions/{id}` | — | `{ session, points: GeoPoint[] }`（仅本人） |
 | POST | `/sessions/{id}/points` | `{ startSeq, points }` | `{ accepted, nextSeq }` |
 | POST | `/sessions/{id}/pause` | — | `{ session }` |

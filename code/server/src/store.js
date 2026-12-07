@@ -520,9 +520,10 @@ export function createStore({ filePath = null, avatarDir = null, pgPrimary = nul
       return session;
     },
 
-    listSessionsForUser(userId, limit = 50, before = null) {
+    listSessionsForUser(userId, limit = 50, before = null, sport = null) {
       return Object.values(db.sessions)
         .filter((session) => session.userId === userId)
+        .filter((session) => sport === null || session.sport === sport)
         .filter((session) => before === null || session.startedAt < before)
         .sort((a, b) => {
           if (a.startedAt !== b.startedAt) {

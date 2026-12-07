@@ -132,6 +132,7 @@ function positiveIntEnv(name, fallback) {
   return Number.isInteger(raw) && raw > 0 ? raw : fallback;
 }
 const FEEDBACK_RATE_LIMIT_PER_HOUR = positiveIntEnv('FEEDBACK_RATE_LIMIT', 30);
+
 const FEEDBACK_STATUS_LABEL = Object.freeze({
   new: '新反馈',
   in_progress: '处理中',
@@ -150,7 +151,7 @@ const FEEDBACK_CATEGORY_LABEL = Object.freeze({
   other: '其他'
 });
 
-/** 导出时间统一按北京时间写，避免运营看到 UTC 时间对不上。 */
+/** 导出用的时间：统一按北京时间写到单元格里，避免运营看到 UTC 时间对不上。 */
 function shanghaiTimeText(iso) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) {
@@ -167,37 +168,37 @@ function shanghaiStamp(now = new Date()) {
 
 const FEEDBACK_EXPORT_HEADERS = ['提交时间', '类型', '分类', '状态', '昵称', '用户ID', '联系方式',
   '内容', '截图数', 'App 版本', '平台', '机型', '系统', '管理员备注', '回复', '反馈ID'];
-const FEEDBACK_EXPORT_WIDTHS = [19, 8, 8, 8, 14, 38, 22, 60, 8, 11, 12, 18, 16, 24, 30, 38];
+const FEEDBACK_EXPORT_WIDTHS = [19, 8, 8, 9, 14, 38, 22, 60, 8, 11, 12, 18, 16, 24, 30, 38];
 
 function feedbackExportRows(items) {
   return items.map((item) => [
     shanghaiTimeText(item.createdAt),
-    FEEDBACK_TYPE_LABEL[item.type] ?? item.type,
-    FEEDBACK_CATEGORY_LABEL[item.category] ?? item.category,
-    FEEDBACK_STATUS_LABEL[item.status] ?? item.status,
-    item.nicknameSnapshot ?? '',
-    item.userId ?? '',
-    item.contact ?? '',
-    item.content ?? '',
+    FEEDBACK_TYPE_LABEL[item.type] ?? String(item.type ?? ''),
+    FEEDBACK_CATEGORY_LABEL[item.category] ?? String(item.category ?? ''),
+    FEEDBACK_STATUS_LABEL[item.status] ?? String(item.status ?? ''),
+    String(item.nicknameSnapshot ?? ''),
+    String(item.userId ?? ''),
+    String(item.contact ?? ''),
+    String(item.content ?? ''),
     Array.isArray(item.images) ? item.images.length : 0,
-    item.appVersion ?? '',
-    item.platform ?? '',
-    item.deviceModel ?? '',
-    item.osVersion ?? '',
-    item.adminNote ?? '',
-    item.reply ?? '',
-    item.id
+    String(item.appVersion ?? ''),
+    String(item.platform ?? ''),
+    String(item.deviceModel ?? ''),
+    String(item.osVersion ?? ''),
+    String(item.adminNote ?? ''),
+    String(item.reply ?? ''),
+    String(item.id ?? '')
   ]);
 }
 
 function feedbackSummaryRows({ items, total, filter }) {
-  const countBy = (getter) => {
+  const countBy = (key) => {
     const map = new Map();
     for (const item of items) {
-      const key = getter(item);
-      map.set(key, (map.get(key) ?? 0) + 1);
+      const value = String(item[key] ?? '');
+      map.set(value, (map.get(value) ?? 0) + 1);
     }
-    return map;
+    return [...map.entries()].sort((a, b) => b[1] - a[1]);
   };
   const rows = [
     ['项目', '值'],
@@ -207,11 +208,11 @@ function feedbackSummaryRows({ items, total, filter }) {
     ['搜索词', filter.q.length > 0 ? filter.q : '（无）'],
     ['条数', total]
   ];
-  for (const [key, count] of countBy((item) => item.status)) {
-    rows.push(['状态 · ' + (FEEDBACK_STATUS_LABEL[key] ?? key), count]);
+  for (const [status, count] of countBy('status')) {
+    rows.push([`状态 · ${FEEDBACK_STATUS_LABEL[status] ?? status}`, count]);
   }
-  for (const [key, count] of countBy((item) => item.type)) {
-    rows.push(['类型 · ' + (FEEDBACK_TYPE_LABEL[key] ?? key), count]);
+  for (const [type, count] of countBy('type')) {
+    rows.push([`类型 · ${FEEDBACK_TYPE_LABEL[type] ?? type}`, count]);
   }
   return rows;
 }
@@ -329,8 +330,8 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
   });
 
   /**
-   * 导出：按当前筛选把全部反馈导成 xlsx。
-   * 令牌走请求头（后台按钮已经是这个约定），这里不接 query 里的令牌。
+   * 一键导出 Excel：把当前筛选条件下的反馈导成 xlsx（明细 + 统计两张表）。
+   * 和列表接口共用同一套筛选参数，运营看到什么就导出什么；导出不翻页，最多 2 万条。
    */
   router.get('/admin/feedback/export.xlsx', (req, res) => {
     const status = typeof req.query.status === 'string' && req.query.status.length > 0
@@ -338,33 +339,33 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
     const type = typeof req.query.type === 'string' && req.query.type.length > 0
       ? req.query.type : null;
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
-    const limit = 20000;
+    const limit = Math.min(20000, Math.max(1, Number(req.query.limit) || 20000));
     const result = store.listFeedback({ status, type, q, limit, offset: 0 });
-    const stamp = shanghaiStamp();
-    const body = buildXlsx({
+    const workbook = buildXlsx({
       sheets: [
         {
           name: '反馈明细',
-          widths: FEEDBACK_EXPORT_WIDTHS,
-          rows: [FEEDBACK_EXPORT_HEADERS].concat(feedbackExportRows(result.items))
+          rows: [FEEDBACK_EXPORT_HEADERS, ...feedbackExportRows(result.items)],
+          widths: FEEDBACK_EXPORT_WIDTHS
         },
         {
           name: '统计',
-          widths: [28, 24],
-          rows: feedbackSummaryRows({
-            items: result.items,
-            total: result.total,
-            filter: { status, type, q }
-          })
+          rows: feedbackSummaryRows({ items: result.items, total: result.total, filter: {
+            status, type, q
+          } }),
+          widths: [24, 40]
         }
       ]
     });
-    const fileName = '反馈-' + stamp + '.xlsx';
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    const stamp = shanghaiStamp(now());
+    const filename = `反馈-${stamp}.xlsx`;
+    res.setHeader('Content-Type',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition',
-      'attachment; filename="feedback-' + stamp + ".xlsx\"; filename*=UTF-8''" + encodeURIComponent(fileName));
+      `attachment; filename="feedback-${stamp.replaceAll(':', '')}.xlsx"; ` +
+      `filename*=UTF-8''${encodeURIComponent(filename)}`);
     res.setHeader('Cache-Control', 'no-store');
-    res.end(body);
+    res.send(workbook);
   });
 
   router.get('/admin/feedback/:id', (req, res) => {
@@ -502,6 +503,62 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
     await store.save();
     res.json({ token, user: publicUser(user) });
   }));
+
+  // 网页 OAuth 回调（没有 HMS Core 的设备走浏览器授权）。浏览器把 code 带回来，
+  // 服务端换到身份后签发自有 token，再用一个 HTML 页面深链回 App。
+  router.get('/auth/huawei/callback', async (req, res) => {
+    const config = huaweiConfigFromEnv();
+    const code = typeof req.query.code === 'string' ? req.query.code : '';
+    const state = typeof req.query.state === 'string' ? req.query.state : '';
+    const appCallback = (process.env.HUAWEI_APP_CALLBACK || '').trim() ||
+      `com.huawei.apps.${config.clientId}:/oauth2redirect`;
+    const fail = (message) => {
+      res.status(400).type('html').send(webCallbackPage({
+        ok: false,
+        title: '登录没有完成',
+        message,
+        deepLink: ''
+      }));
+    };
+    if (code.length === 0) {
+      const reason = typeof req.query.error_description === 'string' && req.query.error_description.length > 0
+        ? req.query.error_description
+        : '授权被取消，或华为账号没有返回授权码。';
+      fail(reason);
+      return;
+    }
+    try {
+      const identity = await verifier.authenticate({ code, idToken: '' });
+      if (typeof identity.openId !== 'string' || identity.openId.length === 0) {
+        fail('华为账号校验没有通过。');
+        return;
+      }
+      let user = store.findUserByOpenId(identity.openId);
+      if (!user) {
+        user = store.createUser({
+          openId: identity.openId,
+          nickname: defaultNickname('华友'),
+          avatarUrl: null
+        });
+      }
+      const token = store.createToken(user.id);
+      await store.save();
+      const query = new URLSearchParams({ token });
+      if (state.length > 0) {
+        query.set('state', state);
+      }
+      const deepLink = `${appCallback}?${query.toString()}`;
+      res.type('html').send(webCallbackPage({
+        ok: true,
+        title: '登录成功',
+        message: '正在返回圈地运动，如果没有自动跳转，点下面的按钮。',
+        deepLink
+      }));
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : '华为账号校验没有通过。';
+      fail(message);
+    }
+  });
 
   // 头像文件是公开资源（资料页），不走 Bearer token；文件名由服务端生成。
   router.get('/avatars/:name', (req, res, next) => {
@@ -825,9 +882,14 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
     if (before !== null && !Number.isFinite(Date.parse(before))) {
       throw badRequest('before 必须是 ISO 8601 时间');
     }
+    const sport = req.query.sport === undefined || req.query.sport === ''
+      ? null : req.query.sport;
+    if (sport !== null && !isSport(sport)) {
+      throw badRequest('sport 必须是 run / ride / walk');
+    }
     if (process.env.PG_READ_SESSIONS === '1') {
       try {
-        const pgPage = await listSessionsPg(req.user.id, limit, before);
+        const pgPage = await listSessionsPg(req.user.id, limit, before, sport);
         if (pgPage !== null) {
           res.json(pgPage);
           return;
@@ -838,7 +900,7 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
       }
     }
     // 多取一条判断是否还有下一页；客户端用 nextBefore 继续翻。
-    const page = store.listSessionsForUser(req.user.id, limit + 1, before);
+    const page = store.listSessionsForUser(req.user.id, limit + 1, before, sport);
     const hasMore = page.length > limit;
     const sessions = page.slice(0, limit).map((session) => ({
       ...sessionSummary(session),
@@ -1547,4 +1609,58 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
   });
 
   return app;
+}
+
+/** 网页登录回调的落地页：成功时自动深链回 App，失败时只展示原因。 */
+function webCallbackPage({ ok, title, message, deepLink }) {
+  const safeTitle = escapeHtml(title);
+  const safeMessage = escapeHtml(message);
+  const safeLink = escapeHtml(deepLink);
+  const refresh = ok && deepLink.length > 0
+    ? `<meta http-equiv="refresh" content="0;url=${safeLink}">`
+    : '';
+  const action = ok && deepLink.length > 0
+    ? `<a class="button" href="${safeLink}">打开圈地运动</a>`
+    : '';
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+${refresh}
+<title>${safeTitle} · 圈地运动</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: #F4F1EA; color: #17211B;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .card { width: min(86vw, 380px); padding: 32px 24px; border-radius: 24px;
+    background: #FBF8F2; box-shadow: 0 12px 40px rgba(23, 33, 27, 0.12); text-align: center; }
+  .mark { width: 64px; height: 64px; margin: 0 auto 20px; border-radius: 50%;
+    background: ${ok ? '#E23D2B' : '#B42318'}; position: relative; }
+  .mark::after { content: ""; position: absolute; inset: 18px; border-radius: 50%; background: #FBF8F2; }
+  h1 { font-size: 22px; margin: 0 0 10px; }
+  p { font-size: 14px; line-height: 1.6; color: #5E6A62; margin: 0 0 22px; }
+  .button { display: inline-block; padding: 12px 28px; border-radius: 999px;
+    background: #8F6A24; color: #fff; text-decoration: none; font-size: 15px; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="mark"></div>
+    <h1>${safeTitle}</h1>
+    <p>${safeMessage}</p>
+    ${action}
+  </main>
+</body>
+</html>`;
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
 }

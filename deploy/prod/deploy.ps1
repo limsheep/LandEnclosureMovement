@@ -184,7 +184,10 @@ Assert-LastExit 'provision'
 # ---- 4. verify over the public address ----
 if (-not $SkipVerify) {
     Write-Host '=== 4/5 verify ===' -ForegroundColor Cyan
-    $base = "http://${HostName}:$Port"
+    # 443 由 nginx 的 TLS 站点提供，必须用 https；80 走 ACME/明文跳转。
+    $scheme = if ($Port -eq 443) { 'https' } else { 'http' }
+    $base = "${scheme}://${HostName}"
+    if ($Port -ne 80 -and $Port -ne 443) { $base = "${scheme}://${HostName}:$Port" }
     $deadline = (Get-Date).AddSeconds(120)
     $health = $null
     while ((Get-Date) -lt $deadline) {

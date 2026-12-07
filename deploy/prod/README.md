@@ -41,6 +41,9 @@ powershell -ExecutionPolicy Bypass -File deploy\prod\deploy.ps1
 可选参数：`-HostName`、`-User`、`-Port`、`-SshKey`、`-SkipVerify`、
 `-WithDevice`（把真机 UI 冒烟纳入门禁）、`-SkipTests`（仅本地调试，发布不要用）。
 
+> 现网走 HTTPS，验收地址要用 `-Port 443`（脚本对 443 自动改用 `https://`，
+> 80/443 都不再拼端口号）。用 `http://…:443` 探测会误报不可达。
+
 脚本做的事：
 
 0. 先跑体验测试门禁 `node test/run-all.mjs --gate`，失败即中止，不打包、不上传。
