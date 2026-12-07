@@ -34,6 +34,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.landenclosure.app.LandApp
 import com.landenclosure.app.data.ThemeMode
@@ -46,6 +49,7 @@ import com.landenclosure.app.ui.components.SettingRow
 import com.landenclosure.app.ui.components.tokens
 import com.landenclosure.app.ui.components.type
 import kotlinx.coroutines.launch
+import com.landenclosure.app.ui.theme.Radius
 
 @Composable
 fun SettingsScreen(
@@ -213,9 +217,9 @@ fun SettingsScreen(
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedTextColor = tokens.text,
                             unfocusedTextColor = tokens.text,
-                            focusedBorderColor = tokens.ride,
+                            focusedBorderColor = tokens.accent,
                             unfocusedBorderColor = tokens.line,
-                            cursorColor = tokens.ride
+                            cursorColor = tokens.accent
                         )
                     )
                 }
@@ -227,7 +231,7 @@ fun SettingsScreen(
                         showServerDialog = false
                     }
                 }) {
-                    Text("保存", color = tokens.ride, style = type.bodySmall.copy(fontWeight = FontWeight.SemiBold))
+                    Text("保存", color = tokens.accent, style = type.bodySmall.copy(fontWeight = FontWeight.SemiBold))
                 }
             },
             dismissButton = {
@@ -262,9 +266,10 @@ private fun ChoicePill(text: String, selected: Boolean, onClick: () -> Unit, mod
     val type = type()
     Box(
         modifier = modifier
-            .height(40.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .height(44.dp)
+            .clip(RoundedCornerShape(Radius.MD))
             .background(if (selected) tokens.accent else tokens.surfaceSunken)
+            .semantics(mergeDescendants = true) { role = Role.Button }
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {

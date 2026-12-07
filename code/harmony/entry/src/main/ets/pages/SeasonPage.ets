@@ -1,5 +1,5 @@
 import { Format } from '../common/Format';
-import { Palette, Space, ThemeTokens } from '../common/Theme';
+import { FontSize, Palette, Space, ThemeTokens } from '../common/Theme';
 import { Sport } from '../common/Types';
 import { BountyItem, BountyResponse, SeasonEntry, SeasonLeaderboard, SeasonSummary } from '../services/ApiModels';
 import { ApiClient } from '../services/ApiClient';
@@ -103,7 +103,7 @@ export struct SeasonPage {
         .margin({ left: 4 })
       Blank()
       Text('第 ' + this.summary.weekId)
-        .fontSize(11)
+        .fontSize(FontSize.MICRO)
         .fontColor(this.tokens().textSecondary)
         .maxLines(1)
         .margin({ left: 8 })
@@ -118,28 +118,28 @@ export struct SeasonPage {
     Column({ space: 6 }) {
       Row() {
         Text('本赛季')
-          .fontSize(12)
+          .fontSize(FontSize.CAPTION)
           .fontColor(this.tokens().textSecondary)
         Blank()
         Text('剩余 ' + this.remainingLabel())
-          .fontSize(11)
+          .fontSize(FontSize.MICRO)
           .fontColor(this.tokens().textSecondary)
       }
       .width('100%')
       Text(this.summary.points.toString())
-        .fontSize(40)
+        .fontSize(FontSize.HERO)
         .fontWeight(FontWeight.Bold)
         .fontColor(this.tokens().layer(this.sport))
         .width('100%')
       Row() {
         Text('下一里程碑 ' + this.nextMilestone().toString())
-          .fontSize(12)
+          .fontSize(FontSize.CAPTION)
           .fontColor(this.tokens().textSecondary)
         Blank()
         Text(this.summary.cityRank !== null
           ? '本城第 ' + this.summary.cityRank.toString()
           : '本城未上榜')
-          .fontSize(12)
+          .fontSize(FontSize.CAPTION)
           .fontColor(this.tokens().textSecondary)
       }
       .width('100%')
@@ -154,7 +154,7 @@ export struct SeasonPage {
         .color(this.tokens().layer(this.sport))
         .backgroundColor(this.tokens().line)
       Text('每日悬赏已完成 ' + this.completedBounties().toString() + ' / 3')
-        .fontSize(11)
+        .fontSize(FontSize.MICRO)
         .fontColor(this.tokens().textSecondary)
         .width('100%')
     }
@@ -194,21 +194,21 @@ export struct SeasonPage {
   rewardRow(threshold: number) {
     Row() {
       Text(threshold.toString() + ' 分')
-        .fontSize(13)
+        .fontSize(FontSize.CAPTION)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.tokens().text)
       Text('装饰奖励')
-        .fontSize(11)
+        .fontSize(FontSize.MICRO)
         .fontColor(this.tokens().textSecondary)
         .margin({ left: 8 })
       Blank()
       if (this.rewardClaimed(threshold)) {
         Text('已领取')
-          .fontSize(12)
+          .fontSize(FontSize.CAPTION)
           .fontColor(this.tokens().textSecondary)
       } else if (this.summary.points >= threshold) {
         Text('领取')
-          .fontSize(12)
+          .fontSize(FontSize.CAPTION)
           .fontColor(ThemeService.tokens().onLayer(this.sport))
           .constraintSize({ minHeight: 28 })
           .padding({ left: 12, right: 12, top: 4, bottom: 4 })
@@ -219,7 +219,7 @@ export struct SeasonPage {
           })
       } else {
         Text('还差 ' + (threshold - this.summary.points).toString() + ' 分')
-          .fontSize(12)
+          .fontSize(FontSize.CAPTION)
           .fontColor(this.tokens().textSecondary)
       }
     }
@@ -243,19 +243,19 @@ export struct SeasonPage {
       Column({ space: 6 }) {
         Row() {
           Text(bounty.title)
-            .fontSize(16)
+            .fontSize(FontSize.BODY)
             .fontWeight(FontWeight.Medium)
             .fontColor(this.tokens().text)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .layoutWeight(1)
           Text(bounty.completed ? '已领取' : '+' + bounty.points.toString() + ' 分')
-            .fontSize(12)
+            .fontSize(FontSize.CAPTION)
             .fontColor(bounty.completed ? ThemeService.tokens().accent : this.tokens().accentText)
         }
         .width('100%')
         Text(bounty.description)
-          .fontSize(12)
+          .fontSize(FontSize.CAPTION)
           .fontColor(this.tokens().textSecondary)
           .width('100%')
           .maxLines(2)
@@ -271,11 +271,11 @@ export struct SeasonPage {
         Row() {
           Text(Math.min(bounty.progress, bounty.target).toString() + ' / ' +
             bounty.target.toString())
-            .fontSize(11)
+            .fontSize(FontSize.MICRO)
             .fontColor(this.tokens().textSecondary)
           Blank()
           Text(this.relativeBounty(index) === 0 ? '左右滑动' : '')
-            .fontSize(11)
+            .fontSize(FontSize.MICRO)
             .fontColor(this.tokens().textTertiary)
         }
         .width('100%')
@@ -339,7 +339,7 @@ export struct SeasonPage {
     Column({ space: 8 }) {
       if (this.bounties.bounties.length === 0) {
         Text('今天还没有悬赏')
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(this.tokens().textSecondary)
           .width('100%')
           .padding(20)
@@ -369,7 +369,7 @@ export struct SeasonPage {
         )
         Row() {
           Text((this.bountyIndex + 1).toString() + ' / ' + this.bounties.bounties.length.toString())
-            .fontSize(11)
+            .fontSize(FontSize.MICRO)
             .fontColor(this.tokens().textSecondary)
           Blank()
           Row({ space: 2 }) {
@@ -393,17 +393,17 @@ export struct SeasonPage {
     Column({ space: 5 }) {
       Row() {
         Text(bounty.title)
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.tokens().text)
         Blank()
         Text(bounty.completed ? '已领取' : '+' + bounty.points.toString() + ' 分')
-          .fontSize(11)
+          .fontSize(FontSize.MICRO)
           .fontColor(bounty.completed ? ThemeService.tokens().accent : this.tokens().textSecondary)
       }
       .width('100%')
       Text(bounty.description)
-        .fontSize(11)
+        .fontSize(FontSize.MICRO)
         .fontColor(this.tokens().textSecondary)
         .width('100%')
       Progress({
@@ -417,7 +417,7 @@ export struct SeasonPage {
         .backgroundColor(this.tokens().line)
       Text(Math.min(bounty.progress, bounty.target).toString() + ' / ' +
         bounty.target.toString())
-        .fontSize(9)
+        .fontSize(FontSize.MICRO)
         .fontColor(this.tokens().textSecondary)
         .width('100%')
         .textAlign(TextAlign.End)
@@ -432,17 +432,17 @@ export struct SeasonPage {
   boardRow(entry: SeasonEntry, mine: boolean) {
     Row({ space: 10 }) {
       Text(entry.rank.toString())
-        .fontSize(13)
+        .fontSize(FontSize.CAPTION)
         .fontColor(entry.rank <= 3 ? ThemeService.tokens().accent : this.tokens().textSecondary)
         .width(24)
       Text(entry.user.nickname)
-        .fontSize(14)
+        .fontSize(FontSize.SMALL)
         .fontColor(this.tokens().text)
         .layoutWeight(1)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
       Text(entry.points.toString() + ' 分')
-        .fontSize(13)
+        .fontSize(FontSize.CAPTION)
         .fontWeight(mine ? FontWeight.Medium : FontWeight.Regular)
         .fontColor(mine ? this.tokens().layer(this.sport) : this.tokens().text)
     }
@@ -469,10 +469,10 @@ export struct SeasonPage {
         } else if (this.failed) {
           Column({ space: 12 }) {
             Text('赛季暂时打不开')
-              .fontSize(15)
+              .fontSize(FontSize.SMALL)
               .fontColor(this.tokens().text)
             Text('重新加载')
-              .fontSize(14)
+              .fontSize(FontSize.SMALL)
               .fontColor(this.tokens().text)
               .constraintSize({ minHeight: 40 })
               .padding({ left: 16, right: 16, top: 6, bottom: 6 })
@@ -492,7 +492,7 @@ export struct SeasonPage {
               Row() {
                 ForEach([Sport.Run, Sport.Ride, Sport.Walk], (sport: Sport) => {
                   Text(Format.sportName(sport))
-                    .fontSize(13)
+                    .fontSize(FontSize.CAPTION)
                     .fontColor(this.sport === sport ? this.tokens().onLayer(sport) : this.tokens().text)
                     .constraintSize({ minHeight: 32 })
                     .padding({ top: 4, bottom: 4 })
@@ -512,13 +512,13 @@ export struct SeasonPage {
                 this.scoreCard()
 
                 Text('每日悬赏')
-                  .fontSize(12)
+                  .fontSize(FontSize.CAPTION)
                   .fontColor(this.tokens().textSecondary)
                   .width('100%')
                 this.bountyStack()
 
                 Text('赛季奖励')
-                  .fontSize(12)
+                  .fontSize(FontSize.CAPTION)
                   .fontColor(this.tokens().textSecondary)
                   .width('100%')
                 Column() {
@@ -533,7 +533,7 @@ export struct SeasonPage {
 
                 Row({ space: 8 }) {
                   Text('本城')
-                    .fontSize(12)
+                    .fontSize(FontSize.CAPTION)
                     .fontColor(this.scope === 'city' ? this.tokens().canvas : this.tokens().text)
                     .constraintSize({ minHeight: 30 })
                     .padding({ left: 14, right: 14, top: 4, bottom: 4 })
@@ -543,7 +543,7 @@ export struct SeasonPage {
                       this.changeScope('city');
                     })
                   Text('全国')
-                    .fontSize(12)
+                    .fontSize(FontSize.CAPTION)
                     .fontColor(this.scope === 'national' ? this.tokens().canvas : this.tokens().text)
                     .constraintSize({ minHeight: 30 })
                     .padding({ left: 14, right: 14, top: 4, bottom: 4 })
@@ -563,7 +563,7 @@ export struct SeasonPage {
                   }, (entry: SeasonEntry) => entry.user.id)
                   if (this.board.entries.length === 0) {
                     Text('本赛季还没有人得分')
-                      .fontSize(13)
+                      .fontSize(FontSize.CAPTION)
                       .fontColor(this.tokens().textSecondary)
                       .width('100%')
                       .padding(20)

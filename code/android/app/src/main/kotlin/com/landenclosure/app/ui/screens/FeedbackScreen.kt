@@ -69,6 +69,7 @@ import com.landenclosure.app.ui.components.type
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.landenclosure.app.ui.theme.Radius
 
 @Composable
 fun FeedbackScreen(app: LandApp, onBack: () -> Unit, onOpenDetail: (String) -> Unit) {
@@ -107,7 +108,7 @@ fun FeedbackScreen(app: LandApp, onBack: () -> Unit, onOpenDetail: (String) -> U
                     style = type.caption.copy(fontWeight = FontWeight.SemiBold),
                     color = tokens.ride,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
+                        .clip(RoundedCornerShape(Radius.MD))
                         .clickable { composing = true }
                         .padding(horizontal = 10.dp, vertical = 8.dp)
                 )
@@ -143,7 +144,7 @@ fun FeedbackScreen(app: LandApp, onBack: () -> Unit, onOpenDetail: (String) -> U
                                 style = type.micro.copy(fontWeight = FontWeight.SemiBold),
                                 color = tokens.accentText,
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
+                                    .clip(RoundedCornerShape(Radius.SM))
                                     .background(tokens.accent.copy(alpha = 0.22f))
                                     .padding(horizontal = 7.dp, vertical = 3.dp)
                             )
@@ -204,7 +205,7 @@ fun FeedbackScreen(app: LandApp, onBack: () -> Unit, onOpenDetail: (String) -> U
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(38.dp)
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(Radius.MD))
                                     .background(if (selected) tokens.accent else tokens.surfaceSunken)
                                     .clickable { typeOf = key },
                                 contentAlignment = Alignment.Center
@@ -230,7 +231,7 @@ fun FeedbackScreen(app: LandApp, onBack: () -> Unit, onOpenDetail: (String) -> U
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(34.dp)
-                                    .clip(RoundedCornerShape(9.dp))
+                                    .clip(RoundedCornerShape(Radius.SM))
                                     .background(if (selected) tokens.accent else tokens.surfaceSunken)
                                     .clickable { category = code },
                                 contentAlignment = Alignment.Center
@@ -297,9 +298,9 @@ fun FeedbackScreen(app: LandApp, onBack: () -> Unit, onOpenDetail: (String) -> U
                             Box(
                                 modifier = Modifier
                                     .size(72.dp)
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(Radius.MD))
                                     .background(tokens.surfaceSunken)
-                                    .border(1.dp, tokens.line, RoundedCornerShape(10.dp))
+                                    .border(1.dp, tokens.line, RoundedCornerShape(Radius.MD))
                                     .clickable {
                                         pickImages.launch(
                                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -382,9 +383,9 @@ private fun FeedbackThumb(uri: Uri, onRemove: () -> Unit) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(Radius.MD))
                 .background(tokens.surfaceSunken)
-                .border(1.dp, tokens.line, RoundedCornerShape(10.dp))
+                .border(1.dp, tokens.line, RoundedCornerShape(Radius.MD))
         ) {
             bitmap?.let {
                 Image(

@@ -1,6 +1,6 @@
 import { Copy } from '../common/Copy';
 import { Format } from '../common/Format';
-import { Palette } from '../common/Theme';
+import { FontSize, Palette } from '../common/Theme';
 import { LeaderboardEntry, LeaderboardResponse, Sport, User } from '../common/Types';
 import { EmptyState } from '../components/EmptyState';
 import { SportSegmented } from '../components/SportSegmented';
@@ -115,7 +115,7 @@ export struct LeaderboardPage {
   @Builder
   scopePill(label: string, value: string) {
     Text(label)
-      .fontSize(13)
+      .fontSize(FontSize.CAPTION)
       .fontWeight(this.scope === value ? FontWeight.Medium : FontWeight.Regular)
       .fontColor(this.scope === value ? ThemeService.tokens().text : ThemeService.tokens().textSecondary)
       .textAlign(TextAlign.Center)
@@ -145,7 +145,7 @@ export struct LeaderboardPage {
         .objectFit(ImageFit.Cover)
     } else {
       Text(this.initial(user))
-        .fontSize(13)
+        .fontSize(FontSize.CAPTION)
         .fontColor(ThemeService.tokens().text)
         .width(size)
         .height(size)
@@ -159,7 +159,7 @@ export struct LeaderboardPage {
   entryRow(entry: LeaderboardEntry) {
     Row({ space: 12 }) {
       Text(String(entry.rank))
-        .fontSize(14)
+        .fontSize(FontSize.SMALL)
         .fontWeight(entry.rank <= 3 ? FontWeight.Bold : FontWeight.Regular)
         .fontColor(entry.rank <= 3 ? ThemeService.tokens().layer(this.sport) : ThemeService.tokens().textSecondary)
         .width(28)
@@ -167,18 +167,18 @@ export struct LeaderboardPage {
       this.avatar(entry.user, 32)
       Column({ space: 2 }) {
         Text(entry.user.nickname.length > 0 ? entry.user.nickname : '未命名')
-          .fontSize(16)
+          .fontSize(FontSize.BODY)
           .fontColor(ThemeService.tokens().text)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Text('短号 ' + entry.user.shortCode)
-          .fontSize(12)
+          .fontSize(FontSize.CAPTION)
           .fontColor(ThemeService.tokens().textSecondary)
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
       Text(Format.area(entry.areaM2))
-        .fontSize(16)
+        .fontSize(FontSize.BODY)
         .fontWeight(FontWeight.Bold)
         .fontColor(ThemeService.tokens().text)
     }
@@ -191,11 +191,11 @@ export struct LeaderboardPage {
   failedBar() {
     Row() {
       Text('榜单没有更新，点按重试')
-        .fontSize(13)
+        .fontSize(FontSize.CAPTION)
         .fontColor(ThemeService.tokens().text)
       Blank()
       Text('重试')
-        .fontSize(13)
+        .fontSize(FontSize.CAPTION)
         .fontColor(ThemeService.tokens().textSecondary)
     }
     .width('100%')
@@ -238,7 +238,7 @@ export struct LeaderboardPage {
           Text(this.scope === SCOPE_CITY ?
             '按当前持有的' + Format.sportName(this.sport) + '领地面积排序' :
             '全国范围内按当前持有的' + Format.sportName(this.sport) + '领地面积排序')
-            .fontSize(11)
+            .fontSize(FontSize.MICRO)
             .fontColor(ThemeService.tokens().textSecondary)
             .width('100%')
             .margin({ top: -4 })
@@ -296,7 +296,7 @@ export struct LeaderboardPage {
               .color(ThemeService.tokens().line)
               .strokeWidth(1)
             Text(Copy.leaderboardSelfEmpty())
-              .fontSize(13)
+              .fontSize(FontSize.CAPTION)
               .fontColor(ThemeService.tokens().textSecondary)
               .width('100%')
               .height(48)

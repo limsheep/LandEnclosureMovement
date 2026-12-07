@@ -8,7 +8,7 @@ import { ClosureDetector } from '../common/Closure';
 import { Copy } from '../common/Copy';
 import { Format } from '../common/Format';
 import { Geo } from '../common/Geo';
-import { Palette, Metrics as Metric, Space, ThemeTokens } from '../common/Theme';
+import { FontSize, Metrics as Metric, Palette, Space, ThemeTokens } from '../common/Theme';
 import { Geometry, Sport, TerritoryResult, TrackPoint } from '../common/Types';
 import { Events, EventBus } from '../utils/EventBus';
 import { Logger } from '../utils/Logger';
@@ -447,7 +447,7 @@ export struct SettlementPage {
           .stroke(this.tokens().layer(this.sport))
           .strokeWidth(2 + (1 - this.ringProgress) * 8)
         Text('印')
-          .fontSize(36)
+          .fontSize(FontSize.HERO)
           .fontWeight(FontWeight.Bold)
           .fontColor(this.tokens().layer(this.sport))
       }
@@ -456,7 +456,7 @@ export struct SettlementPage {
       .scale({ x: this.sealScale, y: this.sealScale })
       .opacity(this.sealOpacity)
       Text('已落印')
-        .fontSize(11)
+        .fontSize(FontSize.MICRO)
         .fontColor(this.tokens().layer(this.sport))
         .opacity(this.sealOpacity)
     }
@@ -476,12 +476,12 @@ export struct SettlementPage {
           .margin({ top: Space.L, bottom: Space.L })
       } else if (this.missing) {
         Text('没有找到这条记录')
-          .fontSize(20)
+          .fontSize(FontSize.TITLE)
           .fontWeight(FontWeight.Bold)
           .fontColor(this.tokens().text)
           .width('100%')
         Text('它可能已经被删除。')
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(this.tokens().textSecondary)
           .width('100%')
         Column() {
@@ -502,7 +502,7 @@ export struct SettlementPage {
             Row() {
               Blank()
               Text('跳过')
-                .fontSize(12)
+                .fontSize(FontSize.CAPTION)
                 .fontColor(this.tokens().textSecondary)
                 .constraintSize({ minHeight: 28 })
                 .padding({ left: 10, right: 10, top: 4, bottom: 4 })
@@ -540,26 +540,26 @@ export struct SettlementPage {
             .margin({ top: Space.S })
           if (this.gainedFromOthersM2 > 0) {
             Text(Copy.gainedFromOthers(this.gainedFromOthersM2, this.sport))
-              .fontSize(13)
+              .fontSize(FontSize.CAPTION)
               .fontColor(this.tokens().textSecondary)
               .width('100%')
           }
           if (this.showMergedLine()) {
             Text(Copy.mergedGain(this.netGainM2))
-              .fontSize(13)
+              .fontSize(FontSize.CAPTION)
               .fontColor(this.tokens().textSecondary)
               .width('100%')
           }
           if (this.layerTotalM2 > 0) {
             Text(Copy.layerTotal(this.layerTotalM2, this.sport))
-              .fontSize(13)
+              .fontSize(FontSize.CAPTION)
               .fontColor(this.tokens().text)
               .width('100%')
               .margin({ top: Space.XS })
           }
           if (this.affectedTerritoryCount > 0) {
             Text('本次影响 ' + this.affectedTerritoryCount.toString() + ' 块领地')
-              .fontSize(13)
+              .fontSize(FontSize.CAPTION)
               .fontColor(this.tokens().textSecondary)
               .width('100%')
               .opacity(this.stampStage >= 1 ? 1 : 0)
@@ -568,11 +568,11 @@ export struct SettlementPage {
           if (this.seasonPoints > 0) {
             Row({ space: 8 }) {
               Text('赛季 +' + this.seasonPoints.toString() + ' 分')
-                .fontSize(13)
+                .fontSize(FontSize.CAPTION)
                 .fontColor(this.tokens().text)
               if (this.seasonRank > 0) {
                 Text('本周第 ' + this.seasonRank.toString() + ' 名')
-                  .fontSize(13)
+                  .fontSize(FontSize.CAPTION)
                   .fontColor(this.tokens().layer(this.sport))
               }
             }
@@ -595,7 +595,7 @@ export struct SettlementPage {
           .width('100%')
           .margin({ top: Space.L })
           Text('查看记录')
-            .fontSize(15)
+            .fontSize(FontSize.SMALL)
             .fontColor(this.tokens().textSecondary)
             .width('100%')
             .constraintSize({ minHeight: Metric.TOUCH_MIN })
@@ -624,7 +624,7 @@ export struct SettlementPage {
 
             if (this.slow) {
               Text('先去看记录')
-                .fontSize(15)
+                .fontSize(FontSize.SMALL)
                 .fontColor(this.tokens().text)
                 .fontWeight(FontWeight.Medium)
                 .width('100%')
@@ -664,7 +664,7 @@ export struct SettlementPage {
           .width('100%')
           .margin({ top: Space.L })
           Text(Copy.openRules() + '，看看这次是哪一条没过')
-            .fontSize(13)
+            .fontSize(FontSize.CAPTION)
             .fontColor(this.tokens().textSecondary)
             .width('100%')
             .textAlign(TextAlign.Center)

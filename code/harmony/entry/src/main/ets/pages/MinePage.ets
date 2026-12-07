@@ -9,7 +9,7 @@ import { AppIcon } from '../components/AppIcon';
 import { AppText } from '../components/AppText';
 import { Layout22 } from '../common/DesignTokens';
 import { ThemeService } from '../services/ThemeService';
-import { Palette, ThemeTokens } from '../common/Theme';
+import { FontSize, Palette, ThemeTokens } from '../common/Theme';
 import { LayerSet, layerOf, emptyLayerSet, Sport, User } from '../common/Types';
 import { AppStore } from '../services/AppStore';
 import { AuthService } from '../services/AuthService';
@@ -389,7 +389,7 @@ export struct MinePage {
           .objectFit(ImageFit.Cover)
       } else {
         Text(this.avatarText())
-          .fontSize(20)
+          .fontSize(FontSize.TITLE)
           .fontColor(this.tokens().text)
           .width(48)
           .height(48)
@@ -410,7 +410,7 @@ export struct MinePage {
         .backgroundColor('#66000000')
       } else {
         Text('＋')
-          .fontSize(12)
+          .fontSize(FontSize.CAPTION)
           .fontWeight(FontWeight.Bold)
           .fontColor(Color.White)
           .width(20)
@@ -437,7 +437,7 @@ export struct MinePage {
       Column({ space: 2 }) {
         Row() {
           Text(this.userName())
-            .fontSize(20)
+            .fontSize(FontSize.TITLE)
             .fontWeight(FontWeight.Medium)
             .fontColor(this.tokens().text)
             .maxLines(1)
@@ -447,12 +447,12 @@ export struct MinePage {
         .constraintSize({ minHeight: 28 })
 
         Text(this.shortCodeLine())
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(this.tokens().textSecondary)
         if (this.joinedDays() > 0) {
           Text('加入第 ' + this.joinedDays().toString() + ' 天 · 总领地 ' +
             Format.area(this.totalAreaM2()) + ' · ' + this.totalTerritories().toString() + ' 块')
-            .fontSize(11)
+            .fontSize(FontSize.MICRO)
             .fontColor(this.tokens().textSecondary)
             .width('100%')
             .maxLines(2)
@@ -476,30 +476,30 @@ export struct MinePage {
     Column({ space: 4 }) {
       Row() {
         Text(Format.sportName(sport))
-          .fontSize(12)
+          .fontSize(FontSize.CAPTION)
           .fontColor(ThemeService.tokens().layer(sport))
         Blank()
         Text(this.layerArea(sport))
-          .fontSize(18)
+          .fontSize(FontSize.TITLE)
           .fontWeight(FontWeight.Bold)
           .fontColor(this.tokens().text)
       }
       .width('100%')
 
       Text(this.layerSub(sport))
-        .fontSize(11)
+        .fontSize(FontSize.MICRO)
         .fontColor(this.tokens().textSecondary)
         .width('100%')
       Text('累计得 ' + Format.area(layerOf(this.layers, sport).gainedTotalM2) +
         ' · 累计失 ' + Format.area(layerOf(this.layers, sport).lostTotalM2) +
         ' · 当前 ' + Format.area(layerOf(this.layers, sport).areaM2))
-        .fontSize(11)
+        .fontSize(FontSize.MICRO)
         .fontColor(this.tokens().text)
         .width('100%')
       Text(layerOf(this.layers, sport).sessionCount.toString() + ' 次运动 · 闭合 ' +
         layerOf(this.layers, sport).closedCount.toString() +
         ' · 总距离 ' + Format.distance(layerOf(this.layers, sport).distanceM))
-        .fontSize(11)
+        .fontSize(FontSize.MICRO)
         .fontColor(this.tokens().textSecondary)
         .width('100%')
     }
@@ -519,16 +519,16 @@ export struct MinePage {
   layerCard(sport: Sport) {
     Column({ space: 4 }) {
       Text(Format.sportName(sport))
-        .fontSize(12)
+        .fontSize(FontSize.CAPTION)
         .fontColor(this.tokens().textSecondary)
       Text(this.layerArea(sport))
-        .fontSize(16)
+        .fontSize(FontSize.BODY)
         .fontWeight(FontWeight.Bold)
         .fontColor(this.tokens().text)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
       Text(this.layerSub(sport))
-        .fontSize(12)
+        .fontSize(FontSize.CAPTION)
         .fontColor(this.tokens().textSecondary)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -595,7 +595,7 @@ export struct MinePage {
   @Builder
   sectionLabel(text: string) {
     Text(text)
-      .fontSize(12)
+      .fontSize(FontSize.CAPTION)
       .fontColor(this.tokens().textSecondary)
       .width('100%')
       .margin({ top: 4 })
@@ -608,7 +608,7 @@ export struct MinePage {
       Blank()
       if (showBadge && this.unread > 0) {
         Text(this.unread > 99 ? '99+' : String(this.unread))
-          .fontSize(11)
+          .fontSize(FontSize.MICRO)
           .fontColor(ThemeService.tokens().onLayer(this.currentSport()))
           .height(18)
           .constraintSize({ minWidth: 18 })
@@ -633,12 +633,12 @@ export struct MinePage {
     Column({ space: 12 }) {
       Row() {
         Text('修改昵称')
-          .fontSize(16)
+          .fontSize(FontSize.BODY)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.tokens().text)
         Blank()
         Text('取消')
-          .fontSize(15)
+          .fontSize(FontSize.SMALL)
           .fontColor(this.tokens().textSecondary)
           .height(40)
           .padding({ left: 8, right: 8 })
@@ -651,7 +651,7 @@ export struct MinePage {
 
       TextInput({ text: this.draft, placeholder: '2–16 个字符' })
         .maxLength(16)
-        .fontSize(16)
+        .fontSize(FontSize.BODY)
         .fontColor(this.tokens().text)
         .height(44)
         .padding({ left: 12, right: 12 })
@@ -663,12 +663,12 @@ export struct MinePage {
 
       Row() {
         Text(this.draft.length + '/16')
-          .fontSize(12)
+          .fontSize(FontSize.CAPTION)
           .fontColor(this.tokens().textSecondary)
         Blank()
         Button('保存')
           .type(ButtonType.Normal)
-          .fontSize(15)
+          .fontSize(FontSize.SMALL)
           .fontWeight(FontWeight.Medium)
           .fontColor(ThemeService.tokens().onLayer(this.currentSport()))
           .backgroundColor(ThemeService.tokens().layer(this.currentSport()))
@@ -699,7 +699,7 @@ export struct MinePage {
             this.profileRow()
 
             Text('三层仪表盘')
-              .fontSize(12)
+              .fontSize(FontSize.CAPTION)
               .fontColor(this.tokens().textSecondary)
               .width('100%')
             Column({ space: 8 }) {
@@ -769,7 +769,7 @@ export struct MinePage {
             .clip(true)
 
             Text('圈地运动 ' + AppVersion.NAME + ' (' + AppVersion.CODE + ')')
-              .fontSize(11)
+              .fontSize(FontSize.MICRO)
               .fontColor(this.tokens().textSecondary)
               .width('100%')
               .textAlign(TextAlign.Center)

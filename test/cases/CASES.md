@@ -319,6 +319,7 @@
 | EXP-UI-22 | 堆叠卡片 | 下一张露边 8vp、顶层透明、滑动补位 | 是（contract/two-one） |
 | EXP-UI-23 | 分段抽屉 | 45% → 88% → 45%，纵向手势 | 是（contract/two-one） |
 | EXP-UI-24 | 颜色收口 | 页面与通用组件不再写死 2.0 语义色 | 是（contract/two-one） |
+| EXP-UI-26 | 字号刻度 | 2.4 起只有 11/12/14/16/18/22/28/40 八档，页面与组件不再写死 fontSize 数字 | 是（contract/two-one） |
 
 ## 13.2 2.2 精工地基
 

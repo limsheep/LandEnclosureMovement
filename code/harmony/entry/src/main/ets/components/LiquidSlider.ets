@@ -1,4 +1,4 @@
-import { ThemeTokens } from '../common/Theme';
+import { FontSize, ThemeTokens } from '../common/Theme';
 import { ThemeService } from '../services/ThemeService';
 
 /**
@@ -96,7 +96,7 @@ export struct LiquidSlider {
         .position({ x: this.progress * (this.trackWidth - 24), y: 10 })
       if (this.dragging) {
         Text(this.value.toString() + ' 个')
-          .fontSize(12)
+          .fontSize(FontSize.CAPTION)
           .fontColor(this.tokens().surfaceRaised)
           .height(26)
           .padding({ left: 8, right: 8 })

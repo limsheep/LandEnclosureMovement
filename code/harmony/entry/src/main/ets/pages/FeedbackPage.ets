@@ -3,7 +3,7 @@ import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { AppError, Logger } from '../utils/Logger';
 import { FeedbackImageDraft, FeedbackService } from '../services/FeedbackService';
 import { Nav } from '../services/Nav';
-import { Palette, Space } from '../common/Theme';
+import { FontSize, Palette, Space } from '../common/Theme';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { ElasticSwitch } from '../components/ElasticSwitch';
 import { BackButton } from '../components/BackButton';
@@ -167,13 +167,13 @@ export struct FeedbackPage {
     Row() {
       BackButton()
       Text('问题与建议')
-        .fontSize(20)
+        .fontSize(FontSize.TITLE)
         .fontWeight(FontWeight.Bold)
         .fontColor(ThemeService.tokens().text)
         .margin({ left: 4 })
       Blank()
       Text('我的反馈')
-        .fontSize(13)
+        .fontSize(FontSize.CAPTION)
         .fontColor(ThemeService.tokens().textSecondary)
         .height(40)
         .padding({ left: 8, right: 8 })
@@ -190,7 +190,7 @@ export struct FeedbackPage {
   typeSwitch() {
     Row() {
       Text('问题')
-        .fontSize(14)
+        .fontSize(FontSize.SMALL)
         .fontWeight(this.type === 'issue' ? FontWeight.Medium : FontWeight.Normal)
         .fontColor(this.type === 'issue' ? ThemeService.tokens().canvas : ThemeService.tokens().text)
         .layoutWeight(1)
@@ -202,7 +202,7 @@ export struct FeedbackPage {
           this.type = 'issue';
         })
       Text('建议')
-        .fontSize(14)
+        .fontSize(FontSize.SMALL)
         .fontWeight(this.type === 'suggestion' ? FontWeight.Medium : FontWeight.Normal)
         .fontColor(this.type === 'suggestion' ? ThemeService.tokens().canvas : ThemeService.tokens().text)
         .layoutWeight(1)
@@ -226,7 +226,7 @@ export struct FeedbackPage {
     Row({ space: 6 }) {
       ForEach(CATEGORIES, (item: FeedbackCategory) => {
         Text(item.label)
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(this.category === item.key ? ThemeService.tokens().canvas : ThemeService.tokens().textSecondary)
           .height(32)
           .layoutWeight(1)
@@ -246,11 +246,11 @@ export struct FeedbackPage {
     Column({ space: 8 }) {
       Row() {
         Text('将附带的日志（最近 ' + FeedbackService.get().logLineCount() + ' 行）')
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(ThemeService.tokens().text)
         Blank()
         Text(this.showLogs ? '收起' : '查看')
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(ThemeService.tokens().textSecondary)
           .onClick(() => {
             this.showLogs = !this.showLogs;
@@ -262,7 +262,7 @@ export struct FeedbackPage {
           Text(FeedbackService.get().logPreview().length > 0
             ? FeedbackService.get().logPreview()
             : '还没有日志。')
-            .fontSize(11)
+            .fontSize(FontSize.MICRO)
             .fontColor(ThemeService.tokens().textSecondary)
             .width('100%')
             .lineHeight(15)
@@ -289,7 +289,7 @@ export struct FeedbackPage {
 
       Column({ space: 8 }) {
         Text('类型')
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
         this.categoryRow()
@@ -298,11 +298,11 @@ export struct FeedbackPage {
 
       Column({ space: 6 }) {
         Text('具体描述')
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
         TextArea({ placeholder: '例如：骑行开始时地图白屏；定位停在景明公寓……', text: this.content })
-          .fontSize(14)
+          .fontSize(FontSize.SMALL)
           .fontColor(ThemeService.tokens().text)
           .height(150)
           .padding(12)
@@ -312,7 +312,7 @@ export struct FeedbackPage {
             this.content = value;
           })
         Text(this.content.length + '/2000')
-          .fontSize(11)
+          .fontSize(FontSize.MICRO)
           .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
           .textAlign(TextAlign.End)
@@ -321,11 +321,11 @@ export struct FeedbackPage {
 
       Column({ space: 6 }) {
         Text('联系方式（选填）')
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
         TextInput({ placeholder: '手机号或邮箱，方便我们回访', text: this.contact })
-          .fontSize(14)
+          .fontSize(FontSize.SMALL)
           .fontColor(ThemeService.tokens().text)
           .height(44)
           .padding({ left: 12, right: 12 })
@@ -340,12 +340,12 @@ export struct FeedbackPage {
       Column({ space: 8 }) {
         Row() {
           Text('截图（选填，最多 3 张）')
-            .fontSize(13)
+            .fontSize(FontSize.CAPTION)
             .fontColor(ThemeService.tokens().textSecondary)
           Blank()
           if (this.images.length > 0) {
             Text('已选 ' + this.images.length.toString() + '/3')
-              .fontSize(11)
+              .fontSize(FontSize.MICRO)
               .fontColor(ThemeService.tokens().textSecondary)
           }
         }
@@ -361,7 +361,7 @@ export struct FeedbackPage {
                 .objectFit(ImageFit.Cover)
                 .backgroundColor(ThemeService.tokens().line)
               Text('×')
-                .fontSize(13)
+                .fontSize(FontSize.CAPTION)
                 .fontColor(ThemeService.tokens().canvas)
                 .width(20)
                 .height(20)
@@ -379,10 +379,10 @@ export struct FeedbackPage {
           if (this.images.length < MAX_IMAGES) {
             Column({ space: 2 }) {
               Text(this.picking ? '…' : '＋')
-                .fontSize(20)
+                .fontSize(FontSize.TITLE)
                 .fontColor(ThemeService.tokens().textSecondary)
               Text(this.picking ? '处理中' : '添加')
-                .fontSize(11)
+                .fontSize(FontSize.MICRO)
                 .fontColor(ThemeService.tokens().textSecondary)
             }
             .width(SHOT_SIZE)
@@ -401,7 +401,7 @@ export struct FeedbackPage {
         .width('100%')
 
         Text('截图会压到长边 1280 再上传，不会带原图')
-          .fontSize(11)
+          .fontSize(FontSize.MICRO)
           .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
       }
@@ -410,10 +410,10 @@ export struct FeedbackPage {
       Row() {
         Column({ space: 2 }) {
           Text('附带最近应用日志')
-            .fontSize(14)
+            .fontSize(FontSize.SMALL)
             .fontColor(ThemeService.tokens().text)
           Text('只用于定位问题，不含账号密码')
-            .fontSize(11)
+            .fontSize(FontSize.MICRO)
             .fontColor(ThemeService.tokens().textSecondary)
         }
         .alignItems(HorizontalAlign.Start)
@@ -433,7 +433,7 @@ export struct FeedbackPage {
 
       Text('版本 ' + FeedbackService.get().versionLabel() + ' · ' +
         FeedbackService.get().deviceLabel())
-        .fontSize(11)
+        .fontSize(FontSize.MICRO)
         .fontColor(ThemeService.tokens().textSecondary)
         .width('100%')
         .textAlign(TextAlign.Center)
@@ -456,18 +456,18 @@ export struct FeedbackPage {
   successView() {
     Column({ space: 16 }) {
       Text('已收到')
-        .fontSize(26)
+        .fontSize(FontSize.DISPLAY)
         .fontWeight(FontWeight.Bold)
         .fontColor(ThemeService.tokens().text)
       Text('感谢反馈。我们会在后台查看内容、版本和日志。')
-        .fontSize(14)
+        .fontSize(FontSize.SMALL)
         .fontColor(ThemeService.tokens().textSecondary)
         .textAlign(TextAlign.Center)
       Text('反馈编号 ' + this.submittedId.substring(0, 8))
-        .fontSize(12)
+        .fontSize(FontSize.CAPTION)
         .fontColor(ThemeService.tokens().textSecondary)
       Text('查看处理进展')
-        .fontSize(14)
+        .fontSize(FontSize.SMALL)
         .fontColor(ThemeService.tokens().text)
         .height(40)
         .onClick(() => {

@@ -44,11 +44,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.landenclosure.app.data.Sport
 import com.landenclosure.app.ui.theme.LocalReducedMotion
 import com.landenclosure.app.ui.theme.LocalTokens
 import com.landenclosure.app.ui.theme.LocalType
+import com.landenclosure.app.ui.theme.Radius
 
 @Composable
 fun tokens() = LocalTokens.current
@@ -72,7 +76,15 @@ fun GlassCard(
             .clip(shape)
             .background(color)
             .border(BorderStroke(1.dp, border), shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(
+                if (onClick != null) {
+                    Modifier
+                        .semantics(mergeDescendants = true) { role = Role.Button }
+                        .clickable(onClick = onClick)
+                } else {
+                    Modifier
+                }
+            )
             .padding(contentPadding)
     ) { content() }
 }
@@ -90,7 +102,7 @@ fun PrimaryButton(
     contentColor: Color = tokens().accentText,
     height: Dp = 52.dp
 ) {
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(Radius.XXXL)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -129,7 +141,7 @@ fun SecondaryButton(
     borderColor: Color = tokens().line,
     height: Dp = 52.dp
 ) {
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(Radius.XXXL)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -184,7 +196,7 @@ fun SportSegmented(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(Radius.MD))
             .background(tokens().surfaceSunken)
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp)
@@ -195,7 +207,7 @@ fun SportSegmented(
                 modifier = Modifier
                     .weight(1f)
                     .height(38.dp)
-                    .clip(RoundedCornerShape(9.dp))
+                    .clip(RoundedCornerShape(Radius.SM))
                     .background(if (active) tokens().surfaceRaised else Color.Transparent)
                     .clickable { onSelect(sport) },
                 contentAlignment = Alignment.Center
@@ -309,7 +321,7 @@ fun EmptyState(
         Box(
             modifier = Modifier
                 .size(52.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(Radius.LG))
                 .background(tokens().surfaceSunken),
             contentAlignment = Alignment.Center
         ) {
@@ -350,9 +362,9 @@ fun InlineBanner(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(Radius.MD))
             .background(color.copy(alpha = 0.12f))
-            .border(1.dp, color.copy(alpha = 0.28f), RoundedCornerShape(12.dp))
+            .border(1.dp, color.copy(alpha = 0.28f), RoundedCornerShape(Radius.MD))
             .padding(horizontal = 14.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -413,6 +425,7 @@ fun SettingRow(
         modifier = modifier
             .fillMaxWidth()
             .height(if (subtitle == null) 58.dp else 72.dp)
+            .semantics(mergeDescendants = true) { if (onClick != null) role = Role.Button }
             .clickable(enabled = onClick != null) { onClick?.invoke() }
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically

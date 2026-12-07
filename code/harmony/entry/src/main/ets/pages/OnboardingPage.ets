@@ -1,4 +1,4 @@
-import { Palette, Space } from '../common/Theme';
+import { FontSize, Palette, Space } from '../common/Theme';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { ThemeService } from '../services/ThemeService';
 
@@ -73,7 +73,7 @@ export struct OnboardingPage {
         .borderWidth(2)
         .borderColor(ThemeService.tokens().run)
       Text(step.eyebrow.substring(0, 2))
-        .fontSize(44)
+        .fontSize(FontSize.HERO)
         .fontWeight(FontWeight.Bold)
         .fontColor(ThemeService.tokens().text)
     }
@@ -85,12 +85,12 @@ export struct OnboardingPage {
     Column() {
       Row() {
         Text('圈地运动')
-          .fontSize(16)
+          .fontSize(FontSize.BODY)
           .fontWeight(FontWeight.Medium)
           .fontColor(ThemeService.tokens().text)
         Blank()
         Text('跳过')
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(ThemeService.tokens().textSecondary)
           .height(40)
           .padding({ left: 8, right: 8 })
@@ -104,17 +104,17 @@ export struct OnboardingPage {
       Column({ space: Space.L }) {
         this.visual(STEPS[this.step])
         Text(STEPS[this.step].eyebrow)
-          .fontSize(12)
+          .fontSize(FontSize.CAPTION)
           .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
         Text(STEPS[this.step].title)
-          .fontSize(28)
+          .fontSize(FontSize.DISPLAY)
           .fontWeight(FontWeight.Bold)
           .fontColor(ThemeService.tokens().text)
           .width('100%')
           .lineHeight(38)
         Text(STEPS[this.step].body)
-          .fontSize(15)
+          .fontSize(FontSize.SMALL)
           .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
           .lineHeight(25)

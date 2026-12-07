@@ -82,6 +82,7 @@ import com.landenclosure.app.ui.map.MapFocus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import com.landenclosure.app.ui.theme.Radius
 
 @Composable
 fun MapScreen(
@@ -336,7 +337,7 @@ fun MapScreen(
                         if (active != null) {
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(999.dp))
+                                    .clip(RoundedCornerShape(Radius.Pill))
                                     .background(tokens.sport(active!!.sport.wire))
                                     .clickable(onClick = onResumeWorkout)
                                     .padding(horizontal = 18.dp, vertical = 14.dp)
@@ -491,7 +492,7 @@ private fun TerritorySheet(
             Box(
                 modifier = Modifier
                     .size(14.dp)
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(RoundedCornerShape(Radius.XS))
                     .background(if (isMine) tokens.sport(territory.sport) else tokens.textTertiary.copy(alpha = 0.5f))
             )
             Spacer(Modifier.width(10.dp))
@@ -647,14 +648,14 @@ private fun LegendRow(fill: Color, stroke: Color, label: String, dashed: Boolean
         Box(
             modifier = Modifier
                 .size(22.dp)
-                .clip(RoundedCornerShape(5.dp))
+                .clip(RoundedCornerShape(Radius.XS))
                 .background(fill)
                 .padding(0.dp)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(5.dp))
+                    .clip(RoundedCornerShape(Radius.XS))
                     .background(stroke.copy(alpha = 0.001f))
             )
         }

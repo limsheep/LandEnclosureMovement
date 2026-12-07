@@ -32,6 +32,7 @@ import com.landenclosure.app.ui.components.LoadingBlock
 import com.landenclosure.app.ui.components.SectionTitle
 import com.landenclosure.app.ui.components.tokens
 import com.landenclosure.app.ui.components.type
+import com.landenclosure.app.ui.theme.Radius
 
 @Composable
 fun FeedbackDetailScreen(app: LandApp, feedbackId: String, onBack: () -> Unit) {
@@ -77,7 +78,7 @@ fun FeedbackDetailScreen(app: LandApp, feedbackId: String, onBack: () -> Unit) {
                             style = type.micro.copy(fontWeight = FontWeight.SemiBold),
                             color = tokens.accentText,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
+                                .clip(RoundedCornerShape(Radius.SM))
                                 .background(tokens.accent.copy(alpha = 0.22f))
                                 .padding(horizontal = 7.dp, vertical = 3.dp)
                         )

@@ -1,5 +1,5 @@
 import { Format } from '../common/Format';
-import { Palette, Space } from '../common/Theme';
+import { FontSize, Palette, Space } from '../common/Theme';
 import { Sport, Territory, TerritoryLineageEvent } from '../common/Types';
 import { Nav } from '../services/Nav';
 import { TerritoryService } from '../services/TerritoryService';
@@ -74,7 +74,7 @@ export struct ChroniclePage {
     Row() {
       BackButton()
       Text('编年史')
-        .fontSize(20)
+        .fontSize(FontSize.TITLE)
         .fontWeight(FontWeight.Bold)
         .fontColor(ThemeService.tokens().text)
         .margin({ left: 4 })
@@ -89,12 +89,12 @@ export struct ChroniclePage {
   header(territory: Territory) {
     Column({ space: 4 }) {
       Text(territory.name.length > 0 ? territory.name : '未命名领地')
-        .fontSize(24)
+        .fontSize(FontSize.HEADLINE)
         .fontWeight(FontWeight.Bold)
         .fontColor(ThemeService.tokens().text)
         .width('100%')
       Text(Format.area(territory.areaM2) + ' · 第 ' + territory.revision.toString() + ' 版')
-        .fontSize(12)
+        .fontSize(FontSize.CAPTION)
         .fontColor(ThemeService.tokens().textSecondary)
         .width('100%')
     }
@@ -120,10 +120,10 @@ export struct ChroniclePage {
         } else if (this.failed || this.territory === null) {
           Column({ space: 12 }) {
             Text('这块领地的编年史暂时打不开')
-              .fontSize(15)
+              .fontSize(FontSize.SMALL)
               .fontColor(ThemeService.tokens().text)
             Text('重新加载')
-              .fontSize(14)
+              .fontSize(FontSize.SMALL)
               .fontColor(ThemeService.tokens().text)
               .height(40)
               .padding({ left: 16, right: 16 })
@@ -143,7 +143,7 @@ export struct ChroniclePage {
               this.header(this.territory)
               if (this.territory.lineageEvents.length === 0) {
                 Text('还没有故事。下一次落印、改名或划转，会被记在这里。')
-                  .fontSize(13)
+                  .fontSize(FontSize.CAPTION)
                   .fontColor(ThemeService.tokens().textSecondary)
                   .width('100%')
                   .padding(16)
@@ -160,11 +160,11 @@ export struct ChroniclePage {
                         .margin({ top: 5 })
                       Column({ space: 3 }) {
                         Text(this.eventTitle(event))
-                          .fontSize(14)
+                          .fontSize(FontSize.SMALL)
                           .fontColor(ThemeService.tokens().text)
                           .width('100%')
                         Text(Format.chineseDate(event.at) + '  ' + this.eventDetail(event))
-                          .fontSize(11)
+                          .fontSize(FontSize.MICRO)
                           .fontColor(ThemeService.tokens().textSecondary)
                           .width('100%')
                       }

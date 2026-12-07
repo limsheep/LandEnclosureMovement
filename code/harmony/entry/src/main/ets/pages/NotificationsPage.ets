@@ -1,7 +1,7 @@
 import { promptAction } from '@kit.ArkUI';
 import { Copy } from '../common/Copy';
 import { Format } from '../common/Format';
-import { Palette } from '../common/Theme';
+import { FontSize, Palette } from '../common/Theme';
 import { Geometry, NotificationItem, Sport } from '../common/Types';
 import { EmptyState } from '../components/EmptyState';
 import { ApiClient } from '../services/ApiClient';
@@ -242,14 +242,14 @@ export struct NotificationsPage {
     Row() {
       BackButton()
       Text('通知')
-        .fontSize(20)
+        .fontSize(FontSize.TITLE)
         .fontWeight(FontWeight.Bold)
         .fontColor(ThemeService.tokens().text)
         .margin({ left: 4 })
       Blank()
       if (AppStore.get().unreadNotifications > 0) {
         Text('全部已读')
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(ThemeService.tokens().textSecondary)
           .height(40)
           .padding({ left: 8, right: 8 })
@@ -273,16 +273,16 @@ export struct NotificationsPage {
         .margin({ top: 6 })
       Column({ space: 4 }) {
         Text(this.bodyOf(item))
-          .fontSize(15)
+          .fontSize(FontSize.SMALL)
           .fontWeight(item.read ? FontWeight.Regular : FontWeight.Medium)
           .fontColor(ThemeService.tokens().text)
           .width('100%')
         Text(Format.recordTime(item.occurredAt))
-          .fontSize(12)
+          .fontSize(FontSize.CAPTION)
           .fontColor(ThemeService.tokens().textSecondary)
         if (this.lostDaysLeft(item) >= 0) {
           Text('剩 ' + this.lostDaysLeft(item).toString() + ' 天可夺回 · 去看看')
-            .fontSize(11)
+            .fontSize(FontSize.MICRO)
             .fontColor(ThemeService.tokens().accent)
         }
       }
@@ -302,11 +302,11 @@ export struct NotificationsPage {
   failedBar() {
     Row() {
       Text('通知没有更新，点按重试')
-        .fontSize(13)
+        .fontSize(FontSize.CAPTION)
         .fontColor(ThemeService.tokens().text)
       Blank()
       Text('重试')
-        .fontSize(13)
+        .fontSize(FontSize.CAPTION)
         .fontColor(ThemeService.tokens().textSecondary)
     }
     .width('100%')
@@ -332,7 +332,7 @@ export struct NotificationsPage {
             Column() {
               ForEach(this.groups, (group: NotificationGroup) => {
                 Text(group.label)
-                  .fontSize(12)
+                  .fontSize(FontSize.CAPTION)
                   .fontColor(ThemeService.tokens().textSecondary)
                   .width('100%')
                   .padding({ left: 16, top: 16, bottom: 6 })

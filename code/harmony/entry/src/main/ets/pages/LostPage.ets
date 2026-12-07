@@ -1,5 +1,5 @@
 import { Format } from '../common/Format';
-import { Palette, Space } from '../common/Theme';
+import { FontSize, Palette, Space } from '../common/Theme';
 import { Sport } from '../common/Types';
 import { LostItem, LostResponse } from '../services/ApiModels';
 import { ApiClient } from '../services/ApiClient';
@@ -56,7 +56,7 @@ export struct LostPage {
     Row() {
       BackButton()
       Text('失地')
-        .fontSize(20)
+        .fontSize(FontSize.TITLE)
         .fontWeight(FontWeight.Bold)
         .fontColor(ThemeService.tokens().text)
         .margin({ left: 4 })
@@ -72,20 +72,20 @@ export struct LostPage {
     Column({ space: 6 }) {
       Row() {
         Text(Format.sportName(item.sport as Sport))
-          .fontSize(11)
+          .fontSize(FontSize.MICRO)
           .fontColor(ThemeService.tokens().textSecondary)
         Blank()
         Text('剩 ' + item.daysLeft.toString() + ' 天可夺回')
-          .fontSize(11)
+          .fontSize(FontSize.MICRO)
           .fontColor(ThemeService.tokens().accent)
       }
       .width('100%')
       Text('被 ' + item.counterPartyNickname + ' 拿走 ' + Format.area(item.areaM2))
-        .fontSize(15)
+        .fontSize(FontSize.SMALL)
         .fontColor(ThemeService.tokens().text)
         .width('100%')
       Text(Format.recordTime(item.occurredAt))
-        .fontSize(11)
+        .fontSize(FontSize.MICRO)
         .fontColor(ThemeService.tokens().textSecondary)
         .width('100%')
       Row() {
@@ -125,10 +125,10 @@ export struct LostPage {
         } else if (this.failed) {
           Column({ space: 12 }) {
             Text('失地卡暂时打不开')
-              .fontSize(15)
+              .fontSize(FontSize.SMALL)
               .fontColor(ThemeService.tokens().text)
             Text('重新加载')
-              .fontSize(14)
+              .fontSize(FontSize.SMALL)
               .fontColor(ThemeService.tokens().text)
               .height(40)
               .padding({ left: 16, right: 16 })
@@ -145,11 +145,11 @@ export struct LostPage {
         } else if (this.data.items.length === 0) {
           Column({ space: 8 }) {
             Text('最近 7 天没有失地')
-              .fontSize(14)
+              .fontSize(FontSize.SMALL)
               .fontColor(ThemeService.tokens().textSecondary)
               .textAlign(TextAlign.Center)
             Text(Copy.emptyLostHint())
-              .fontSize(13)
+              .fontSize(FontSize.CAPTION)
               .fontColor(ThemeService.tokens().textTertiary)
               .textAlign(TextAlign.Center)
           }
@@ -161,7 +161,7 @@ export struct LostPage {
           Scroll() {
             Column({ space: 10 }) {
               Text('7 天内重新圈回失地面积的 50% 可夺回。')
-                .fontSize(11)
+                .fontSize(FontSize.MICRO)
                 .fontColor(ThemeService.tokens().textSecondary)
                 .width('100%')
               ForEach(this.data.items, (item: LostItem) => {

@@ -9,6 +9,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readEts } from '../lib/source.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { ETS_DIR } from '../lib/paths.mjs';
 
 test('EXP-UI-01 外观设置：只剩显示项，透明度、动效、标签数量、恢复默认', () => {
   const page = readEts('pages/SettingsPage.ets');
@@ -322,4 +325,27 @@ test('EXP-UI-24 页面与通用组件不再写死 2.0 语义色', () => {
       assert.ok(!source.includes(color), `${component} 仍写死 ${color}`);
     }
   }
+});
+
+test('EXP-UI-26 字号只走刻度，页面不再写死数字', () => {
+  const theme = readEts('common/Theme.ets');
+  const steps = ['MICRO: number = 11', 'CAPTION: number = 12', 'SMALL: number = 14', 'BODY: number = 16',
+    'TITLE: number = 18', 'HEADLINE: number = 22', 'DISPLAY: number = 28', 'HERO: number = 40'];
+  for (const step of steps) {
+    assert.ok(theme.includes(step), `字号刻度缺 ${step}`);
+  }
+
+  const offenders = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith('.ets') && /\.fontSize\(\d+\)/.test(fs.readFileSync(full, 'utf8'))) {
+        offenders.push(path.relative(ETS_DIR, full));
+      }
+    }
+  };
+  walk(ETS_DIR);
+  assert.deepEqual(offenders, [], '页面与组件不应再写死字号：' + offenders.join('、'));
+  assert.ok(!readEts('pages/MapPage.ets').includes('fontSize(10)'), '10 号字已并入 MICRO');
 });

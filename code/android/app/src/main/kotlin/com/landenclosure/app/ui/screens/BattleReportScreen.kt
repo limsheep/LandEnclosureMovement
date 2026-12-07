@@ -51,6 +51,7 @@ import com.landenclosure.app.ui.components.tokens
 import com.landenclosure.app.ui.components.type
 import java.time.Duration
 import java.time.Instant
+import com.landenclosure.app.ui.theme.Radius
 
 /**
  * 战报：把一块地的关键数字做成一页可截图的卡片，并支持系统分享。
@@ -144,14 +145,14 @@ private fun BattleCard(territory: Territory) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(26.dp))
+            .clip(RoundedCornerShape(Radius.XXXL))
             .background(tokens.surface)
             .padding(20.dp)
     ) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(Radius.SM))
                     .background(sportColor)
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
@@ -181,7 +182,7 @@ private fun BattleCard(territory: Territory) {
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1.6f)
-                .clip(RoundedCornerShape(18.dp))
+                .clip(RoundedCornerShape(Radius.XL))
                 .background(sportColor.copy(alpha = 0.10f))
         ) {
             if (ring.size >= 3) {

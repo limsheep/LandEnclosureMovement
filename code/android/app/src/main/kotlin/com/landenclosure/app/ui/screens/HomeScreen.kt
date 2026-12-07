@@ -1,6 +1,8 @@
 package com.landenclosure.app.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -41,6 +43,8 @@ import com.landenclosure.app.LandApp
 import com.landenclosure.app.ui.components.tokens
 import com.landenclosure.app.ui.components.type
 import kotlinx.coroutines.delay
+import com.landenclosure.app.ui.theme.LocalReducedMotion
+import com.landenclosure.app.ui.theme.Radius
 
 @Composable
 fun HomeScreen(
@@ -101,10 +105,11 @@ fun HomeScreen(
             )
         }
 
+        val reduceMotion = LocalReducedMotion.current
         AnimatedVisibility(
             visible = notice != null,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = fadeIn(animationSpec = if (reduceMotion) snap() else tween(180)),
+            exit = fadeOut(animationSpec = if (reduceMotion) snap() else tween(120)),
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
@@ -112,7 +117,7 @@ fun HomeScreen(
         ) {
             Box(
                 modifier = Modifier
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(Radius.LG))
                     .background(tokens.text.copy(alpha = 0.92f))
                     .padding(horizontal = 16.dp, vertical = 11.dp)
             ) {

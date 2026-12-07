@@ -1,6 +1,6 @@
 import { ALL_SPORTS, Sport } from '../common/Types';
 import { Format } from '../common/Format';
-import { ThemeTokens } from '../common/Theme';
+import { FontSize, ThemeTokens } from '../common/Theme';
 import { ThemeService } from '../services/ThemeService';
 
 /** 2.1 三段运动切换：主题化 + 选中态。跟手波纹按使用反馈去掉。 */
@@ -27,7 +27,7 @@ export struct SportSegmented {
     Row() {
       ForEach(ALL_SPORTS, (sport: Sport) => {
         Text(Format.sportName(sport))
-          .fontSize(13)
+          .fontSize(FontSize.SMALL)
           .fontWeight(this.current === sport ? FontWeight.Medium : FontWeight.Regular)
           .fontColor(this.current === sport ? this.tokens().onLayer(sport) : this.tokens().textSecondary)
           .textAlign(TextAlign.Center)

@@ -1,5 +1,5 @@
 import { Format } from '../common/Format';
-import { Palette, Space } from '../common/Theme';
+import { FontSize, Palette, Space } from '../common/Theme';
 import { ChangeItem, ChangesResponse } from '../services/ApiModels';
 import { ApiClient } from '../services/ApiClient';
 import { AppStore } from '../services/AppStore';
@@ -53,7 +53,7 @@ export struct ChangesPage {
     Row() {
       BackButton()
       Text('近 7 天变化')
-        .fontSize(20)
+        .fontSize(FontSize.TITLE)
         .fontWeight(FontWeight.Bold)
         .fontColor(ThemeService.tokens().text)
         .margin({ left: 4 })
@@ -77,18 +77,18 @@ export struct ChangesPage {
         Text(item.type === 'gained'
           ? item.user.nickname + ' 圈下 ' + Format.area(item.areaM2)
           : item.user.nickname + ' 失去 ' + Format.area(item.areaM2))
-          .fontSize(14)
+          .fontSize(FontSize.SMALL)
           .fontColor(ThemeService.tokens().text)
           .width('100%')
         Text(Format.recordTime(item.at))
-          .fontSize(11)
+          .fontSize(FontSize.MICRO)
           .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
       Text('看位置')
-        .fontSize(11)
+        .fontSize(FontSize.MICRO)
         .fontColor(ThemeService.tokens().text)
         .height(32)
         .onClick(() => {
@@ -117,10 +117,10 @@ export struct ChangesPage {
         } else if (this.failed) {
           Column({ space: 12 }) {
             Text('变化暂时打不开')
-              .fontSize(15)
+              .fontSize(FontSize.SMALL)
               .fontColor(ThemeService.tokens().text)
             Text('重新加载')
-              .fontSize(14)
+              .fontSize(FontSize.SMALL)
               .fontColor(ThemeService.tokens().text)
               .height(40)
               .padding({ left: 16, right: 16 })
@@ -136,7 +136,7 @@ export struct ChangesPage {
           .justifyContent(FlexAlign.Center)
         } else if (this.data.items.length === 0) {
           Text('这 7 天还没有人改图')
-            .fontSize(14)
+            .fontSize(FontSize.SMALL)
             .fontColor(ThemeService.tokens().textSecondary)
             .width('100%')
             .layoutWeight(1)

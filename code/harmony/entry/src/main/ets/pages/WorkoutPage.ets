@@ -7,7 +7,7 @@ import { SyncService } from '../services/SyncService';
 import { Copy } from '../common/Copy';
 import { Format } from '../common/Format';
 import { Geo } from '../common/Geo';
-import { Palette, Metrics as Metric, Space } from '../common/Theme';
+import { FontSize, Metrics as Metric, Palette, Space } from '../common/Theme';
 import { sportConfig } from '../common/SportConfig';
 import { Sport } from '../common/Types';
 import { Events, EventBus } from '../utils/EventBus';
@@ -359,7 +359,7 @@ export struct WorkoutPage {
         })
         Blank()
         Text(this.snap.signalWeak ? '信号弱' : Copy.signalGood())
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(this.snap.signalWeak ? ThemeService.tokens().accent : ThemeService.tokens().textSecondary)
       }
       .width('100%')
@@ -368,7 +368,7 @@ export struct WorkoutPage {
       .alignItems(VerticalAlign.Center)
 
       Text(Format.sportName(this.sport))
-        .fontSize(16)
+        .fontSize(FontSize.BODY)
         .fontWeight(FontWeight.Medium)
         .fontColor(ThemeService.tokens().text)
     }
@@ -435,7 +435,7 @@ export struct WorkoutPage {
           .backgroundColor(ThemeService.tokens().line)
           .style({ strokeWidth: 5 })
         Text(this.closeGapLabel())
-          .fontSize(11)
+          .fontSize(FontSize.MICRO)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.closeColor())
           .textAlign(TextAlign.Center)
@@ -447,13 +447,13 @@ export struct WorkoutPage {
 
       Column({ space: 2 }) {
         Text(this.compassText())
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(this.snap.signalWeak ? ThemeService.tokens().accent : ThemeService.tokens().text)
           .width('100%')
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Text('收口罗盘')
-          .fontSize(11)
+          .fontSize(FontSize.MICRO)
           .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
       }
@@ -532,7 +532,7 @@ export struct WorkoutPage {
         if (this.offline) {
           Row() {
             Text(Copy.offlineRunBanner())
-              .fontSize(12)
+              .fontSize(FontSize.CAPTION)
               .fontColor(ThemeService.tokens().textSecondary)
               .maxLines(2)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -563,7 +563,7 @@ export struct WorkoutPage {
           if (!this.following) {
             Row() {
               Text('回到位置')
-                .fontSize(13)
+                .fontSize(FontSize.CAPTION)
                 .fontColor(ThemeService.tokens().text)
             }
             .height(Metric.TOUCH_MIN)

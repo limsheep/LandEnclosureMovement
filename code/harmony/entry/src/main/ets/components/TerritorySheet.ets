@@ -1,6 +1,6 @@
 import { AppStore } from '../services/AppStore';
 import { Format } from '../common/Format';
-import { Space, Metrics as Metric, ThemeTokens } from '../common/Theme';
+import { FontSize, Metrics as Metric, Space, ThemeTokens } from '../common/Theme';
 import { Territory, TerritoryLineageEvent } from '../common/Types';
 import { EmblemItem } from '../services/ApiModels';
 import { AppError } from '../utils/Logger';
@@ -229,7 +229,7 @@ export struct TerritorySheet {
       Row({ space: Space.S }) {
         if (this.emblemSymbol().length > 0) {
           Text(this.emblemSymbol())
-            .fontSize(17)
+            .fontSize(FontSize.BODY)
             .fontWeight(FontWeight.Medium)
             .fontColor(this.tokens().accent)
             .width(40)
@@ -300,7 +300,7 @@ export struct TerritorySheet {
       if (this.editing) {
         Column({ space: Space.S }) {
           TextInput({ text: this.draft, placeholder: '给这块地起个名字（2–8 字）' })
-            .fontSize(15)
+            .fontSize(FontSize.SMALL)
             .constraintSize({ minHeight: 44 })
             .maxLength(8)
             .onChange((value: string) => {
@@ -346,7 +346,7 @@ export struct TerritorySheet {
               GridItem() {
                 Column({ space: 2 }) {
                   Text(emblem.name)
-                    .fontSize(16)
+                    .fontSize(FontSize.BODY)
                     .fontWeight(FontWeight.Medium)
                     .fontColor(emblem.unlocked ? this.tokens().accent : this.tokens().textSecondary)
                     .width(34)

@@ -1,5 +1,5 @@
 import { window } from '@kit.ArkUI';
-import { ThemeTokens } from '../common/Theme';
+import { FontSize, ThemeTokens } from '../common/Theme';
 import { DrawCheck } from '../components/DrawCheck';
 import { ElasticSwitch } from '../components/ElasticSwitch';
 import { HamburgerButton } from '../components/HamburgerButton';
@@ -36,12 +36,12 @@ struct CraftCard {
     Column({ space: 8 }) {
       Row() {
         Text(this.index + '  ' + this.title)
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.tokens().text)
         Blank()
         Text('重放')
-          .fontSize(11)
+          .fontSize(FontSize.MICRO)
           .fontColor(this.tokens().textSecondary)
       }
       .width('100%')
@@ -101,7 +101,7 @@ export struct CraftBenchPage {
     Row() {
       BackButton()
       Text('质感校准台')
-        .fontSize(18)
+        .fontSize(FontSize.TITLE)
         .fontWeight(FontWeight.Bold)
         .fontColor(this.tokens().text)
         .maxLines(1)
@@ -110,7 +110,7 @@ export struct CraftBenchPage {
       Blank()
       Row({ space: 4 }) {
         Text(this.dark ? '日' : '夜')
-          .fontSize(11)
+          .fontSize(FontSize.MICRO)
           .fontColor(this.tokens().textSecondary)
           .width(28)
           .height(24)
@@ -122,7 +122,7 @@ export struct CraftBenchPage {
           })
         ForEach(['A', 'B', 'C'], (tier: string) => {
           Text(tier)
-            .fontSize(11)
+            .fontSize(FontSize.MICRO)
             .fontColor(this.renderTier === tier ? this.tokens().surfaceRaised : this.tokens().textSecondary)
             .width(24)
             .height(24)
@@ -166,7 +166,7 @@ export struct CraftBenchPage {
           .opacity(0.7 * (1 - this.likeBurst))
       }, (i: number) => i.toString())
       Text('♥')
-        .fontSize(26)
+        .fontSize(FontSize.DISPLAY)
         .fontColor(this.tokens().danger)
         .scale({ x: this.likeScale, y: this.likeScale })
         .onClick(() => {
@@ -191,19 +191,19 @@ export struct CraftBenchPage {
     Stack({ alignContent: Alignment.Center }) {
       Column() {
         Text('正面')
-          .fontSize(14)
+          .fontSize(FontSize.SMALL)
           .fontColor(this.tokens().text)
         Text('轻点翻面')
-          .fontSize(11)
+          .fontSize(FontSize.MICRO)
           .fontColor(this.tokens().textSecondary)
       }
       .opacity(this.flipAngle < 90 ? 1 : 0)
       Column() {
         Text('背面文字不镜像')
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(this.tokens().text)
         Text('阴影跟随')
-          .fontSize(11)
+          .fontSize(FontSize.MICRO)
           .fontColor(this.tokens().textSecondary)
       }
       .opacity(this.flipAngle >= 90 ? 1 : 0)
@@ -230,11 +230,11 @@ export struct CraftBenchPage {
       ForEach([0, 1, 2], (i: number) => {
         Row() {
           Text('悬赏 ' + (i + 1).toString())
-            .fontSize(14)
+            .fontSize(FontSize.SMALL)
             .fontColor(this.tokens().text)
           Blank()
           Text(i === this.stackIndex ? '顶卡' : '露边')
-            .fontSize(11)
+            .fontSize(FontSize.MICRO)
             .fontColor(this.tokens().textSecondary)
         }
         .width('100%')
@@ -261,7 +261,7 @@ export struct CraftBenchPage {
     Column({ space: 8 }) {
       Row({ space: 8 }) {
         Text('半屏')
-          .fontSize(12)
+          .fontSize(FontSize.CAPTION)
           .fontColor(this.tokens().text)
           .padding({ left: 10, right: 10 })
           .height(30)
@@ -271,7 +271,7 @@ export struct CraftBenchPage {
             this.sheetExpanded = false;
           })
         Text('展开')
-          .fontSize(12)
+          .fontSize(FontSize.CAPTION)
           .fontColor(this.tokens().text)
           .padding({ left: 10, right: 10 })
           .height(30)
@@ -290,7 +290,7 @@ export struct CraftBenchPage {
           .borderRadius(2)
           .backgroundColor(this.tokens().line)
         Text(this.sheetExpanded ? '全屏 88%' : '半屏 45%')
-          .fontSize(14)
+          .fontSize(FontSize.SMALL)
           .fontColor(this.tokens().text)
           .margin({ top: 8 })
       }
@@ -351,35 +351,35 @@ export struct CraftBenchPage {
         Scroll() {
           Column({ space: 10 }) {
             Text('主题：' + this.tokens().name + ' · 11 项逐项重放；失败项不得发布。')
-              .fontSize(11)
+              .fontSize(FontSize.MICRO)
               .fontColor(this.tokens().textSecondary)
               .width('100%')
               .padding({ left: 16, right: 16 })
 
             Flex({ wrap: FlexWrap.Wrap }) {
               Button('领地夹具')
-                .fontSize(12)
+                .fontSize(FontSize.CAPTION)
                 .height(36)
                 .margin({ right: 8, bottom: 8 })
                 .backgroundColor(this.tokens().surfaceSunken)
                 .fontColor(this.tokens().text)
                 .onClick(() => this.openFixture('territory'))
               Button('登录夹具')
-                .fontSize(12)
+                .fontSize(FontSize.CAPTION)
                 .height(36)
                 .margin({ right: 8, bottom: 8 })
                 .backgroundColor(this.tokens().surfaceSunken)
                 .fontColor(this.tokens().text)
                 .onClick(() => this.openFixture('login'))
               Button('开场夹具')
-                .fontSize(12)
+                .fontSize(FontSize.CAPTION)
                 .height(36)
                 .margin({ right: 8, bottom: 8 })
                 .backgroundColor(this.tokens().surfaceSunken)
                 .fontColor(this.tokens().text)
                 .onClick(() => this.openFixture('onboarding'))
               Button('结算夹具')
-                .fontSize(12)
+                .fontSize(FontSize.CAPTION)
                 .height(36)
                 .margin({ right: 8, bottom: 8 })
                 .backgroundColor(this.tokens().surfaceSunken)
@@ -445,7 +445,7 @@ export struct CraftBenchPage {
                   }
                 })
                 Text(this.menuOpen ? '托盘已展开' : '三条线')
-                  .fontSize(13)
+                  .fontSize(FontSize.CAPTION)
                   .fontColor(this.tokens().textSecondary)
               }
               .width('100%')
@@ -459,12 +459,12 @@ export struct CraftBenchPage {
             Column({ space: 8 }) {
               Row() {
                 Text('P0 预览  领地名片')
-                  .fontSize(13)
+                  .fontSize(FontSize.CAPTION)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(this.tokens().text)
                 Blank()
                 Text('静态数据')
-                  .fontSize(11)
+                  .fontSize(FontSize.MICRO)
                   .fontColor(this.tokens().textSecondary)
               }
               .width('100%')
@@ -495,7 +495,7 @@ export struct CraftBenchPage {
             .borderColor(this.tokens().line)
             .backgroundColor(this.tokens().surface)
             Text('内部页面：不采集用户数据；正式包不可达。')
-              .fontSize(11)
+              .fontSize(FontSize.MICRO)
               .fontColor(this.tokens().textTertiary)
               .width('100%')
               .padding({ left: 16, bottom: 24 })

@@ -2,7 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { AppConfig } from '../services/Config';
 import { AuthService } from '../services/AuthService';
 import { Copy } from '../common/Copy';
-import { Palette, Space } from '../common/Theme';
+import { FontSize, Palette, Space } from '../common/Theme';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { AppError, Logger } from '../utils/Logger';
 import { ThemeService } from '../services/ThemeService';
@@ -93,17 +93,17 @@ export struct LoginPage {
   devDialog() {
     Column({ space: Space.M }) {
       Text('本地账号登录')
-        .fontSize(20)
+        .fontSize(FontSize.TITLE)
         .fontWeight(FontWeight.Bold)
         .fontColor(ThemeService.tokens().text)
         .width('100%')
       Text('调试用，不连接华为账号。')
-        .fontSize(13)
+        .fontSize(FontSize.CAPTION)
         .fontColor(ThemeService.tokens().textSecondary)
         .width('100%')
       TextInput({ placeholder: '昵称', text: this.devNickname })
         .height(48)
-        .fontSize(16)
+        .fontSize(FontSize.BODY)
         .fontColor(ThemeService.tokens().text)
         .backgroundColor(ThemeService.tokens().canvas)
         .borderWidth(1)
@@ -123,7 +123,7 @@ export struct LoginPage {
         }
       })
       Text('取消')
-        .fontSize(15)
+        .fontSize(FontSize.SMALL)
         .fontColor(ThemeService.tokens().textSecondary)
         .width('100%')
         .height(40)
@@ -145,12 +145,12 @@ export struct LoginPage {
     Stack({ alignContent: Alignment.Center }) {
       Column() {
         Text('圈地运动')
-          .fontSize(32)
+          .fontSize(FontSize.DISPLAY)
           .fontWeight(FontWeight.Bold)
           .fontColor(ThemeService.tokens().text)
           .width('100%')
         Text('跑步、骑行、步行，各有一张领地地图。')
-          .fontSize(16)
+          .fontSize(FontSize.BODY)
           .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
           .margin({ top: Space.S })
@@ -165,14 +165,14 @@ export struct LoginPage {
           }
         })
         Text('登录后，你圈出的领地才会记在你名下。')
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
           .textAlign(TextAlign.Center)
           .margin({ top: Space.M })
         if (AppConfig.ALLOW_DEV_LOGIN) {
           Text('本地账号登录')
-            .fontSize(13)
+            .fontSize(FontSize.CAPTION)
             .fontColor(ThemeService.tokens().textSecondary)
             .width('100%')
             .height(40)

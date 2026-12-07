@@ -1,6 +1,6 @@
 import { promptAction } from '@kit.ArkUI';
 import { Copy } from '../common/Copy';
-import { Palette } from '../common/Theme';
+import { FontSize, Palette } from '../common/Theme';
 import { ApiClient } from '../services/ApiClient';
 import { AppStore } from '../services/AppStore';
 import { AuthService } from '../services/AuthService';
@@ -140,7 +140,7 @@ export struct DeleteAccountPage {
     Row() {
       BackButton()
       Text('注销账号')
-        .fontSize(20)
+        .fontSize(FontSize.TITLE)
         .fontWeight(FontWeight.Bold)
         .fontColor(ThemeService.tokens().text)
         .margin({ left: 4 })
@@ -158,7 +158,7 @@ export struct DeleteAccountPage {
         .fill(ThemeService.tokens().danger)
         .margin({ top: 8 })
       Text(text)
-        .fontSize(16)
+        .fontSize(FontSize.BODY)
         .fontColor(ThemeService.tokens().text)
         .layoutWeight(1)
     }
@@ -174,7 +174,7 @@ export struct DeleteAccountPage {
         Scroll() {
           Column({ space: 16 }) {
             Text('注销会把现在的领地、记录和成绩都处理掉，无法恢复。')
-              .fontSize(13)
+              .fontSize(FontSize.CAPTION)
               .fontColor(ThemeService.tokens().textSecondary)
               .width('100%')
               .lineHeight(22)
@@ -205,7 +205,7 @@ export struct DeleteAccountPage {
             .width('100%')
             .height(48)
             .borderRadius(24)
-            .fontSize(16)
+            .fontSize(FontSize.BODY)
             .fontWeight(FontWeight.Medium)
             .fontColor(this.pressing ? ThemeService.tokens().onRun : ThemeService.tokens().danger)
             .backgroundColor(this.pressing ? ThemeService.tokens().danger : Color.Transparent)
@@ -223,7 +223,7 @@ export struct DeleteAccountPage {
             })
 
           Text('按住 2 秒后确认')
-            .fontSize(12)
+            .fontSize(FontSize.CAPTION)
             .fontColor(ThemeService.tokens().textSecondary)
             .width('100%')
             .textAlign(TextAlign.Center)

@@ -63,6 +63,7 @@ import com.landenclosure.app.ui.components.type
 import com.landenclosure.app.ui.map.MapCanvas
 import com.landenclosure.app.ui.map.MapFocus
 import kotlinx.coroutines.launch
+import com.landenclosure.app.ui.theme.Radius
 
 @Composable
 fun WorkoutScreen(
@@ -366,7 +367,7 @@ fun WorkoutScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(Radius.LG))
                         .clickable {
                             showExitSheet = false
                             scope.launch {

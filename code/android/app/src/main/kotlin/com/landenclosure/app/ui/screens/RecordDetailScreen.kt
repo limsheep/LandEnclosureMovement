@@ -50,6 +50,7 @@ import com.landenclosure.app.ui.components.tokens
 import com.landenclosure.app.ui.components.type
 import com.landenclosure.app.ui.map.MapCanvas
 import kotlinx.coroutines.launch
+import com.landenclosure.app.ui.theme.Radius
 
 @Composable
 fun RecordDetailScreen(app: LandApp, sessionId: String, onBack: () -> Unit) {
@@ -125,7 +126,7 @@ fun RecordDetailScreen(app: LandApp, sessionId: String, onBack: () -> Unit) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(240.dp)
-                        .clip(RoundedCornerShape(20.dp))
+                        .clip(RoundedCornerShape(Radius.XL))
                 ) {
                     MapCanvas(
                         modifier = Modifier.fillMaxSize(),

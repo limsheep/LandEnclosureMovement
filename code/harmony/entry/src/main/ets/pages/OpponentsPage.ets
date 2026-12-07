@@ -1,5 +1,5 @@
 import { Format } from '../common/Format';
-import { Palette, Space } from '../common/Theme';
+import { FontSize, Palette, Space } from '../common/Theme';
 import { Geometry, Sport } from '../common/Types';
 import { OpponentEntry, OpponentResponse } from '../services/ApiModels';
 import { ApiClient } from '../services/ApiClient';
@@ -75,13 +75,13 @@ export struct OpponentsPage {
     Row() {
       BackButton()
       Text('对手雷达')
-        .fontSize(20)
+        .fontSize(FontSize.TITLE)
         .fontWeight(FontWeight.Bold)
         .fontColor(ThemeService.tokens().text)
         .margin({ left: 4 })
       Blank()
       Text('5 km')
-        .fontSize(11)
+        .fontSize(FontSize.MICRO)
         .fontColor(ThemeService.tokens().textSecondary)
     }
     .width('100%')
@@ -94,18 +94,18 @@ export struct OpponentsPage {
     Column({ space: 6 }) {
       Row({ space: 8 }) {
         Text((index + 1).toString())
-          .fontSize(14)
+          .fontSize(FontSize.SMALL)
           .fontColor(index === 0 ? ThemeService.tokens().accent : ThemeService.tokens().textSecondary)
           .width(20)
         Text(entry.user.nickname)
-          .fontSize(15)
+          .fontSize(FontSize.SMALL)
           .fontWeight(FontWeight.Medium)
           .fontColor(ThemeService.tokens().text)
           .layoutWeight(1)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Text(Format.area(entry.areaM2))
-          .fontSize(14)
+          .fontSize(FontSize.SMALL)
           .fontWeight(FontWeight.Medium)
           .fontColor(ThemeService.tokens().text)
       }
@@ -113,7 +113,7 @@ export struct OpponentsPage {
       Row() {
         Text('与我相差 ' + Format.signedArea(entry.diffM2) + ' · ' +
           entry.territoryCount.toString() + ' 块')
-          .fontSize(11)
+          .fontSize(FontSize.MICRO)
           .fontColor(ThemeService.tokens().textSecondary)
         Blank()
         Row({ space: 2 }) {
@@ -151,10 +151,10 @@ export struct OpponentsPage {
         } else if (this.failed) {
           Column({ space: 12 }) {
             Text('对手雷达暂时打不开')
-              .fontSize(15)
+              .fontSize(FontSize.SMALL)
               .fontColor(ThemeService.tokens().text)
             Text('重新加载')
-              .fontSize(14)
+              .fontSize(FontSize.SMALL)
               .fontColor(ThemeService.tokens().text)
               .height(40)
               .padding({ left: 16, right: 16 })
@@ -172,12 +172,12 @@ export struct OpponentsPage {
           Scroll() {
             Column({ space: 10 }) {
               Text('以当前地图中心 5 km 内的公开领地为准，不读取对手实时位置。')
-                .fontSize(11)
+                .fontSize(FontSize.MICRO)
                 .fontColor(ThemeService.tokens().textSecondary)
                 .width('100%')
               if (this.data.opponents.length === 0) {
                 Text('附近暂时没有其他制图师')
-                  .fontSize(14)
+                  .fontSize(FontSize.SMALL)
                   .fontColor(ThemeService.tokens().textSecondary)
                   .width('100%')
                   .textAlign(TextAlign.Center)

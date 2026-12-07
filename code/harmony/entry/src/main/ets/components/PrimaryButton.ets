@@ -1,10 +1,10 @@
-import { ThemeTokens } from '../common/Theme';
+import { FontSize, ThemeTokens } from '../common/Theme';
 import { ThemeService } from '../services/ThemeService';
 import { MotionEngine } from '../common/MotionEngine';
 import { Motion22 } from '../common/DesignTokens';
 
 /**
- * 主按钮：2.1 起 52vp 高、26 圆角；按下回弹、主题化表面。
+ * 主按钮：2.1 起 52vp 高；2.4 起圆角 28；按下回弹、主题化表面。
  * 旧调用方仍可传 fillColor/textColor；不传时跟随主题。
  */
 @Component
@@ -65,7 +65,7 @@ export struct PrimaryButton {
   build() {
     Button(this.label)
       .type(ButtonType.Normal)
-      .fontSize(16)
+      .fontSize(FontSize.BODY)
       .fontWeight(FontWeight.Medium)
       .fontColor(this.labelColor(this.tokens()))
       .backgroundColor(this.fill(this.tokens()))

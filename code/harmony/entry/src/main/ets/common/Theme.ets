@@ -78,16 +78,27 @@ export class Space {
 }
 
 export class FontSize {
-  static readonly HERO: number = 32;
-  static readonly TITLE: number = 20;
+  // 2.4 起字号只走这条刻度：11 / 12 / 14 / 16 / 18 / 22 / 28 / 40，页面不再写数字。
+  // 小于 11 的正文号会破坏可读性，统一并到 MICRO。
+  static readonly MICRO: number = 11;
+  static readonly CAPTION: number = 12;
+  static readonly SMALL: number = 14;
   static readonly BODY: number = 16;
-  static readonly AUX: number = 13;
+  static readonly TITLE: number = 18;
+  static readonly HEADLINE: number = 22;
+  static readonly DISPLAY: number = 28;
+  static readonly HERO: number = 40;
+  // 战报与结算的大数字另给两档，避免被上面的刻度压扁。
+  static readonly NUMERAL: number = 92;
+  static readonly NUMERAL_XL: number = 104;
+  // 旧名保留，值已对齐到上面的刻度。
+  static readonly AUX: number = 14;
   static readonly LABEL: number = 12;
 }
 
 export class Metrics {
   static readonly PRIMARY_BUTTON_HEIGHT: number = 52;
-  static readonly PRIMARY_BUTTON_RADIUS: number = 26;
+  static readonly PRIMARY_BUTTON_RADIUS: number = 28;
   static readonly START_BUTTON: number = 64;
   static readonly TOUCH_MIN: number = 44;
   static readonly SHEET_RADIUS: number = 28;
@@ -176,7 +187,7 @@ export class ThemeTokens {
   cardRadius: number = 20;
   sheetRadius: number = 32;
   buttonHeight: number = 52;
-  buttonRadius: number = 26;
+  buttonRadius: number = 28;
   iconStroke: number = 1.5;
   /** 只剩 glass */
   material: string = 'glass';

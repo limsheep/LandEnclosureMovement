@@ -1,7 +1,7 @@
 import { Copy } from '../common/Copy';
 import { Format } from '../common/Format';
 import { SeasonRules, SportConfig, TrackPolicy, sportConfig } from '../common/SportConfig';
-import { Space, ThemeTokens } from '../common/Theme';
+import { FontSize, Space, ThemeTokens } from '../common/Theme';
 import { Sport } from '../common/Types';
 import { AppVersion } from '../common/Version';
 import { BackButton } from '../components/BackButton';
@@ -63,13 +63,13 @@ export struct RulesPage {
     Row() {
       BackButton()
       Text(Copy.rulesTitle())
-        .fontSize(20)
+        .fontSize(FontSize.TITLE)
         .fontWeight(FontWeight.Bold)
         .fontColor(this.tokens().text)
         .margin({ left: 4 })
       Blank()
       Text('v' + AppVersion.NAME)
-        .fontSize(12)
+        .fontSize(FontSize.CAPTION)
         .fontColor(this.tokens().textSecondary)
     }
     .width('100%')
@@ -80,7 +80,7 @@ export struct RulesPage {
   @Builder
   sectionTitle(text: string) {
     Text(text)
-      .fontSize(13)
+      .fontSize(FontSize.CAPTION)
       .fontColor(this.tokens().textSecondary)
       .width('100%')
       .padding({ top: Space.L, bottom: Space.S })
@@ -89,7 +89,7 @@ export struct RulesPage {
   @Builder
   body(text: string) {
     Text(text)
-      .fontSize(15)
+      .fontSize(FontSize.SMALL)
       .lineHeight(23)
       .fontColor(this.tokens().text)
       .width('100%')
@@ -102,7 +102,7 @@ export struct RulesPage {
         .fill(this.tokens().textSecondary)
         .margin({ top: 8 })
       Text(text)
-        .fontSize(15)
+        .fontSize(FontSize.SMALL)
         .lineHeight(23)
         .fontColor(this.tokens().text)
         .layoutWeight(1)
@@ -115,11 +115,11 @@ export struct RulesPage {
   thresholdRow(item: RuleThreshold) {
     Row() {
       Text(item.label)
-        .fontSize(14)
+        .fontSize(FontSize.SMALL)
         .fontColor(this.tokens().textSecondary)
       Blank()
       Text(item.value)
-        .fontSize(14)
+        .fontSize(FontSize.SMALL)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.tokens().text)
     }
@@ -135,7 +135,7 @@ export struct RulesPage {
         Circle({ width: 8, height: 8 })
           .fill(this.tokens().layer(card.sport))
         Text(card.label)
-          .fontSize(15)
+          .fontSize(FontSize.SMALL)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.tokens().text)
       }
@@ -189,7 +189,7 @@ export struct RulesPage {
       this.body(Copy.rulesLost(SeasonRules.RECLAIM_DAYS))
 
       Text(Copy.rulesFooter())
-        .fontSize(12)
+        .fontSize(FontSize.CAPTION)
         .lineHeight(18)
         .fontColor(this.tokens().textSecondary)
         .width('100%')
@@ -206,7 +206,7 @@ export struct RulesPage {
         Scroll() {
           Column() {
             Text(Copy.rulesIntro())
-              .fontSize(14)
+              .fontSize(FontSize.SMALL)
               .lineHeight(22)
               .fontColor(this.tokens().textSecondary)
               .width('100%')

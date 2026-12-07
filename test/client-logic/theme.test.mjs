@@ -52,12 +52,16 @@ test('CL-THEME-03 间距与控件尺寸符合 UX 3.3', () => {
     [Space.XS, Space.S, Space.M, Space.L, Space.XL, Space.PAGE],
     [4, 8, 12, 16, 24, 16]
   );
+  // 2.4 起字号只走八档刻度，旧名 AUX/LABEL 已对齐到刻度值。
   assert.deepEqual(
-    [FontSize.HERO, FontSize.TITLE, FontSize.BODY, FontSize.AUX, FontSize.LABEL],
-    [32, 20, 16, 13, 12]
+    [FontSize.MICRO, FontSize.CAPTION, FontSize.SMALL, FontSize.BODY, FontSize.TITLE,
+      FontSize.HEADLINE, FontSize.DISPLAY, FontSize.HERO],
+    [11, 12, 14, 16, 18, 22, 28, 40]
   );
+  assert.equal(FontSize.AUX, FontSize.SMALL);
+  assert.equal(FontSize.LABEL, FontSize.CAPTION);
   assert.equal(Metrics.PRIMARY_BUTTON_HEIGHT, 52);
-  assert.equal(Metrics.PRIMARY_BUTTON_RADIUS, 26);
+  assert.equal(Metrics.PRIMARY_BUTTON_RADIUS, 28);
   assert.equal(Metrics.START_BUTTON, 64);
   assert.equal(Metrics.TOUCH_MIN, 44);
   assert.equal(Metrics.SHEET_RADIUS, 28);

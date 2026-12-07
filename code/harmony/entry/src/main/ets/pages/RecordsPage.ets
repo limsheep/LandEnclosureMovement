@@ -1,7 +1,7 @@
 import { promptAction } from '@kit.ArkUI';
 import { Copy } from '../common/Copy';
 import { Format } from '../common/Format';
-import { ThemeTokens } from '../common/Theme';
+import { FontSize, ThemeTokens } from '../common/Theme';
 import { Space22 as Space } from '../common/DesignTokens';
 import { TerritoryResult } from '../common/Types';
 import { EmptyState } from '../components/EmptyState';
@@ -427,15 +427,15 @@ export struct RecordsPage {
 
         if (item.pendingSync) {
           Text('领地待确认')
-            .fontSize(13)
+            .fontSize(FontSize.CAPTION)
             .fontColor(ThemeService.tokens().accent)
         } else if (item.result === TerritoryResult.Granted) {
           Text('已圈地  ' + Format.signedArea(item.netGainM2))
-            .fontSize(13)
+            .fontSize(FontSize.CAPTION)
             .fontColor(ThemeService.tokens().layer(item.sport))
         } else {
           Text(Format.resultShort(item.result))
-            .fontSize(13)
+            .fontSize(FontSize.CAPTION)
             .fontColor(this.tokens().textSecondary)
         }
       }
@@ -455,7 +455,7 @@ export struct RecordsPage {
   deleteAction(item: LocalSession) {
     Row() {
       Text('删除')
-        .fontSize(15)
+        .fontSize(FontSize.SMALL)
         .fontColor(ThemeService.tokens().onRun)
         .textAlign(TextAlign.Center)
         .width(72)
@@ -474,14 +474,14 @@ export struct RecordsPage {
   groupHeader(group: RecordGroup) {
     Row() {
       Text(group.label)
-        .fontSize(13)
+        .fontSize(FontSize.CAPTION)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.tokens().text)
       Blank()
       Text(this.filter === 'granted' ?
         group.count.toString() + ' 块 · ' + Format.area(group.netGainM2) :
         group.count.toString() + ' 次 · ' + Format.distance(group.distanceM))
-        .fontSize(11)
+        .fontSize(FontSize.MICRO)
         .fontColor(this.tokens().textSecondary)
         .margin({ left: Space.S })
     }
@@ -560,7 +560,7 @@ export struct RecordsPage {
 
             if (this.visibleCount < this.filtered.length) {
               Text('加载更多')
-                .fontSize(14)
+                .fontSize(FontSize.SMALL)
                 .fontColor(this.tokens().text)
                 .width('100%')
                 .height(48)

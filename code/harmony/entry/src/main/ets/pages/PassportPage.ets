@@ -1,4 +1,4 @@
-import { ThemeTokens } from '../common/Theme';
+import { FontSize, ThemeTokens } from '../common/Theme';
 import { PassportResponse, StampItem } from '../services/ApiModels';
 import { CityStamp, CityWeeklyResponse, CityWeeklyRow } from '../common/Types';
 import { Copy } from '../common/Copy';
@@ -100,7 +100,7 @@ export struct PassportPage {
           .stroke(stamp.earned ? ThemeService.tokens().accent : this.tokens().line)
           .strokeWidth(1)
         Text(stamp.earned ? stamp.name.substring(0, 1) : '？')
-          .fontSize(16)
+          .fontSize(FontSize.BODY)
           .fontWeight(FontWeight.Medium)
           .fontColor(stamp.earned ? ThemeService.tokens().accent : this.tokens().textSecondary)
       }
@@ -179,7 +179,7 @@ export struct PassportPage {
                         .fill(ThemeService.tokens().text)
                         .opacity(0.1)
                       Text(stamp.city)
-                        .fontSize(12)
+                        .fontSize(FontSize.CAPTION)
                         .fontWeight(FontWeight.Medium)
                         .fontColor(ThemeService.tokens().text)
                         .maxLines(1)

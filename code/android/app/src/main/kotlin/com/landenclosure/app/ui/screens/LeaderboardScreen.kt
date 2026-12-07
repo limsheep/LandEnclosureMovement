@@ -43,6 +43,7 @@ import com.landenclosure.app.ui.components.SportSegmented
 import com.landenclosure.app.ui.components.tokens
 import com.landenclosure.app.ui.components.type
 import androidx.compose.foundation.clickable
+import com.landenclosure.app.ui.theme.Radius
 
 @Composable
 fun LeaderboardScreen(app: LandApp, onBack: () -> Unit) {
@@ -85,7 +86,7 @@ fun LeaderboardScreen(app: LandApp, onBack: () -> Unit) {
                         modifier = Modifier
                             .weight(1f)
                             .height(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(Radius.MD))
                             .background(if (selected) tokens.accent else tokens.surfaceSunken)
                             .clickable { scope = key },
                         contentAlignment = Alignment.Center

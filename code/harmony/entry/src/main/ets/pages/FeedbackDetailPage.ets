@@ -2,7 +2,7 @@ import { FeedbackDetail, FeedbackHistoryEvent } from '../services/ApiModels';
 import { FeedbackService } from '../services/FeedbackService';
 import { Nav } from '../services/Nav';
 import { FeedbackLabels } from '../common/FeedbackLabels';
-import { Palette } from '../common/Theme';
+import { FontSize, Palette } from '../common/Theme';
 import { Logger } from '../utils/Logger';
 import { BackButton } from '../components/BackButton';
 import { ThemeService } from '../services/ThemeService';
@@ -47,7 +47,7 @@ export struct FeedbackDetailPage {
     Row() {
       BackButton()
       Text('反馈详情')
-        .fontSize(20)
+        .fontSize(FontSize.TITLE)
         .fontWeight(FontWeight.Bold)
         .fontColor(ThemeService.tokens().text)
         .margin({ left: 4 })
@@ -62,18 +62,18 @@ export struct FeedbackDetailPage {
   statusHeader(item: FeedbackDetail) {
     Column({ space: 6 }) {
       Text(FeedbackLabels.status(item.status))
-        .fontSize(13)
+        .fontSize(FontSize.CAPTION)
         .fontWeight(FontWeight.Medium)
         .fontColor(ThemeService.tokens().surfaceRaised)
         .padding({ left: 10, right: 10, top: 4, bottom: 4 })
         .borderRadius(99)
         .backgroundColor(FeedbackLabels.statusColor(item.status, ThemeService.tokens()))
       Text(FeedbackLabels.type(item.type) + ' · ' + FeedbackLabels.category(item.category))
-        .fontSize(12)
+        .fontSize(FontSize.CAPTION)
         .fontColor(ThemeService.tokens().textSecondary)
       Text('提交于 ' + FeedbackLabels.time(item.createdAt) +
         (item.updatedAt !== item.createdAt ? ' · 更新于 ' + FeedbackLabels.time(item.updatedAt) : ''))
-        .fontSize(12)
+        .fontSize(FontSize.CAPTION)
         .fontColor(ThemeService.tokens().textSecondary)
         .textAlign(TextAlign.Center)
     }
@@ -88,11 +88,11 @@ export struct FeedbackDetailPage {
   replyCard(item: FeedbackDetail) {
     Column({ space: 6 }) {
       Text('官方答复')
-        .fontSize(12)
+        .fontSize(FontSize.CAPTION)
         .fontWeight(FontWeight.Medium)
         .fontColor(ThemeService.tokens().ride)
       Text(item.reply)
-        .fontSize(14)
+        .fontSize(FontSize.SMALL)
         .fontColor(ThemeService.tokens().text)
         .lineHeight(22)
         .width('100%')
@@ -116,21 +116,21 @@ export struct FeedbackDetailPage {
 
       Column({ space: 4 }) {
         Text(FeedbackLabels.time(event.at))
-          .fontSize(11)
+          .fontSize(FontSize.MICRO)
           .fontColor(ThemeService.tokens().textSecondary)
         if (event.reply !== undefined && event.reply.length > 0) {
           Text('官方答复')
-            .fontSize(13)
+            .fontSize(FontSize.CAPTION)
             .fontWeight(FontWeight.Medium)
             .fontColor(ThemeService.tokens().ride)
           Text(event.reply)
-            .fontSize(13)
+            .fontSize(FontSize.CAPTION)
             .fontColor(ThemeService.tokens().text)
             .lineHeight(20)
             .width('100%')
         } else {
           Text('状态更新为「' + FeedbackLabels.status(event.status) + '」')
-            .fontSize(13)
+            .fontSize(FontSize.CAPTION)
             .fontColor(ThemeService.tokens().text)
         }
       }
@@ -149,11 +149,11 @@ export struct FeedbackDetailPage {
 
       Column({ space: 6 }) {
         Text('我提交的内容')
-          .fontSize(12)
+          .fontSize(FontSize.CAPTION)
           .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
         Text(item.content)
-          .fontSize(14)
+          .fontSize(FontSize.SMALL)
           .fontColor(ThemeService.tokens().text)
           .lineHeight(22)
           .width('100%')
@@ -170,7 +170,7 @@ export struct FeedbackDetailPage {
 
       Column({ space: 4 }) {
         Text('处理进展')
-          .fontSize(14)
+          .fontSize(FontSize.SMALL)
           .fontWeight(FontWeight.Medium)
           .fontColor(ThemeService.tokens().text)
           .width('100%')
@@ -184,7 +184,7 @@ export struct FeedbackDetailPage {
 
       if (item.hasLogs) {
         Text('已附带应用日志，管理员可在后台查看')
-          .fontSize(11)
+          .fontSize(FontSize.MICRO)
           .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
           .textAlign(TextAlign.Center)
@@ -192,14 +192,14 @@ export struct FeedbackDetailPage {
 
       if (item.imageCount > 0) {
         Text('已附带 ' + item.imageCount.toString() + ' 张截图，管理员可在后台查看')
-          .fontSize(11)
+          .fontSize(FontSize.MICRO)
           .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
           .textAlign(TextAlign.Center)
       }
 
       Text('版本 v' + item.appVersion + ' (' + item.versionCode + ')')
-        .fontSize(11)
+        .fontSize(FontSize.MICRO)
         .fontColor(ThemeService.tokens().textSecondary)
         .width('100%')
         .textAlign(TextAlign.Center)
@@ -225,10 +225,10 @@ export struct FeedbackDetailPage {
         } else if (this.failed || this.detail === null) {
           Column({ space: 12 }) {
             Text('这条反馈暂时打不开')
-              .fontSize(15)
+              .fontSize(FontSize.SMALL)
               .fontColor(ThemeService.tokens().text)
             Text('重新加载')
-              .fontSize(14)
+              .fontSize(FontSize.SMALL)
               .fontColor(ThemeService.tokens().text)
               .height(40)
               .padding({ left: 16, right: 16 })

@@ -3,7 +3,7 @@ import { AppIcon } from '../components/AppIcon';
 import { BackButton } from '../components/BackButton';
 import { promptAction } from '@kit.ArkUI';
 import { AppVersion } from '../common/Version';
-import { ThemeTokens } from '../common/Theme';
+import { FontSize, ThemeTokens } from '../common/Theme';
 import { Sport } from '../common/Types';
 import { DrawCheck } from '../components/DrawCheck';
 import { ElasticSwitch } from '../components/ElasticSwitch';
@@ -128,7 +128,7 @@ export struct SettingsPage {
           new MotionOption('off', '关闭')
         ], (item: MotionOption) => {
           Text(item.label)
-            .fontSize(12)
+            .fontSize(FontSize.CAPTION)
             .fontColor(this.motionMode === item.id ? this.tokens().onRun : this.tokens().text)
             .constraintSize({ minHeight: 30 })
             .padding({ left: 10, right: 10, top: 4, bottom: 4 })
@@ -203,16 +203,16 @@ export struct SettingsPage {
         Column({ space: 2 }) {
           Row() {
             Text('地图标签数量')
-              .fontSize(15)
+              .fontSize(FontSize.SMALL)
               .fontColor(this.tokens().text)
             Blank()
             Text(this.labelLimit.toString() + ' 个')
-              .fontSize(12)
+              .fontSize(FontSize.CAPTION)
               .fontColor(this.tokens().textSecondary)
           }
           .width('100%')
           Text('越多越热闹，越少越清爽')
-            .fontSize(11)
+            .fontSize(FontSize.MICRO)
             .fontColor(this.tokens().textSecondary)
             .width('100%')
         }
@@ -249,7 +249,7 @@ export struct SettingsPage {
 
       if (ThemeService.tier() === 'C' || this.reduceTransparency) {
         Text('已为当前设备优化透明度与模糊，信息与操作不变。')
-          .fontSize(11)
+          .fontSize(FontSize.MICRO)
           .fontColor(this.tokens().textSecondary)
           .width('100%')
           .padding({ left: 16, top: 8 })
@@ -301,7 +301,7 @@ export struct SettingsPage {
                 .alignItems(HorizontalAlign.Start)
                 .layoutWeight(1)
                 Text('始终开启')
-                  .fontSize(12)
+                  .fontSize(FontSize.CAPTION)
                   .fontColor(this.tokens().textSecondary)
               }
               .width('100%')
@@ -364,7 +364,7 @@ export struct SettingsPage {
             .clip(true)
 
             Text('隐私说明与账号注销在「我的」页。')
-              .fontSize(11)
+              .fontSize(FontSize.MICRO)
               .fontColor(this.tokens().textSecondary)
               .width('100%')
               .padding({ left: 16, top: 18, bottom: 32 })

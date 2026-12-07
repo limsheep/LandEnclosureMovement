@@ -13,7 +13,7 @@ import { Copy } from '../common/Copy';
 import { Format } from '../common/Format';
 import { Geo } from '../common/Geo';
 import { TrackPolicy } from '../common/SportConfig';
-import { Palette, Metrics as Metric, Space, ThemeTokens } from '../common/Theme';
+import { FontSize, Metrics as Metric, Palette, Space, ThemeTokens } from '../common/Theme';
 import { LayerSummary, Sport, Territory } from '../common/Types';
 import { Events, EventBus } from '../utils/EventBus';
 import { AppError, Logger } from '../utils/Logger';
@@ -1089,12 +1089,12 @@ export struct MapPage {
     Column({ space: 2 }) {
       Row() {
         Text('地图工具')
-          .fontSize(12)
+          .fontSize(FontSize.CAPTION)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.tokens().text)
         Blank()
         Text('轻点外部关闭')
-          .fontSize(11)
+          .fontSize(FontSize.MICRO)
           .fontColor(this.tokens().textTertiary)
       }
       .width('100%')
@@ -1171,7 +1171,7 @@ export struct MapPage {
   offlineBar() {
     Row() {
       Text(Copy.offlineMapHint())
-        .fontSize(12)
+        .fontSize(FontSize.CAPTION)
         .fontColor(this.tokens().textSecondary)
         .layoutWeight(1)
         .maxLines(2)
@@ -1188,7 +1188,7 @@ export struct MapPage {
   workoutBanner() {
     Row() {
       Text(Format.sportName(this.activeSport) + '正在记录 ' + Format.clock(this.activeDurationS))
-        .fontSize(13)
+        .fontSize(FontSize.CAPTION)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.tokens().onLayer(this.activeSport))
         .layoutWeight(1)
@@ -1210,11 +1210,11 @@ export struct MapPage {
   deniedBar() {
     Row({ space: Space.S }) {
       Text(Copy.locationDenied())
-        .fontSize(13)
+        .fontSize(FontSize.CAPTION)
         .fontColor(this.tokens().text)
         .layoutWeight(1)
       Text('去设置')
-        .fontSize(13)
+        .fontSize(FontSize.CAPTION)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.tokens().layer(this.sport))
         .height(Metric.TOUCH_MIN)
@@ -1237,11 +1237,11 @@ export struct MapPage {
   retryBar() {
     Row({ space: Space.S }) {
       Text(Copy.networkError())
-        .fontSize(13)
+        .fontSize(FontSize.CAPTION)
         .fontColor(this.tokens().text)
         .layoutWeight(1)
       Text('重试')
-        .fontSize(13)
+        .fontSize(FontSize.CAPTION)
         .fontWeight(FontWeight.Medium)
         .fontColor(this.tokens().layer(this.sport))
         .height(Metric.TOUCH_MIN)
@@ -1265,23 +1265,23 @@ export struct MapPage {
     Column({ space: Space.XS }) {
       Column({ space: Space.XS }) {
         Text(Format.sportName(this.sport) + '领地')
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(this.tokens().textSecondary)
           .width('100%')
         if (this.layer.territoryCount > 0) {
           Row() {
             Text(Format.area(this.layer.areaM2))
-              .fontSize(32)
+              .fontSize(FontSize.DISPLAY)
               .fontWeight(FontWeight.Bold)
               .fontColor(this.tokens().text)
             Blank()
             if (this.rank > 0) {
               Text('全市 第' + this.rank)
-                .fontSize(13)
+                .fontSize(FontSize.CAPTION)
                 .fontColor(this.tokens().textSecondary)
             } else {
               Text(this.layer.territoryCount + ' 块')
-                .fontSize(13)
+                .fontSize(FontSize.CAPTION)
                 .fontColor(this.tokens().textSecondary)
             }
           }
@@ -1289,7 +1289,7 @@ export struct MapPage {
           .alignItems(VerticalAlign.Bottom)
         } else {
           Text(Copy.noTerritory())
-            .fontSize(15)
+            .fontSize(FontSize.SMALL)
             .fontColor(this.tokens().textSecondary)
             .width('100%')
         }
@@ -1301,13 +1301,13 @@ export struct MapPage {
       if (this.layer.territoryCount === 0 && !this.hintClosed) {
         Column({ space: 6 }) {
           Text(Copy.emptyMap())
-            .fontSize(13)
+            .fontSize(FontSize.CAPTION)
             .fontColor(this.tokens().textSecondary)
             .width('100%')
           Row() {
             Blank()
             Text(Copy.hintGotIt())
-              .fontSize(13)
+              .fontSize(FontSize.CAPTION)
               .fontColor(this.tokens().text)
               .padding({ left: 12, right: 12, top: 6, bottom: 6 })
               .borderRadius(14)
@@ -1339,12 +1339,12 @@ export struct MapPage {
     Button() {
       if (this.hasActive) {
         Text('继续')
-          .fontSize(16)
+          .fontSize(FontSize.BODY)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.tokens().onLayer(this.activeSport))
       } else {
         Text(Copy.startSport())
-          .fontSize(15)
+          .fontSize(FontSize.SMALL)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.tokens().onLayer(this.sport))
       }
@@ -1408,7 +1408,7 @@ export struct MapPage {
               .borderRadius(4)
               .backgroundColor(this.tokens().layer(this.sport))
             Text('我的')
-              .fontSize(11)
+              .fontSize(FontSize.MICRO)
               .fontColor(this.tokens().textSecondary)
           }
           Row({ space: 4 }) {
@@ -1418,7 +1418,7 @@ export struct MapPage {
               .borderRadius(4)
               .backgroundColor(this.tokens().textSecondary)
             Text('他人')
-              .fontSize(11)
+              .fontSize(FontSize.MICRO)
               .fontColor(this.tokens().textSecondary)
           }
           Row({ space: 4 }) {
@@ -1428,7 +1428,7 @@ export struct MapPage {
               .borderRadius(4)
               .backgroundColor(ThemeService.tokens().accent)
             Text('待确认')
-              .fontSize(11)
+              .fontSize(FontSize.MICRO)
               .fontColor(this.tokens().textSecondary)
           }
         }
@@ -1443,14 +1443,14 @@ export struct MapPage {
           .height(2)
           .backgroundColor(this.tokens().text)
         Text(this.scaleLabel)
-          .fontSize(11)
+          .fontSize(FontSize.MICRO)
           .fontColor(this.tokens().textSecondary)
       }
       .alignItems(VerticalAlign.Center)
 
       Row({ space: 6 }) {
         Text('−')
-          .fontSize(18)
+          .fontSize(FontSize.TITLE)
           .fontColor(this.tokens().text)
           .width(32)
           .height(32)
@@ -1463,7 +1463,7 @@ export struct MapPage {
             }
           })
         Text('+')
-          .fontSize(18)
+          .fontSize(FontSize.TITLE)
           .fontColor(this.tokens().text)
           .width(32)
           .height(32)
@@ -1565,12 +1565,12 @@ export struct MapPage {
     Column() {
       Blank()
       Text(Copy.permissionLocationTitle())
-        .fontSize(20)
+        .fontSize(FontSize.TITLE)
         .fontWeight(FontWeight.Bold)
         .fontColor(this.tokens().text)
         .width('100%')
       Text(Copy.permissionLocationBody())
-        .fontSize(15)
+        .fontSize(FontSize.SMALL)
         .fontColor(this.tokens().textSecondary)
         .width('100%')
         .margin({ top: Space.M })
@@ -1584,7 +1584,7 @@ export struct MapPage {
         }
       })
       Text('稍后')
-        .fontSize(15)
+        .fontSize(FontSize.SMALL)
         .fontColor(this.tokens().textSecondary)
         .width('100%')
         .constraintSize({ minHeight: 48 })
@@ -1616,16 +1616,16 @@ export struct MapPage {
         .transition(TransitionEffect.OPACITY.animation({ duration: 240 }))
       Column({ space: Space.M }) {
         Text(Format.startLabel(this.sport))
-          .fontSize(20)
+          .fontSize(FontSize.TITLE)
           .fontWeight(FontWeight.Bold)
           .fontColor(this.tokens().text)
           .width('100%')
         Text(Copy.startCondition(this.sport))
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(this.tokens().textSecondary)
           .width('100%')
         Text(Copy.startTerritoryLine(this.sport))
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(this.tokens().textSecondary)
           .width('100%')
         Row({ space: Space.S }) {
@@ -1635,7 +1635,7 @@ export struct MapPage {
             .borderRadius(4)
             .backgroundColor(this.signalWeak ? ThemeService.tokens().accent : this.tokens().layer(this.sport))
           Text(this.signalWeak ? Copy.signalWeak() : Copy.signalGood())
-            .fontSize(13)
+            .fontSize(FontSize.CAPTION)
             .fontColor(this.signalWeak ? ThemeService.tokens().accent : this.tokens().textSecondary)
             .layoutWeight(1)
         }
@@ -1695,12 +1695,12 @@ export struct MapPage {
         .transition(TransitionEffect.OPACITY.animation({ duration: 240 }))
       Column({ space: Space.M }) {
         Text(Copy.permissionBackgroundTitle())
-          .fontSize(20)
+          .fontSize(FontSize.TITLE)
           .fontWeight(FontWeight.Bold)
           .fontColor(this.tokens().text)
           .width('100%')
         Text(Copy.permissionBackgroundBody())
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(this.tokens().textSecondary)
           .width('100%')
         Column() {
@@ -1814,17 +1814,17 @@ export struct MapPage {
       Blank()
       Column({ space: 6 }) {
         Text('新的外观：液态玻璃')
-          .fontSize(16)
+          .fontSize(FontSize.BODY)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.tokens().text)
           .width('100%')
         Text('可在 设置 → 外观 切换，领地与记录不受影响。')
-          .fontSize(12)
+          .fontSize(FontSize.CAPTION)
           .fontColor(this.tokens().textSecondary)
           .width('100%')
         Row() {
           Text('去设置')
-            .fontSize(13)
+            .fontSize(FontSize.CAPTION)
             .fontWeight(FontWeight.Medium)
             .fontColor(this.tokens().accentText)
             .height(36)
@@ -1836,7 +1836,7 @@ export struct MapPage {
             })
           Blank()
           Text('知道了')
-            .fontSize(13)
+            .fontSize(FontSize.CAPTION)
             .fontColor(this.tokens().textSecondary)
             .height(36)
             .padding({ left: 10, right: 10 })

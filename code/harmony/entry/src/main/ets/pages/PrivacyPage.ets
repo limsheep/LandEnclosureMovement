@@ -1,6 +1,7 @@
 import { Nav } from '../services/Nav';
 import { BackButton } from '../components/BackButton';
 import { ThemeService } from '../services/ThemeService';
+import { FontSize } from '../common/Theme';
 
 /** 隐私说明的一条：分段标题 + 正文。 */
 class PrivacySection {
@@ -39,7 +40,7 @@ export struct PrivacyPage {
     Row() {
       BackButton()
       Text('隐私说明')
-        .fontSize(20)
+        .fontSize(FontSize.TITLE)
         .fontWeight(FontWeight.Bold)
         .fontColor(ThemeService.tokens().text)
         .margin({ left: 4 })
@@ -54,11 +55,11 @@ export struct PrivacyPage {
   sectionView(section: PrivacySection) {
     Column({ space: 8 }) {
       Text(section.title)
-        .fontSize(16)
+        .fontSize(FontSize.BODY)
         .fontWeight(FontWeight.Medium)
         .fontColor(ThemeService.tokens().text)
       Text(section.body)
-        .fontSize(13)
+        .fontSize(FontSize.CAPTION)
         .fontColor(ThemeService.tokens().textSecondary)
         .lineHeight(22)
         .width('100%')
@@ -79,7 +80,7 @@ export struct PrivacyPage {
             }, (section: PrivacySection) => section.title)
 
             Text('数据与领地规则以产品说明为准')
-              .fontSize(12)
+              .fontSize(FontSize.CAPTION)
               .fontColor(ThemeService.tokens().textSecondary)
               .width('100%')
               .textAlign(TextAlign.Center)

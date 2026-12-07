@@ -4,7 +4,7 @@ import { image } from '@kit.ImageKit';
 import { BattleMapCapture } from '../services/BattleMapStore';
 import { TrackPoint, Territory, Geometry, Sport } from '../common/Types';
 import { Motion22 } from '../common/DesignTokens';
-import { Palette } from '../common/Theme';
+import { FontSize, Palette } from '../common/Theme';
 import { Coord } from '../common/Coord';
 import { Geo } from '../common/Geo';
 import { AppConfig } from '../services/Config';
@@ -1245,15 +1245,15 @@ export struct MapCanvas {
       if (this.mapFailed) {
         Column({ space: 12 }) {
           Text('地图没有加载出来')
-            .fontSize(15)
+            .fontSize(FontSize.BODY)
             .fontColor(ThemeService.tokens().text)
           Text('网络或定位服务暂时不可用，可以重试一次。')
-            .fontSize(13)
+            .fontSize(FontSize.SMALL)
             .fontColor(ThemeService.tokens().textSecondary)
             .textAlign(TextAlign.Center)
           Button('重新加载')
             .type(ButtonType.Normal)
-            .fontSize(15)
+            .fontSize(FontSize.BODY)
             .fontColor(ThemeService.tokens().text)
             .height(40)
             .borderRadius(20)

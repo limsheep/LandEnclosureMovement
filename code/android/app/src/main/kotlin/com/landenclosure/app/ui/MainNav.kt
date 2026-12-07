@@ -53,6 +53,7 @@ import com.landenclosure.app.ui.screens.SeasonScreen
 import com.landenclosure.app.ui.screens.SettingsScreen
 import com.landenclosure.app.ui.screens.SettlementScreen
 import com.landenclosure.app.ui.screens.WorkoutScreen
+import com.landenclosure.app.ui.theme.Radius
 
 object Routes {
     const val Home = "home"
@@ -250,7 +251,7 @@ private fun RecordingPill(
             .navigationBarsPadding()
             .padding(bottom = bottomPadding)
             .padding(horizontal = 20.dp)
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(Radius.XXL))
             .background(tokens.text.copy(alpha = 0.92f))
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),

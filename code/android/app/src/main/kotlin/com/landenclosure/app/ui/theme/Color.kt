@@ -2,6 +2,7 @@ package com.landenclosure.app.ui.theme
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import com.landenclosure.app.data.ThemeMode
 import com.landenclosure.app.data.ThemeStyle
 
@@ -19,6 +20,18 @@ object Palette {
     val Line = Color(0xFFE4DDD2)
     val OnAccentDark = Color(0xFF17110A)
     val White = Color(0xFFFFFFFF)
+}
+
+/** 2.4 起圆角只走这条刻度，不再散落 3~26dp 的数字。 */
+object Radius {
+    val XS = 4.dp
+    val SM = 8.dp
+    val MD = 12.dp
+    val LG = 16.dp
+    val XL = 20.dp
+    val XXL = 24.dp
+    val XXXL = 28.dp
+    val Pill = 999.dp
 }
 
 data class ThemeTokens(

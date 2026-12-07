@@ -2,7 +2,7 @@ import { FeedbackItem } from '../services/ApiModels';
 import { FeedbackService } from '../services/FeedbackService';
 import { Nav } from '../services/Nav';
 import { FeedbackLabels } from '../common/FeedbackLabels';
-import { Palette } from '../common/Theme';
+import { FontSize, Palette } from '../common/Theme';
 import { Logger } from '../utils/Logger';
 import { BackButton } from '../components/BackButton';
 import { AppIcon } from '../components/AppIcon';
@@ -47,13 +47,13 @@ export struct FeedbackHistoryPage {
     Row() {
       BackButton()
       Text('我的反馈')
-        .fontSize(20)
+        .fontSize(FontSize.TITLE)
         .fontWeight(FontWeight.Bold)
         .fontColor(ThemeService.tokens().text)
         .margin({ left: 4 })
       Blank()
       Text('刷新')
-        .fontSize(13)
+        .fontSize(FontSize.CAPTION)
         .fontColor(ThemeService.tokens().textSecondary)
         .height(40)
         .padding({ left: 8, right: 8 })
@@ -71,11 +71,11 @@ export struct FeedbackHistoryPage {
     Column({ space: 8 }) {
       Row({ space: 8 }) {
         Text(FeedbackLabels.type(item.type) + ' · ' + FeedbackLabels.category(item.category))
-          .fontSize(12)
+          .fontSize(FontSize.CAPTION)
           .fontColor(ThemeService.tokens().textSecondary)
         Blank()
         Text(FeedbackLabels.status(item.status))
-          .fontSize(12)
+          .fontSize(FontSize.CAPTION)
           .fontWeight(FontWeight.Medium)
           .fontColor(ThemeService.tokens().surfaceRaised)
           .padding({ left: 8, right: 8, top: 3, bottom: 3 })
@@ -85,7 +85,7 @@ export struct FeedbackHistoryPage {
       .width('100%')
 
       Text(item.content)
-        .fontSize(15)
+        .fontSize(FontSize.SMALL)
         .fontColor(ThemeService.tokens().text)
         .maxLines(2)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -94,10 +94,10 @@ export struct FeedbackHistoryPage {
       if (item.reply.length > 0) {
         Column({ space: 3 }) {
           Text('官方答复')
-            .fontSize(11)
+            .fontSize(FontSize.MICRO)
             .fontColor(ThemeService.tokens().ride)
           Text(item.reply)
-            .fontSize(13)
+            .fontSize(FontSize.CAPTION)
             .fontColor(ThemeService.tokens().text)
             .maxLines(2)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -112,11 +112,11 @@ export struct FeedbackHistoryPage {
 
       Row() {
         Text(FeedbackLabels.time(item.createdAt))
-          .fontSize(11)
+          .fontSize(FontSize.MICRO)
           .fontColor(ThemeService.tokens().textSecondary)
         Blank()
         Text('查看详情')
-          .fontSize(12)
+          .fontSize(FontSize.CAPTION)
           .fontColor(ThemeService.tokens().text)
           .height(28)
           .padding({ left: 8, right: 8 })
@@ -153,13 +153,13 @@ export struct FeedbackHistoryPage {
         } else if (this.failed) {
           Column({ space: 12 }) {
             Text('暂时看不到反馈')
-              .fontSize(15)
+              .fontSize(FontSize.SMALL)
               .fontColor(ThemeService.tokens().text)
             Text('检查网络后再试一次')
-              .fontSize(13)
+              .fontSize(FontSize.CAPTION)
               .fontColor(ThemeService.tokens().textSecondary)
             Text('重新加载')
-              .fontSize(14)
+              .fontSize(FontSize.SMALL)
               .fontColor(ThemeService.tokens().text)
               .height(40)
               .padding({ left: 16, right: 16 })
@@ -176,10 +176,10 @@ export struct FeedbackHistoryPage {
         } else if (this.items.length === 0) {
           Column({ space: 10 }) {
             Text('还没有反馈')
-              .fontSize(16)
+              .fontSize(FontSize.BODY)
               .fontColor(ThemeService.tokens().text)
             Text('在「问题与建议」里提交后，处理进展会出现在这里。')
-              .fontSize(13)
+              .fontSize(FontSize.CAPTION)
               .fontColor(ThemeService.tokens().textSecondary)
               .textAlign(TextAlign.Center)
           }

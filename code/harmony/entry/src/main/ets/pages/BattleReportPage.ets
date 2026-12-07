@@ -7,7 +7,7 @@ import { common } from '@kit.AbilityKit';
 import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
 import { Copy } from '../common/Copy';
 import { Format } from '../common/Format';
-import { Palette } from '../common/Theme';
+import { FontSize, Palette } from '../common/Theme';
 import { Geo } from '../common/Geo';
 import { Territory, Sport } from '../common/Types';
 import { ApiClient } from '../services/ApiClient';
@@ -509,11 +509,11 @@ export struct BattleReportPage {
   statsCell(label: string, value: string) {
     Column({ space: 5 }) {
       Text(label)
-        .fontSize(7)
+        .fontSize(FontSize.MICRO)
         .letterSpacing(2)
         .fontColor('#99F4F1EA')
       Text(value)
-        .fontSize(15)
+        .fontSize(FontSize.SMALL)
         .fontWeight(FontWeight.Bold)
         .fontColor(PAPER)
         .maxLines(1)
@@ -535,7 +535,7 @@ export struct BattleReportPage {
           this.drawDispatch();
         })
       Text(this.serialNo())
-        .fontSize(104)
+        .fontSize(FontSize.NUMERAL_XL)
         .fontWeight(FontWeight.Bold)
         .fontColor('#0AF4F1EA')
         .position({ x: 198, y: 300 })
@@ -548,12 +548,12 @@ export struct BattleReportPage {
 
       Row() {
         Text('圈 地 运 动')
-          .fontSize(8)
+          .fontSize(FontSize.MICRO)
           .letterSpacing(2.2)
           .fontColor('#B3F4F1EA')
         Blank()
         Text(Copy.battleSerial(this.serialNo()))
-          .fontSize(8)
+          .fontSize(FontSize.MICRO)
           .letterSpacing(1)
           .fontColor(this.accent())
       }
@@ -561,12 +561,12 @@ export struct BattleReportPage {
       .position({ x: 24, y: 24 })
 
       Text(this.areaKm2())
-        .fontSize(92)
+        .fontSize(FontSize.NUMERAL)
         .fontWeight(FontWeight.Bold)
         .fontColor(this.accent())
         .position({ x: 22, y: 44 })
       Text(Copy.battleSquareKilometers())
-        .fontSize(14)
+        .fontSize(FontSize.SMALL)
         .letterSpacing(5)
         .fontColor('#CCF4F1EA')
         .position({ x: 26, y: 148 })
@@ -575,7 +575,7 @@ export struct BattleReportPage {
         if (this.emblem().length > 0) {
           Stack() {
             Text(this.emblem())
-              .fontSize(15)
+              .fontSize(FontSize.SMALL)
               .fontWeight(FontWeight.Bold)
               .fontColor('#FFFFFF')
           }
@@ -586,7 +586,7 @@ export struct BattleReportPage {
         }
 
         Text(this.displayName())
-          .fontSize(25)
+          .fontSize(FontSize.HEADLINE)
           .fontWeight(FontWeight.Bold)
           .fontColor(PAPER)
           .maxLines(1)
@@ -596,12 +596,12 @@ export struct BattleReportPage {
       .position({ x: 24, y: 178 })
 
       Text(Copy.battleHolder())
-        .fontSize(7)
+        .fontSize(FontSize.MICRO)
         .letterSpacing(2)
         .fontColor('#99F4F1EA')
         .position({ x: 24, y: 240 })
       Text(this.ownerText())
-        .fontSize(13)
+        .fontSize(FontSize.CAPTION)
         .fontWeight(FontWeight.Bold)
         .fontColor(PAPER)
         .maxLines(1)
@@ -609,7 +609,7 @@ export struct BattleReportPage {
         .width(196)
         .position({ x: 84, y: 234 })
       Text(this.dateText())
-        .fontSize(8)
+        .fontSize(FontSize.MICRO)
         .fontColor('#CCF4F1EA')
         .textAlign(TextAlign.End)
         .width(90)
@@ -638,18 +638,18 @@ export struct BattleReportPage {
       .position({ x: 24, y: 262 })
 
       Text(Copy.battleTagline())
-        .fontSize(12)
+        .fontSize(FontSize.CAPTION)
         .fontWeight(FontWeight.Bold)
         .fontColor('#CCF4F1EA')
         .position({ x: 24, y: 404 })
       Row() {
         Text(Copy.battleMaker())
-          .fontSize(7)
+          .fontSize(FontSize.MICRO)
           .letterSpacing(1.4)
           .fontColor('#80F4F1EA')
         Blank()
         Text(Copy.battleSerialShort(this.serialNo()))
-          .fontSize(7)
+          .fontSize(FontSize.MICRO)
           .letterSpacing(1.4)
           .fontColor('#80F4F1EA')
       }
@@ -668,11 +668,11 @@ export struct BattleReportPage {
   surveyCell(label: string, value: string) {
     Column({ space: 5 }) {
       Text(label)
-        .fontSize(7)
+        .fontSize(FontSize.MICRO)
         .letterSpacing(2.2)
         .fontColor('#8817211B')
       Text(value)
-        .fontSize(12)
+        .fontSize(FontSize.CAPTION)
         .fontWeight(FontWeight.Bold)
         .fontColor(INK)
         .maxLines(1)
@@ -696,12 +696,12 @@ export struct BattleReportPage {
 
       Row() {
         Text(Copy.battleSurveyTitle())
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontWeight(FontWeight.Bold)
           .fontColor(INK)
         Blank()
         Text(Copy.battleSurveyMaker())
-          .fontSize(8)
+          .fontSize(FontSize.MICRO)
           .fontColor('#9917211B')
       }
       .width(CARD_W - 44)
@@ -716,7 +716,7 @@ export struct BattleReportPage {
             this.drawSurveyPlot();
           })
         Text(Copy.battleSurveyScale())
-          .fontSize(7)
+          .fontSize(FontSize.MICRO)
           .fontColor('#CC17211B')
           .padding({ left: 5, right: 5, top: 2, bottom: 2 })
           .backgroundColor(SURVEY_PLOT)
@@ -724,12 +724,12 @@ export struct BattleReportPage {
           .borderColor('#3317211B')
           .position({ x: 10, y: 8 })
         Text(Copy.battleSurveyNorth())
-          .fontSize(7)
+          .fontSize(FontSize.MICRO)
           .letterSpacing(1)
           .fontColor('#9917211B')
           .position({ x: 286, y: 8 })
         Text(Copy.battleSurveyPerimeter(this.perimeterText()))
-          .fontSize(7)
+          .fontSize(FontSize.MICRO)
           .fontColor('#CC17211B')
           .padding({ left: 5, right: 5, top: 2, bottom: 2 })
           .backgroundColor(SURVEY_PLOT)
@@ -768,7 +768,7 @@ export struct BattleReportPage {
       .position({ x: 22, y: 258 })
 
       Text(Copy.battleSurveyNote())
-        .fontSize(7)
+        .fontSize(FontSize.MICRO)
         .lineHeight(11)
         .fontColor('#8017211B')
         .width(250)
@@ -781,7 +781,7 @@ export struct BattleReportPage {
         .position({ x: 22, y: 386 })
 
       Text(this.displayName())
-        .fontSize(21)
+        .fontSize(FontSize.HEADLINE)
         .fontWeight(FontWeight.Bold)
         .fontColor(INK)
         .maxLines(1)
@@ -789,14 +789,14 @@ export struct BattleReportPage {
         .width(150)
         .position({ x: 22, y: 398 })
       Text(this.areaExact())
-        .fontSize(40)
+        .fontSize(FontSize.HERO)
         .fontWeight(FontWeight.Bold)
         .fontColor(INK)
         .textAlign(TextAlign.End)
         .width(196)
         .position({ x: 142, y: 390 })
       Text(Copy.battleSquareMeters())
-        .fontSize(9)
+        .fontSize(FontSize.MICRO)
         .letterSpacing(2)
         .fontColor('#9917211B')
         .textAlign(TextAlign.End)
@@ -817,12 +817,12 @@ export struct BattleReportPage {
             .height(5)
             .backgroundColor(this.accent())
           Text(Copy.battleLegend(Format.sportName(this.territory !== null ? this.territory.sport : Sport.Run)))
-            .fontSize(7)
+            .fontSize(FontSize.MICRO)
             .fontColor('#9917211B')
         }
         Blank()
         Text(this.areaKm2() + ' km²')
-          .fontSize(7)
+          .fontSize(FontSize.MICRO)
           .fontColor('#9917211B')
       }
       .width(CARD_W - 44)
@@ -839,7 +839,7 @@ export struct BattleReportPage {
   @Builder
   styleChip(label: string, value: number) {
     Text(label)
-      .fontSize(13)
+      .fontSize(FontSize.CAPTION)
       .fontWeight(this.style === value ? FontWeight.Medium : FontWeight.Normal)
       .fontColor(this.style === value ? ThemeService.tokens().canvas : ThemeService.tokens().text)
       .height(34)
@@ -859,7 +859,7 @@ export struct BattleReportPage {
         Row() {
           BackButton()
           Text('战报卡')
-            .fontSize(20)
+            .fontSize(FontSize.TITLE)
             .fontWeight(FontWeight.Bold)
             .fontColor(ThemeService.tokens().text)
             .margin({ left: 4 })
@@ -882,10 +882,10 @@ export struct BattleReportPage {
         } else if (this.failed || this.territory === null) {
           Column({ space: 12 }) {
             Text('这块领地的战报暂时打不开')
-              .fontSize(15)
+              .fontSize(FontSize.SMALL)
               .fontColor(ThemeService.tokens().text)
             Text('返回')
-              .fontSize(14)
+              .fontSize(FontSize.SMALL)
               .fontColor(ThemeService.tokens().text)
               .height(40)
               .padding({ left: 16, right: 16 })
@@ -904,7 +904,7 @@ export struct BattleReportPage {
             Column({ space: 16 }) {
               Row() {
                 Text(Copy.battleStyleLabel())
-                  .fontSize(13)
+                  .fontSize(FontSize.CAPTION)
                   .fontColor(ThemeService.tokens().textSecondary)
                 Blank()
                 Row({ space: 8 }) {
@@ -923,7 +923,7 @@ export struct BattleReportPage {
 
               Row() {
                 Text('圈内地图')
-                  .fontSize(14)
+                  .fontSize(FontSize.SMALL)
                   .fontColor(ThemeService.tokens().text)
                 Blank()
                 ElasticSwitch({
@@ -939,7 +939,7 @@ export struct BattleReportPage {
 
               if (this.capture === null) {
                 Text('这次没拿到地图：从地图上点块领地进来，就带底图了')
-                  .fontSize(11)
+                  .fontSize(FontSize.MICRO)
                   .fontColor(ThemeService.tokens().textSecondary)
                   .width('100%')
                   .padding({ left: 16, right: 16 })
@@ -947,7 +947,7 @@ export struct BattleReportPage {
 
               Row() {
                 Text('显示昵称 / 短号')
-                  .fontSize(14)
+                  .fontSize(FontSize.SMALL)
                   .fontColor(ThemeService.tokens().text)
                 Blank()
                 ElasticSwitch({
@@ -962,7 +962,7 @@ export struct BattleReportPage {
 
               Row({ space: 10 }) {
                 Text('保存到相册')
-                  .fontSize(15)
+                  .fontSize(FontSize.SMALL)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(ThemeService.tokens().text)
                   .height(48)
@@ -974,7 +974,7 @@ export struct BattleReportPage {
                     this.saveCard();
                   })
                 Text(this.saving ? '正在处理…' : '分享')
-                  .fontSize(15)
+                  .fontSize(FontSize.SMALL)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(ThemeService.tokens().canvas)
                   .height(48)
@@ -988,7 +988,7 @@ export struct BattleReportPage {
               }
               .width('100%')
               Text(Copy.battleSilhouetteOnly())
-                .fontSize(11)
+                .fontSize(FontSize.MICRO)
                 .fontColor(ThemeService.tokens().textSecondary)
                 .width('100%')
                 .textAlign(TextAlign.Center)

@@ -46,6 +46,7 @@ import com.landenclosure.app.ui.components.StatCell
 import com.landenclosure.app.ui.components.tokens
 import com.landenclosure.app.ui.components.type
 import kotlinx.coroutines.launch
+import com.landenclosure.app.ui.theme.Radius
 
 @Composable
 fun SeasonScreen(app: LandApp, onBack: () -> Unit) {
@@ -214,7 +215,7 @@ private fun MilestoneRow(
         if (claimed) {
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(Radius.MD))
                     .background(tokens.surfaceSunken)
                     .padding(horizontal = 14.dp, vertical = 8.dp)
             ) {
@@ -257,14 +258,14 @@ private fun BountyRow(bounty: Bounty) {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(6.dp)
-                .clip(RoundedCornerShape(3.dp))
+                .clip(RoundedCornerShape(Radius.XS))
                 .background(tokens.surfaceSunken)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(progress.toFloat())
                     .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
+                    .clip(RoundedCornerShape(Radius.XS))
                     .background(if (bounty.completed) tokens.ride else tokens.accent)
             )
         }

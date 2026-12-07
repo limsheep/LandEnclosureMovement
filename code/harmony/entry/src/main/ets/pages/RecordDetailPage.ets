@@ -1,7 +1,7 @@
 import { promptAction } from '@kit.ArkUI';
 import { Copy } from '../common/Copy';
 import { Format } from '../common/Format';
-import { Palette, Space } from '../common/Theme';
+import { FontSize, Palette, Space } from '../common/Theme';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { SettlementService } from '../services/SettlementService';
 import { Geometry, Sport, TerritoryResult, TrackPoint } from '../common/Types';
@@ -200,7 +200,7 @@ export struct RecordDetailPage {
     Row() {
       BackButton()
       Text('记录详情')
-        .fontSize(20)
+        .fontSize(FontSize.TITLE)
         .fontWeight(FontWeight.Bold)
         .fontColor(ThemeService.tokens().text)
         .margin({ left: 4 })
@@ -215,10 +215,10 @@ export struct RecordDetailPage {
   summaryCell(label: string, value: string) {
     Column({ space: 4 }) {
       Text(label)
-        .fontSize(12)
+        .fontSize(FontSize.CAPTION)
         .fontColor(ThemeService.tokens().textSecondary)
       Text(value)
-        .fontSize(16)
+        .fontSize(FontSize.BODY)
         .fontColor(ThemeService.tokens().text)
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -261,24 +261,24 @@ export struct RecordDetailPage {
 
       if (session.gainedFromOthersM2 > 0) {
         Text('从他人获得 ' + Format.area(session.gainedFromOthersM2))
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(ThemeService.tokens().textSecondary)
       }
 
       if (session.result === TerritoryResult.Granted && !session.pendingSync) {
         Text('净增 ' + Format.signedArea(session.netGainM2))
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(ThemeService.tokens().layer(session.sport))
       }
 
       if (!session.pendingSync && session.result === TerritoryResult.Open) {
         Text(Copy.unclosedExplain())
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
         Row({ space: Space.S }) {
           Text('去地图再跑一圈')
-            .fontSize(13)
+            .fontSize(FontSize.CAPTION)
             .fontColor(ThemeService.tokens().text)
             .constraintSize({ minHeight: 36 })
             .padding({ left: 16, right: 16, top: 8, bottom: 8 })
@@ -292,7 +292,7 @@ export struct RecordDetailPage {
               }
             })
           Text(Copy.openRules())
-            .fontSize(13)
+            .fontSize(FontSize.CAPTION)
             .fontColor(ThemeService.tokens().textSecondary)
             .constraintSize({ minHeight: 36 })
             .padding({ left: 16, right: 16, top: 8, bottom: 8 })
@@ -323,7 +323,7 @@ export struct RecordDetailPage {
         .margin({ top: Space.M })
 
         Text('网络恢复后点这里重新提交；服务端结果为准。')
-          .fontSize(13)
+          .fontSize(FontSize.CAPTION)
           .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
           .margin({ top: Space.XS })
@@ -363,7 +363,7 @@ export struct RecordDetailPage {
 
         Row() {
           Text('删除记录')
-            .fontSize(15)
+            .fontSize(FontSize.SMALL)
             .fontColor(ThemeService.tokens().danger)
             .height(48)
             .onClick(() => {
