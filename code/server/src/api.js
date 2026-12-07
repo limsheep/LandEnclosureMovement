@@ -316,6 +316,7 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
   });
 
   router.get('/admin/ui', (req, res) => {
+    res.set('cache-control', 'no-store');
     res.type('html').send(adminHtml());
   });
 

@@ -27,16 +27,19 @@ export function adminHtml() {
   .stats{display:flex;gap:10px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line);color:var(--muted);font-size:13px}
   .stats b{color:var(--ink)}
   #list{overflow:auto;padding:6px 10px 14px;flex:1}
-  .item{padding:11px 10px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:9px}
+  .item{padding:11px 10px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:9px;
+    display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:9px;align-items:start}
   .item:hover{background:#f7f2e8}.item.active{background:#efe6d7}
   .row1{display:flex;gap:8px;align-items:center}.row1 .title{font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .badge{font-size:12px;padding:2px 7px;border-radius:99px;background:#eee7da;color:#5d574d;white-space:nowrap}
   .badge.new{background:#fde4e0;color:#a3291f}.badge.in_progress{background:#fff0cf;color:#7a5513}
   .badge.resolved{background:#dff1e6;color:#1f6b45}.badge.closed{background:#e8e5df;color:#6c655b}
   .meta{font-size:12px;color:var(--muted);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .item .line{display:flex;gap:9px;align-items:flex-start}
   .item .body{flex:1;min-width:0}
   .item .pick,.batch input[type=checkbox]{width:16px;height:16px;min-width:16px;padding:0;margin:0;border:0;background:transparent;flex:0 0 auto;accent-color:#17211b;cursor:pointer}
+  .item>.pick{margin-top:4px}
+  .item>.badge{margin-top:1px}
+  @media(max-width:1180px){.batch input[type=text]{flex:1 1 100%;order:4}}
   .batch input[type=text]{width:auto;flex:1;min-width:200px}
   .batch select{width:auto;min-width:120px;padding:6px 8px}
   .batch{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line);background:#fbf7ef}
@@ -194,13 +197,13 @@ export function adminHtml() {
         var active = item.id === currentId ? ' active' : '';
         var checked = selected[item.id] ? ' checked' : '';
         return '<div class="item' + active + '" data-id="' + esc(item.id) + '">' +
-          '<div class="line"><input type="checkbox" class="pick" data-id="' + esc(item.id) + '"' + checked + '>' +
-          '<div class="body"><div class="row1"><span class="title">' + esc(item.content).slice(0, 80) + '</span>' +
-          '<span class="badge ' + esc(item.status) + '">' + esc(statusLabel[item.status] || item.status) + '</span></div>' +
+          '<input type="checkbox" class="pick" data-id="' + esc(item.id) + '"' + checked + '>' +
+          '<div class="body"><div class="row1"><span class="title">' + esc(item.content).slice(0, 80) + '</span></div>' +
           '<div class="meta">' + esc(typeLabel[item.type] || item.type) + ' · ' +
           esc(categoryLabel[item.category] || item.category) + ' · ' +
           esc(item.nicknameSnapshot || '用户') + ' · v' + esc(item.appVersion || '-') + ' · ' +
-          esc(item.createdAt) + (item.logText ? ' · 含日志' : '') + '</div></div></div>';
+          esc(item.createdAt) + (item.logText ? ' · 含日志' : '') + '</div></div>' +
+          '<span class="badge ' + esc(item.status) + '">' + esc(statusLabel[item.status] || item.status) + '</span></div>';
       }).join('');
       updateBatch();
     } catch (e) {
