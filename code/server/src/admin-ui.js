@@ -85,6 +85,7 @@ export function adminHtml() {
         <option value="issue">问题</option>
         <option value="suggestion">建议</option>
       </select>
+      <button class="primary" id="exportBtn" title="按当前筛选条件导出全部反馈">导出 Excel</button>
     </div>
     <div class="stats" id="stats"></div>
     <div id="list"><div class="empty">加载中…</div></div>
@@ -181,6 +182,48 @@ export function adminHtml() {
       document.getElementById('list').innerHTML = '<div class="empty">' + esc(e.message) + '</div>';
     }
   }
+  /**
+   * 一键导出：带令牌取 xlsx，用 blob 下载。
+   * 不把令牌拼进 URL（会被浏览器历史与日志记下来），所以走 fetch。
+   */
+  async function exportExcel() {
+    var button = document.getElementById('exportBtn');
+    var q = encodeURIComponent(document.getElementById('q').value.trim());
+    var status = document.getElementById('status').value;
+    var type = document.getElementById('type').value;
+    var original = button.textContent;
+    button.disabled = true;
+    button.textContent = '导出中…';
+    try {
+      var res = await fetch(API + '/admin/feedback/export.xlsx?q=' + q + '&status=' + status +
+        '&type=' + type, { headers: { 'x-admin-token': token } });
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) { showLogin('令牌无效或已过期'); return; }
+        var message = '导出失败（' + res.status + '）';
+        try {
+          var data = await res.json();
+          if (data && data.message) { message = data.message; }
+        } catch (ignore) { /* 非 JSON，用状态码 */ }
+        alert(message);
+        return;
+      }
+      var blob = await res.blob();
+      var stamp = new Date().toISOString().slice(0, 10);
+      var link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = '反馈-' + stamp + '.xlsx';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(function () { URL.revokeObjectURL(link.href); }, 10000);
+    } catch (e) {
+      alert('导出失败：' + e.message);
+    } finally {
+      button.disabled = false;
+      button.textContent = original;
+    }
+  }
+
   async function openDetail(id) {
     currentId = id;
     await loadList();
@@ -289,6 +332,7 @@ export function adminHtml() {
     sessionStorage.removeItem('le-admin-token'); token = ''; currentId = ''; showLogin('');
   };
   document.getElementById('refresh').onclick = function () { loadStats(); loadList(); };
+  document.getElementById('exportBtn').onclick = exportExcel;
   document.getElementById('q').addEventListener('input', schedule);
   document.getElementById('status').addEventListener('change', loadList);
   document.getElementById('type').addEventListener('change', loadList);

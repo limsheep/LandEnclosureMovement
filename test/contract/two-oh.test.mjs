@@ -234,6 +234,35 @@ test('EXP-FEEDBACK-13 反馈可附截图：客户端选图压缩上传，后台�
   assert.ok(adminUi.includes('URL.createObjectURL'), '后台用 blob 展示截图');
 });
 
+test('EXP-FEEDBACK-14 后台一键导出：按筛选导出 xlsx，明细与统计两张表', () => {
+  const api = readHarmony('../../code/server/src/api.js');
+  assert.ok(api.includes("router.get('/admin/feedback/export.xlsx'"),
+    '缺少导出路由');
+  assert.ok(api.indexOf("'/admin/feedback/export.xlsx'") < api.indexOf("'/admin/feedback/:id'"),
+    '导出路由要排在 :id 之前，否则会被当成 id');
+  assert.ok(api.includes('store.listFeedback({ status, type, q, limit, offset: 0 })'),
+    '导出复用同一套筛选，不另写一套查询');
+  assert.ok(api.includes("'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'"),
+    '要声明 xlsx 的 content type');
+  assert.ok(api.includes("filename*=UTF-8"), '中文文件名按 RFC 5987');
+  assert.ok(api.includes('name: \'反馈明细\'') && api.includes('name: \'统计\''),
+    '导出两张表：明细与统计');
+  assert.ok(api.includes('shanghaiTimeText('), '时间按北京时间写，避免对不上');
+
+  const xlsx = readHarmony('../../code/server/src/xlsx.js');
+  assert.ok(xlsx.includes('export function buildXlsx('), '缺少工作簿生成器');
+  assert.ok(xlsx.includes('export function zipParts('), '自己拼 zip，不引第三方依赖');
+  assert.ok(xlsx.includes('deflateRawSync'), '用 node:zlib 压缩');
+  assert.ok(xlsx.includes('t="inlineStr"'), '单元格用 inlineStr');
+  assert.ok(xlsx.includes('state="frozen"'), '表头冻结');
+
+  const adminUi = readHarmony('../../code/server/src/admin-ui.js');
+  assert.ok(adminUi.includes('id="exportBtn"'), '后台工具栏要有导出按钮');
+  assert.ok(adminUi.includes('/admin/feedback/export.xlsx?q='), '按钮调用导出接口');
+  assert.ok(adminUi.includes("'x-admin-token': token"), '导出带管理员令牌');
+  assert.ok(!adminUi.includes('export.xlsx?token='), '不要把令牌拼进 URL');
+});
+
 test('EXP-VERSION-03 客户端「我的」与反馈详情都展示当前版本', () => {
   const mine = readEts('pages/MinePage.ets');
   assert.ok(mine.includes('AppVersion.NAME'));

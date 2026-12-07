@@ -31,6 +31,7 @@ import {
 import { emblemById } from './emblems.js';
 import { publicUser, sessionPreview, sessionSummary } from './store.js';
 import { bboxOfGeometry, simplifyGeometry } from './geo.js';
+import { buildXlsx } from './xlsx.js';
 
 function asyncHandler(fn) {
   return (req, res, next) => {
@@ -131,6 +132,89 @@ function positiveIntEnv(name, fallback) {
   return Number.isInteger(raw) && raw > 0 ? raw : fallback;
 }
 const FEEDBACK_RATE_LIMIT_PER_HOUR = positiveIntEnv('FEEDBACK_RATE_LIMIT', 30);
+const FEEDBACK_STATUS_LABEL = Object.freeze({
+  new: '新反馈',
+  in_progress: '处理中',
+  resolved: '已解决',
+  closed: '已关闭'
+});
+const FEEDBACK_TYPE_LABEL = Object.freeze({ issue: '问题', suggestion: '建议' });
+const FEEDBACK_CATEGORY_LABEL = Object.freeze({
+  login: '登录',
+  location: '定位',
+  map: '地图',
+  settlement: '结算',
+  record: '记录',
+  performance: '性能',
+  account: '账号',
+  other: '其他'
+});
+
+/** 导出时间统一按北京时间写，避免运营看到 UTC 时间对不上。 */
+function shanghaiTimeText(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return String(iso ?? '');
+  }
+  return date.toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai' });
+}
+
+function shanghaiStamp(now = new Date()) {
+  return now.toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai' })
+    .replace(' ', '-')
+    .replaceAll(':', '');
+}
+
+const FEEDBACK_EXPORT_HEADERS = ['提交时间', '类型', '分类', '状态', '昵称', '用户ID', '联系方式',
+  '内容', '截图数', 'App 版本', '平台', '机型', '系统', '管理员备注', '回复', '反馈ID'];
+const FEEDBACK_EXPORT_WIDTHS = [19, 8, 8, 8, 14, 38, 22, 60, 8, 11, 12, 18, 16, 24, 30, 38];
+
+function feedbackExportRows(items) {
+  return items.map((item) => [
+    shanghaiTimeText(item.createdAt),
+    FEEDBACK_TYPE_LABEL[item.type] ?? item.type,
+    FEEDBACK_CATEGORY_LABEL[item.category] ?? item.category,
+    FEEDBACK_STATUS_LABEL[item.status] ?? item.status,
+    item.nicknameSnapshot ?? '',
+    item.userId ?? '',
+    item.contact ?? '',
+    item.content ?? '',
+    Array.isArray(item.images) ? item.images.length : 0,
+    item.appVersion ?? '',
+    item.platform ?? '',
+    item.deviceModel ?? '',
+    item.osVersion ?? '',
+    item.adminNote ?? '',
+    item.reply ?? '',
+    item.id
+  ]);
+}
+
+function feedbackSummaryRows({ items, total, filter }) {
+  const countBy = (getter) => {
+    const map = new Map();
+    for (const item of items) {
+      const key = getter(item);
+      map.set(key, (map.get(key) ?? 0) + 1);
+    }
+    return map;
+  };
+  const rows = [
+    ['项目', '值'],
+    ['导出时间', shanghaiTimeText(new Date().toISOString())],
+    ['筛选状态', filter.status === null ? '全部' : (FEEDBACK_STATUS_LABEL[filter.status] ?? filter.status)],
+    ['筛选类型', filter.type === null ? '全部' : (FEEDBACK_TYPE_LABEL[filter.type] ?? filter.type)],
+    ['搜索词', filter.q.length > 0 ? filter.q : '（无）'],
+    ['条数', total]
+  ];
+  for (const [key, count] of countBy((item) => item.status)) {
+    rows.push(['状态 · ' + (FEEDBACK_STATUS_LABEL[key] ?? key), count]);
+  }
+  for (const [key, count] of countBy((item) => item.type)) {
+    rows.push(['类型 · ' + (FEEDBACK_TYPE_LABEL[key] ?? key), count]);
+  }
+  return rows;
+}
 
 function avatarMagicMatches(buffer, ext) {
   if (ext === 'jpg') {
@@ -242,6 +326,45 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
         return copy;
       })
     });
+  });
+
+  /**
+   * 导出：按当前筛选把全部反馈导成 xlsx。
+   * 令牌走请求头（后台按钮已经是这个约定），这里不接 query 里的令牌。
+   */
+  router.get('/admin/feedback/export.xlsx', (req, res) => {
+    const status = typeof req.query.status === 'string' && req.query.status.length > 0
+      ? req.query.status : null;
+    const type = typeof req.query.type === 'string' && req.query.type.length > 0
+      ? req.query.type : null;
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const limit = 20000;
+    const result = store.listFeedback({ status, type, q, limit, offset: 0 });
+    const stamp = shanghaiStamp();
+    const body = buildXlsx({
+      sheets: [
+        {
+          name: '反馈明细',
+          widths: FEEDBACK_EXPORT_WIDTHS,
+          rows: [FEEDBACK_EXPORT_HEADERS].concat(feedbackExportRows(result.items))
+        },
+        {
+          name: '统计',
+          widths: [28, 24],
+          rows: feedbackSummaryRows({
+            items: result.items,
+            total: result.total,
+            filter: { status, type, q }
+          })
+        }
+      ]
+    });
+    const fileName = '反馈-' + stamp + '.xlsx';
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition',
+      'attachment; filename="feedback-' + stamp + ".xlsx\"; filename*=UTF-8''" + encodeURIComponent(fileName));
+    res.setHeader('Cache-Control', 'no-store');
+    res.end(body);
   });
 
   router.get('/admin/feedback/:id', (req, res) => {
