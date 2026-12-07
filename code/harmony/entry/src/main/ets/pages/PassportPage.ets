@@ -84,36 +84,36 @@ export struct PassportPage {
 
   @Builder
   stampCell(stamp: StampItem) {
-    Column({ space: 5 }) {
+    Column({ space: 6 }) {
       Stack({ alignContent: Alignment.Center }) {
         Circle()
           .width(46)
           .height(46)
-          .fill(stamp.earned ? ThemeService.tokens().accent : Color.Transparent)
-          .stroke(stamp.earned ? ThemeService.tokens().accent : this.tokens().line)
+          .fill(stamp.earned ? this.tokens().accent : Color.Transparent)
+          .stroke(stamp.earned ? this.tokens().accent : this.tokens().line)
           .strokeWidth(1)
           .opacity(stamp.earned ? 0.18 : 1)
         Circle()
           .width(38)
           .height(38)
           .fill(Color.Transparent)
-          .stroke(stamp.earned ? ThemeService.tokens().accent : this.tokens().line)
+          .stroke(stamp.earned ? this.tokens().accent : this.tokens().line)
           .strokeWidth(1)
         Text(stamp.earned ? stamp.name.substring(0, 1) : '？')
           .fontSize(FontSize.BODY)
           .fontWeight(FontWeight.Medium)
-          .fontColor(stamp.earned ? ThemeService.tokens().accent : this.tokens().textSecondary)
+          .fontColor(stamp.earned ? this.tokens().accent : this.tokens().textSecondary)
+          .textAlign(TextAlign.Center)
+          .width(38)
       }
       .width(46)
       .height(46)
 
       AppText({ text: stamp.name, role: 'caption', color: stamp.earned ? this.tokens().text : this.tokens().textSecondary,
-        textAlignValue: TextAlign.Center, maxLinesValue: 1, ellipsisValue: true })
-        .width('100%')
+        textAlignValue: TextAlign.Center, maxLinesValue: 1, ellipsisValue: true, textWidth: '100%' })
       AppText({ text: stamp.earned ? '已获得' : '未解锁', role: 'micro',
-        color: stamp.earned ? ThemeService.tokens().accent : this.tokens().textSecondary,
-        textAlignValue: TextAlign.Center })
-        .width('100%')
+        color: stamp.earned ? this.tokens().accent : this.tokens().textSecondary,
+        textAlignValue: TextAlign.Center, textWidth: '100%' })
     }
     .width('100%')
     .padding({ top: 6, bottom: 6 })
@@ -234,8 +234,8 @@ export struct PassportPage {
             }, (stamp: StampItem) => stamp.id)
           }
           .columnsTemplate('1fr 1fr 1fr 1fr')
-          .columnsGap(8)
-          .rowsGap(8)
+          .columnsGap(4)
+          .rowsGap(12)
           .width('100%')
           .layoutWeight(1)
           .padding({ left: 12, right: 12 })
