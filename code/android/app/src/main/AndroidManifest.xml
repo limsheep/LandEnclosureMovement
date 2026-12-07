@@ -55,6 +55,9 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:path="/oauth2redirect"
+                    android:scheme="com.huawei.apps.120144523" />
+                <data
+                    android:path="/oauth2redirect"
                     android:scheme="com.huawei.apps.2099270898040218048" />
             </intent-filter>
         </activity>

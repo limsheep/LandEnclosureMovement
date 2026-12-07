@@ -246,3 +246,52 @@ test('华为校验服务不可用时返回 503，而不是放行', async () => {
     idToken: makeToken(basePayload())
   }), 503);
 });
+
+test('多客户端：鸿蒙与安卓两个 AGC 应用，code 换 token 逐个 client 试到命中', async () => {
+  const idToken = makeToken(basePayload({ aud: '120144523', sub: 'huawei-android' }));
+  const seen = [];
+  const fetchImpl = async (url, options) => {
+    if (url === 'https://jwks.test/certs') {
+      return response({ keys: [jwk] });
+    }
+    if (url === 'https://token.test/oauth2/v3/token') {
+      const body = String(options.body);
+      seen.push(body);
+      if (body.includes('client_id=harmony-app')) {
+        return response({ error: '1101', error_description: 'invalid code' }, 400);
+      }
+      return response({ id_token: idToken, access_token: 'access' });
+    }
+    throw new Error('unexpected fetch ' + url);
+  };
+  const auth = createHuaweiAuth({
+    ...config({ clientId: 'harmony-app', clientSecret: 'secret-h' }),
+    clients: [
+      { clientId: 'harmony-app', clientSecret: 'secret-h', redirectUri: '' },
+      {
+        clientId: '120144523',
+        clientSecret: 'secret-a',
+        redirectUri: 'com.huawei.apps.120144523:/oauth2redirect'
+      }
+    ]
+  }, { fetchImpl });
+  const result = await auth.authenticate({ code: 'android-code' });
+  assert.equal(result.openId, 'huawei:huawei-android');
+  assert.equal(seen.length, 2, '两个 client 各试一次');
+  assert.match(seen[1], /client_id=120144523/);
+  assert.match(seen[1], /redirect_uri=com\.huawei\.apps\.120144523%3A%2Foauth2redirect/);
+});
+
+test('多客户端：只验 idToken 时，任一客户端 aud 都接受，陌生 aud 拒绝', async () => {
+  const auth = createHuaweiAuth({
+    ...config({ clientId: 'harmony-app' }),
+    clients: [{ clientId: 'harmony-app' }, { clientId: '120144523' }]
+  }, { fetchImpl: jwksFetch({ calls: 0 }) });
+  const okResult = await auth.authenticate({
+    idToken: makeToken(basePayload({ aud: '120144523', sub: 'android-only' }))
+  });
+  assert.equal(okResult.openId, 'huawei:android-only');
+  await expectAuthError(auth.authenticate({
+    idToken: makeToken(basePayload({ aud: 'unknown-app' }))
+  }));
+});

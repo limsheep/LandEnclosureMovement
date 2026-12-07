@@ -26,12 +26,12 @@ const DEFAULT_TOKEN_ENDPOINT = 'https://oauth-login.cloud.huawei.com/oauth2/v3/t
 const JWKS_TTL_MS = 60 * 60 * 1000;
 const CLOCK_SKEW_S = 60;
 
-function readSecret(env) {
-  const direct = (env.HUAWEI_CLIENT_SECRET ?? '').trim();
+function readSecret(env, directKey = 'HUAWEI_CLIENT_SECRET', fileKey = 'HUAWEI_CLIENT_SECRET_FILE') {
+  const direct = (env[directKey] ?? '').trim();
   if (direct.length > 0) {
     return direct;
   }
-  const file = (env.HUAWEI_CLIENT_SECRET_FILE ?? '').trim();
+  const file = (env[fileKey] ?? '').trim();
   if (file.length === 0) {
     return '';
   }
@@ -42,15 +42,35 @@ function readSecret(env) {
   }
 }
 
+/**
+ * 一个客户端 = 一套 OAuth 凭据。鸿蒙端与安卓端是两个 AGC 应用，
+ * authorize 的 client_id 不同，换 id_token 时必须用同一套 client_id/secret，
+ * 所以这里支持配置多个客户端，code 换 token 时逐个尝试。
+ */
 export function huaweiConfigFromEnv(env = process.env) {
   const timeoutValue = Number(env.HUAWEI_TIMEOUT_MS ?? 8000);
-  return {
+  const primary = {
     clientId: (env.HUAWEI_CLIENT_ID || DEFAULT_CLIENT_ID).trim(),
     clientSecret: readSecret(env),
+    redirectUri: (env.HUAWEI_REDIRECT_URI ?? '').trim()
+  };
+  const clients = [primary];
+  const androidId = (env.HUAWEI_ANDROID_CLIENT_ID ?? '').trim();
+  if (androidId.length > 0) {
+    clients.push({
+      clientId: androidId,
+      clientSecret: readSecret(env, 'HUAWEI_ANDROID_CLIENT_SECRET', 'HUAWEI_ANDROID_CLIENT_SECRET_FILE'),
+      redirectUri: (env.HUAWEI_ANDROID_REDIRECT_URI ?? '').trim()
+    });
+  }
+  return {
+    clientId: primary.clientId,
+    clientSecret: primary.clientSecret,
+    clients,
     issuer: (env.HUAWEI_ISSUER || DEFAULT_ISSUER).trim(),
     jwksUri: (env.HUAWEI_JWKS_URI || DEFAULT_JWKS_URI).trim(),
     tokenEndpoint: (env.HUAWEI_TOKEN_ENDPOINT || DEFAULT_TOKEN_ENDPOINT).trim(),
-    redirectUri: (env.HUAWEI_REDIRECT_URI ?? '').trim(),
+    redirectUri: primary.redirectUri,
     timeoutMs: Number.isFinite(timeoutValue) && timeoutValue > 0 ? timeoutValue : 8000
   };
 }
@@ -151,7 +171,7 @@ export function createHuaweiAuth(config, deps = {}) {
     }
   }
 
-  async function verifyIdToken(idToken) {
+  async function verifyIdToken(idToken, allowedClientIds = null) {
     if (typeof idToken !== 'string' || idToken.length === 0) {
       throw authFailed('缺少华为账号 ID Token');
     }
@@ -204,8 +224,11 @@ export function createHuaweiAuth(config, deps = {}) {
       reject('iss=' + payload.iss);
     }
     const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud];
-    if (!audiences.includes(config.clientId)) {
-      reject('aud=' + JSON.stringify(payload.aud) + ' expected=' + config.clientId);
+    const expected = Array.isArray(allowedClientIds) && allowedClientIds.length > 0
+      ? allowedClientIds
+      : [config.clientId];
+    if (!audiences.some((aud) => expected.includes(aud))) {
+      reject('aud=' + JSON.stringify(payload.aud) + ' expected=' + expected.join(','));
     }
     if (typeof payload.exp !== 'number' || payload.exp < nowSeconds - CLOCK_SKEW_S) {
       reject('expired exp=' + payload.exp + ' now=' + nowSeconds);
@@ -219,18 +242,18 @@ export function createHuaweiAuth(config, deps = {}) {
     return payload;
   }
 
-  async function exchangeCode(code) {
+  async function exchangeCode(code, client) {
     if (typeof code !== 'string' || code.length === 0) {
       throw authFailed('缺少华为账号授权码');
     }
     const body = new URLSearchParams({
       grant_type: 'authorization_code',
       code,
-      client_id: config.clientId,
-      client_secret: config.clientSecret
+      client_id: client.clientId,
+      client_secret: client.clientSecret
     });
-    if (config.redirectUri.length > 0) {
-      body.set('redirect_uri', config.redirectUri);
+    if (client.redirectUri.length > 0) {
+      body.set('redirect_uri', client.redirectUri);
     }
     let response;
     try {
@@ -276,16 +299,35 @@ export function createHuaweiAuth(config, deps = {}) {
     async authenticate(input) {
       const code = typeof input?.code === 'string' ? input.code : '';
       let idToken = typeof input?.idToken === 'string' ? input.idToken : '';
-      if (config.clientSecret.length > 0) {
+      const clients = Array.isArray(config.clients) && config.clients.length > 0
+        ? config.clients
+        : [{ clientId: config.clientId, clientSecret: config.clientSecret, redirectUri: config.redirectUri }];
+      const exchangers = clients.filter((client) => (client.clientSecret ?? '').length > 0);
+      if (exchangers.length > 0) {
         if (code.length === 0) {
           throw authFailed('缺少华为账号授权码');
         }
-        idToken = await exchangeCode(code);
+        // 鸿蒙与安卓是两个 AGC 应用，code 绑定发起 authorize 的 client_id，
+        // 这里逐个客户端试，第一个换到 id_token 的即命中。
+        idToken = '';
+        let failure = null;
+        for (const client of exchangers) {
+          try {
+            idToken = await exchangeCode(code, client);
+            failure = null;
+            break;
+          } catch (error) {
+            failure = error;
+          }
+        }
+        if (idToken.length === 0) {
+          throw failure ?? authFailed('华为账号授权码校验没有通过');
+        }
       }
       if (idToken.length === 0 && code.length === 0) {
         throw authFailed('缺少华为账号授权码或 ID Token');
       }
-      const payload = await verifyIdToken(idToken);
+      const payload = await verifyIdToken(idToken, clients.map((client) => client.clientId));
       return { openId: 'huawei:' + payload.sub };
     }
   };

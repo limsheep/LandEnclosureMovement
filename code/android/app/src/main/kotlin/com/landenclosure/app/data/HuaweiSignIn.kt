@@ -159,9 +159,14 @@ object HuaweiSignIn {
  */
 object HuaweiWebAuth {
 
-    /** 服务端回调地址：必须与 AGC 里登记的回调地址完全一致。 */
+    /**
+     * 回调地址：华为账号只认 AGC 里登记过的值。我们登记的是 Android 应用的
+     * 自定义 scheme（scheme 里的数字是 AGC 的 oauth_client.client_id，也就是
+     * app_id）。之前用 `https://<服务器>/v1/auth/huawei/callback` 会被华为拒成
+     * {"error":1101,"error_description":"redirect_uri not registered"}。
+     */
     fun redirectUri(): String =
-        BuildConfig.API_BASE.trimEnd('/') + "/auth/huawei/callback"
+        "com.huawei.apps." + BuildConfig.HUAWEI_OAUTH_CLIENT_ID + ":/oauth2redirect"
 
     fun authorizeUrl(state: String): String {
         // 注意：authorize 端点只接受 AGC 的应用 ID（如 120144523）。
@@ -173,8 +178,7 @@ object HuaweiWebAuth {
             "&client_id=" + Uri.encode(clientId) +
             "&redirect_uri=" + Uri.encode(redirectUri()) +
             "&scope=" + Uri.encode("openid profile") +
-            "&state=" + Uri.encode(state) +
-            "&access_type=offline"
+            "&state=" + Uri.encode(state)
     }
 
     fun launch(context: Context, state: String) {
