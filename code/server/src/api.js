@@ -221,6 +221,22 @@ function feedbackExportRows(items) {
   ]);
 }
 
+function feedbackPlatformFilter(value) {
+  if (typeof value !== 'string' || value.length === 0) {
+    return null;
+  }
+  const lowered = value.toLowerCase();
+  if (lowered === 'harmony' || lowered === 'harmonyos' || lowered === '鸿蒙') {
+    return 'harmony';
+  }
+  if (lowered === 'android' || lowered === '安卓') {
+    return 'android';
+  }
+  throw badRequest('platform 只能是 harmony 或 android');
+}
+
+const FEEDBACK_PLATFORM_LABEL = Object.freeze({ harmony: '鸿蒙', android: '安卓' });
+
 function feedbackSummaryRows({ items, total, filter }) {
   const countBy = (key) => {
     const map = new Map();
@@ -236,7 +252,9 @@ function feedbackSummaryRows({ items, total, filter }) {
     ['筛选状态', filter.status === null ? '全部' : (FEEDBACK_STATUS_LABEL[filter.status] ?? filter.status)],
     ['筛选类型', filter.type === null ? '全部' : (FEEDBACK_TYPE_LABEL[filter.type] ?? filter.type)],
     ['搜索词', filter.q.length > 0 ? filter.q : '（无）'],
-    ['条数', total]
+    ['条数', total],
+    ['平台', filter.platform === null ? '全部'
+      : (FEEDBACK_PLATFORM_LABEL[filter.platform] ?? filter.platform)]
   ];
   for (const [status, count] of countBy('status')) {
     rows.push([`状态 · ${FEEDBACK_STATUS_LABEL[status] ?? status}`, count]);
@@ -346,10 +364,11 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
       ? req.query.status : null;
     const type = typeof req.query.type === 'string' && req.query.type.length > 0
       ? req.query.type : null;
+    const platform = feedbackPlatformFilter(req.query.platform);
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
     const offset = Math.max(0, Number(req.query.offset) || 0);
-    const result = store.listFeedback({ status, type, q, limit, offset });
+    const result = store.listFeedback({ status, type, platform, q, limit, offset });
     res.json({
       total: result.total,
       items: result.items.map((item) => {
@@ -369,9 +388,10 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
       ? req.query.status : null;
     const type = typeof req.query.type === 'string' && req.query.type.length > 0
       ? req.query.type : null;
+    const platform = feedbackPlatformFilter(req.query.platform);
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const limit = Math.min(20000, Math.max(1, Number(req.query.limit) || 20000));
-    const result = store.listFeedback({ status, type, q, limit, offset: 0 });
+    const result = store.listFeedback({ status, type, platform, q, limit, offset: 0 });
     const workbook = buildXlsx({
       sheets: [
         {
@@ -382,7 +402,7 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
         {
           name: '统计',
           rows: feedbackSummaryRows({ items: result.items, total: result.total, filter: {
-            status, type, q
+            status, type, platform, q
           } }),
           widths: [24, 40]
         }

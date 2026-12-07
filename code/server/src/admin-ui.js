@@ -91,6 +91,11 @@ export function adminHtml() {
         <option value="resolved">已解决</option>
         <option value="closed">已关闭</option>
       </select>
+      <select id="platform">
+        <option value="">全部系统</option>
+        <option value="harmony">鸿蒙</option>
+        <option value="android">安卓</option>
+      </select>
       <select id="type">
         <option value="">全部类型</option>
         <option value="issue">问题</option>
@@ -188,7 +193,9 @@ export function adminHtml() {
     var q = encodeURIComponent(document.getElementById('q').value.trim());
     var status = document.getElementById('status').value;
     var type = document.getElementById('type').value;
-    var path = '/admin/feedback?limit=100&q=' + q + '&status=' + status + '&type=' + type;
+    var platform = document.getElementById('platform').value;
+    var path = '/admin/feedback?limit=100&q=' + q + '&status=' + status + '&type=' + type +
+      '&platform=' + platform;
     try {
       var data = await api(path);
       var list = document.getElementById('list');
@@ -220,12 +227,13 @@ export function adminHtml() {
     var q = encodeURIComponent(document.getElementById('q').value.trim());
     var status = document.getElementById('status').value;
     var type = document.getElementById('type').value;
+    var platform = document.getElementById('platform').value;
     var original = button.textContent;
     button.disabled = true;
     button.textContent = '导出中…';
     try {
       var res = await fetch(API + '/admin/feedback/export.xlsx?q=' + q + '&status=' + status +
-        '&type=' + type, { headers: { 'x-admin-token': token } });
+        '&type=' + type + '&platform=' + platform, { headers: { 'x-admin-token': token } });
       if (!res.ok) {
         if (res.status === 401 || res.status === 403) { showLogin('令牌无效或已过期'); return; }
         var message = '导出失败（' + res.status + '）';

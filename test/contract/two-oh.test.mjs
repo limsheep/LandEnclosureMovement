@@ -240,7 +240,7 @@ test('EXP-FEEDBACK-14 后台一键导出：按筛选导出 xlsx，明细与统�
     '缺少导出路由');
   assert.ok(api.indexOf("'/admin/feedback/export.xlsx'") < api.indexOf("'/admin/feedback/:id'"),
     '导出路由要排在 :id 之前，否则会被当成 id');
-  assert.ok(api.includes('store.listFeedback({ status, type, q, limit, offset: 0 })'),
+  assert.ok(api.includes('store.listFeedback({ status, type, platform, q, limit, offset: 0 })'),
     '导出复用同一套筛选，不另写一套查询');
   assert.ok(api.includes("'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'"),
     '要声明 xlsx 的 content type');
@@ -284,6 +284,32 @@ test('EXP-FEEDBACK-15 后台多选批量改状态与答复：一次请求，缺�
 
   const batchTest = readHarmony('../../code/server/test/feedback-batch.test.js');
   assert.ok(batchTest.includes("'/me/feedback'"), '要从用户侧确认状态与答复真的露出来了');
+});
+
+test('EXP-FEEDBACK-16 后台按系统筛选：鸿蒙 / 安卓，列表与导出同一套条件', () => {
+  const api = readHarmony('../../code/server/src/api.js');
+  assert.ok(api.includes('function feedbackPlatformFilter('), '平台值要归一化，别让两种写法各算一套');
+  assert.ok(api.includes("throw badRequest('platform 只能是 harmony 或 android')"),
+    '只认鸿蒙与安卓，别的值报 400 而不是悄悄忽略');
+  const listRoute = api.slice(api.indexOf("router.get('/admin/feedback',"), api.indexOf("router.get('/admin/feedback/export.xlsx'"));
+  assert.ok(listRoute.includes('feedbackPlatformFilter(req.query.platform)'), '列表要认 platform');
+  assert.ok(listRoute.includes('store.listFeedback({ status, type, platform, q, limit, offset })'),
+    '列表把平台一起交给 store 过滤');
+  const exportRoute = api.slice(api.indexOf("router.get('/admin/feedback/export.xlsx'"), api.indexOf("router.post('/admin/feedback/batch'"));
+  assert.ok(exportRoute.includes('feedbackPlatformFilter(req.query.platform)'), '导出要认同一套平台条件');
+  assert.ok(exportRoute.includes('store.listFeedback({ status, type, platform, q, limit, offset: 0 })'),
+    '导出复用列表的筛选参数');
+
+  const store = readHarmony('../../code/server/src/store.js');
+  assert.ok(store.includes('platform = null'), 'listFeedback 要接平台参数');
+  assert.ok(store.includes('/harmony/i.test(String(item.platform'), '鸿蒙按大小写不敏感匹配');
+  assert.ok(store.includes('/android/i.test(String(item.platform'), '安卓按大小写不敏感匹配');
+
+  const adminUi = readHarmony('../../code/server/src/admin-ui.js');
+  assert.ok(adminUi.includes('id="platform"'), '后台要有系统筛选下拉');
+  assert.ok(adminUi.includes('<option value="harmony">鸿蒙</option>'));
+  assert.ok(adminUi.includes('<option value="android">安卓</option>'));
+  assert.ok(adminUi.includes("'&platform=' + platform"), '列表与导出都要带上平台条件');
 });
 
 test('EXP-VERSION-03 客户端「我的」与反馈详情都展示当前版本', () => {

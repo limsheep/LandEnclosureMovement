@@ -206,6 +206,7 @@
 | EXP-FEEDBACK-13 | 反馈截图 | 客户端可选最多 3 张、压到长边 1280 上传；服务端校验类型/大小/张数并落盘；后台用令牌查看；删反馈清文件 | 是（contract/two-oh + server） |
 | EXP-FEEDBACK-14 | 后台一键导出 | 后台工具栏「导出 Excel」按当前筛选条件导出 xlsx（明细 + 统计两张表），令牌走请求头；空表也能打开；服务端自拼 OOXML + zip，不引依赖 | 是（server/xlsx） |
 | EXP-FEEDBACK-15 | 后台多选批量处理 | 列表可多选（全选/单选），一次改状态并可写同一条答复；单条与批量共用同一套校验，最多 200 条，找不到的 id 回在 missing 里不整批失败；用户侧 /me/feedback 能看到新状态与答复 | 是（server/batch） |
+| EXP-FEEDBACK-16 | 后台按系统筛选 | 问题与建议后台可按系统筛「鸿蒙 / 安卓」，列表与导出共用同一套条件；其它值返回 400；老反馈没有 platform 时只出现在「全部系统」里 | 是（server/platform） |
 | EXP-VERSION-01 | 版本接口 | versionName/versionCode/buildNumber/updatedAt/changelog 齐全 | 是（experience/version） |
 | EXP-VERSION-02 | changelog 一致性 | 最新条目与当前版本一致，含日期与说明 | 是 |
 | EXP-VERSION-03 | 客户端版本展示 | 「我的」底部、反馈页、反馈详情都显示版本 | 是（contract/two-oh） |

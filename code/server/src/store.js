@@ -803,13 +803,19 @@ export function createStore({ filePath = null, avatarDir = null, pgPrimary = nul
       return item;
     },
 
-    listFeedback({ status = null, type = null, q = '', limit = 50, offset = 0 } = {}) {
+    listFeedback({ status = null, type = null, platform = null, q = '', limit = 50,
+      offset = 0 } = {}) {
       let list = db.feedback.slice();
       if (status) {
         list = list.filter((item) => item.status === status);
       }
       if (type) {
         list = list.filter((item) => item.type === type);
+      }
+      if (platform === 'harmony') {
+        list = list.filter((item) => /harmony/i.test(String(item.platform ?? '')));
+      } else if (platform === 'android') {
+        list = list.filter((item) => /android/i.test(String(item.platform ?? '')));
       }
       if (q) {
         const needle = q.toLowerCase();
