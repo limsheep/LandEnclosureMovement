@@ -31,3 +31,13 @@ __pycache__/
 Thumbs.db
 # Office 临时锁文件
 ~$*
+
+# 安卓工程构建产物与本机配置（2.4 起纳入源码管理，产物不入库）
+code/android/.gradle/
+code/android/.kotlin/
+code/android/build/
+code/android/app/build/
+code/android/dist/
+code/android/keystore/*.jks
+code/android/keystore/*.keystore
+code/android/**/local.properties

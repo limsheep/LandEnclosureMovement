@@ -125,11 +125,9 @@ export class MapStyle {
   }
 }
 
-/** 2.1 三主题 ID。UI 只引用语义 token，不直接引用原始色值。 */
+/** 2.4 起只保留一种材质：液态玻璃。 */
 export class Themes {
-  static readonly SYSTEM: string = 'system';
   static readonly GLASS: string = 'liquid_glass';
-  static readonly CLAY: string = 'clay';
 }
 
 /**
@@ -180,7 +178,7 @@ export class ThemeTokens {
   buttonHeight: number = 52;
   buttonRadius: number = 26;
   iconStroke: number = 1.5;
-  /** system | glass | clay */
+  /** 只剩 glass */
   material: string = 'glass';
   /** 动效倍率与过冲，供组件读取。 */
   motionScale: number = 1.0;
@@ -190,9 +188,6 @@ export class ThemeTokens {
     return this.material === 'glass';
   }
 
-  isClay(): boolean {
-    return this.material === 'clay';
-  }
 
   layer(sport: Sport): string {
     if (sport === Sport.Ride) {
@@ -225,12 +220,7 @@ export class ThemeTokens {
 /** 三主题 × 明暗的 token 库。 */
 export class ThemeLibrary {
   static get(id: string, dark: boolean): ThemeTokens {
-    if (id === Themes.SYSTEM) {
-      return dark ? ThemeLibrary.systemDark() : ThemeLibrary.systemLight();
-    }
-    if (id === Themes.CLAY) {
-      return dark ? ThemeLibrary.clayDark() : ThemeLibrary.clayLight();
-    }
+    // 2.4 起只保留液态玻璃：旧安装里存的其它主题 ID 一律回退到玻璃。
     return dark ? ThemeLibrary.glassDark() : ThemeLibrary.glassLight();
   }
 
@@ -240,21 +230,6 @@ export class ThemeLibrary {
     t.name = name;
     t.dark = dark;
     t.material = material;
-    if (material === 'clay') {
-      t.motionScale = 1.1;
-      t.overshoot = 0.025;
-      t.cardRadius = 24;
-      t.sheetRadius = 32;
-      t.buttonRadius = 26;
-      t.iconStroke = 2.0;
-    } else if (material === 'system') {
-      t.motionScale = 0.9;
-      t.overshoot = 0.008;
-      t.cardRadius = 16;
-      t.sheetRadius = 28;
-      t.buttonRadius = 26;
-      t.iconStroke = 1.75;
-    }
     return t;
   }
 
@@ -267,7 +242,7 @@ export class ThemeLibrary {
     t.overlay = ThemeTokens.rgba('#FFFFFF', 0.74);
     t.text = '#102018';
     t.textSecondary = '#4A5A52';
-    t.textTertiary = '#6F7F77';
+    t.textTertiary = '#5C6A62';
     t.line = 'rgba(16,32,24,0.12)';
     t.accent = '#8F6A24';
     t.accentText = '#6E4F1C';
@@ -318,134 +293,6 @@ export class ThemeLibrary {
     t.glassShadow = '#73000000';
     t.shadowColor = '#73000000';
     t.shadowRadius = 32;
-    t.shadowOffsetY = 12;
-    return t;
-  }
-
-  private static systemLight(): ThemeTokens {
-    const t = ThemeLibrary.base(Themes.SYSTEM, '默认系统', false, 'system');
-    t.canvas = '#F5F1E8';
-    t.surface = '#FBF8F1';
-    t.surfaceRaised = '#FFFDF8';
-    t.surfaceSunken = '#EBE4D6';
-    t.overlay = '#FBF8F1';
-    t.text = '#161D19';
-    t.textSecondary = '#5C675F';
-    t.textTertiary = '#7C857D';
-    t.line = '#DCD4C6';
-    t.accent = '#A67C2E';
-    t.accentText = '#7C5F2A';
-    t.danger = '#9E2B22';
-    t.run = '#C4402F';
-    t.ride = '#1F6F5C';
-    t.walk = '#B07A22';
-    t.onRun = '#FFFFFF';
-    t.onRide = '#FFFFFF';
-    t.onWalk = '#161D19';
-    t.glassThin = '#FBF8F1';
-    t.glassRegular = '#FBF8F1';
-    t.glassThick = '#FBF8F1';
-    t.glassBorder = '#DCD4C6';
-    t.glassHighlight = '#FFFFFF';
-    t.glassShadow = '#1F161D19';
-    t.shadowColor = '#1F161D19';
-    t.shadowRadius = 16;
-    t.shadowOffsetY = 4;
-    return t;
-  }
-
-  private static systemDark(): ThemeTokens {
-    const t = ThemeLibrary.base(Themes.SYSTEM, '默认系统', true, 'system');
-    t.canvas = '#0F1512';
-    t.surface = '#1A221D';
-    t.surfaceRaised = '#202A24';
-    t.surfaceSunken = '#151C18';
-    t.overlay = '#1A221D';
-    t.text = '#F3EEE3';
-    t.textSecondary = '#A8B2AA';
-    t.textTertiary = '#76827A';
-    t.line = '#2C352F';
-    t.accent = '#D0A75C';
-    t.accentText = '#D0A75C';
-    t.danger = '#D96A5A';
-    t.run = '#E0604C';
-    t.ride = '#3E9A80';
-    t.walk = '#D6A044';
-    t.onRun = '#0F1512';
-    t.onRide = '#0F1512';
-    t.onWalk = '#0F1512';
-    t.glassThin = '#1A221D';
-    t.glassRegular = '#1A221D';
-    t.glassThick = '#1A221D';
-    t.glassBorder = '#2C352F';
-    t.glassHighlight = '#2C352F';
-    t.glassShadow = '#66000000';
-    t.shadowColor = '#66000000';
-    t.shadowRadius = 24;
-    t.shadowOffsetY = 8;
-    return t;
-  }
-
-  private static clayLight(): ThemeTokens {
-    const t = ThemeLibrary.base(Themes.CLAY, '黏土拟态', false, 'clay');
-    t.canvas = '#EFE7DC';
-    t.surface = '#F7EFE3';
-    t.surfaceRaised = '#FBF5EB';
-    t.surfaceSunken = '#E4D8C8';
-    t.overlay = '#FBF5EB';
-    t.text = '#2A241E';
-    t.textSecondary = '#6B5F52';
-    t.textTertiary = '#8C7E6E';
-    t.line = 'rgba(120,94,66,0.14)';
-    t.accent = '#A97C33';
-    t.accentText = '#7C5A22';
-    t.danger = '#8A2E24';
-    t.run = '#B9523F';
-    t.ride = '#2F6F5E';
-    t.walk = '#B47C24';
-    t.onRun = '#FFFFFF';
-    t.onRide = '#FFFFFF';
-    t.onWalk = '#0F1512';
-    t.glassThin = '#F7EFE3';
-    t.glassRegular = '#F7EFE3';
-    t.glassThick = '#FBF5EB';
-    t.glassBorder = 'rgba(120,94,66,0.14)';
-    t.glassHighlight = '#A6FFFFFF';
-    t.glassShadow = '#24120908';
-    t.shadowColor = '#24120908';
-    t.shadowRadius = 20;
-    t.shadowOffsetY = 10;
-    return t;
-  }
-
-  private static clayDark(): ThemeTokens {
-    const t = ThemeLibrary.base(Themes.CLAY, '黏土拟态', true, 'clay');
-    t.canvas = '#1C1713';
-    t.surface = '#26201A';
-    t.surfaceRaised = '#2E2720';
-    t.surfaceSunken = '#211B16';
-    t.overlay = '#2E2720';
-    t.text = '#F4EBDD';
-    t.textSecondary = '#B9AA98';
-    t.textTertiary = '#8E7F6E';
-    t.line = 'rgba(255,255,255,0.08)';
-    t.accent = '#D6A75E';
-    t.accentText = '#E2BC7A';
-    t.danger = '#E08A7A';
-    t.run = '#D97A66';
-    t.ride = '#4F8F7C';
-    t.walk = '#C99A4A';
-    t.onRun = '#16100C';
-    t.onRide = '#16100C';
-    t.onWalk = '#16100C';
-    t.glassThin = '#26201A';
-    t.glassRegular = '#26201A';
-    t.glassThick = '#2E2720';
-    t.glassBorder = 'rgba(255,255,255,0.08)';
-    t.glassHighlight = '#14FFFFFF';
-    t.glassShadow = '#73000000';
-    t.shadowColor = '#73000000';
-    t.shadowRadius = 24;
     t.shadowOffsetY = 12;
     return t;
   }

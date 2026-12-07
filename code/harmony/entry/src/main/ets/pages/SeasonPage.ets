@@ -103,7 +103,7 @@ export struct SeasonPage {
         .margin({ left: 4 })
       Blank()
       Text('第 ' + this.summary.weekId)
-        .fontSize(10)
+        .fontSize(11)
         .fontColor(this.tokens().textSecondary)
         .maxLines(1)
         .margin({ left: 8 })
@@ -154,7 +154,7 @@ export struct SeasonPage {
         .color(this.tokens().layer(this.sport))
         .backgroundColor(this.tokens().line)
       Text('每日悬赏已完成 ' + this.completedBounties().toString() + ' / 3')
-        .fontSize(10)
+        .fontSize(11)
         .fontColor(this.tokens().textSecondary)
         .width('100%')
     }
@@ -198,7 +198,7 @@ export struct SeasonPage {
         .fontWeight(FontWeight.Medium)
         .fontColor(this.tokens().text)
       Text('装饰奖励')
-        .fontSize(10)
+        .fontSize(11)
         .fontColor(this.tokens().textSecondary)
         .margin({ left: 8 })
       Blank()
@@ -271,11 +271,11 @@ export struct SeasonPage {
         Row() {
           Text(Math.min(bounty.progress, bounty.target).toString() + ' / ' +
             bounty.target.toString())
-            .fontSize(10)
+            .fontSize(11)
             .fontColor(this.tokens().textSecondary)
           Blank()
           Text(this.relativeBounty(index) === 0 ? '左右滑动' : '')
-            .fontSize(10)
+            .fontSize(11)
             .fontColor(this.tokens().textTertiary)
         }
         .width('100%')
@@ -403,7 +403,7 @@ export struct SeasonPage {
       }
       .width('100%')
       Text(bounty.description)
-        .fontSize(10)
+        .fontSize(11)
         .fontColor(this.tokens().textSecondary)
         .width('100%')
       Progress({

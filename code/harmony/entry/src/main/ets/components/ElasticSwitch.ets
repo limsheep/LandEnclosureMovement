@@ -49,7 +49,7 @@ export struct ElasticSwitch {
   }
 
   private trackOn(t: ThemeTokens): string {
-    return t.isGlass() || t.isClay() ? t.accent : t.text;
+    return t.isGlass() ? t.accent : t.text;
   }
 
   private commit(target: number): void {
@@ -109,9 +109,11 @@ export struct ElasticSwitch {
         .scale({ x: this.stretch, y: this.scaleY })
     }
     .width(44)
-    .height(26)
+    .height(44)
+    .padding({ top: 9, bottom: 9 })
     .clip(false)
     .accessibilityText('开关，' + (this.isOn ? '开' : '关'))
+    .accessibilityLevel('yes')
     .onClick(() => {
       if (!this.moved) {
         this.commit(this.isOn ? 0 : 1);

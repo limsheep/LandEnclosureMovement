@@ -1,0 +1,11 @@
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+keystore.properties
+agconnect-services.json
+app/agconnect-services.json
+!dist/*.apk

@@ -76,7 +76,7 @@ export struct PrimaryButton {
       .width('100%')
       .borderRadius(this.tokens().buttonRadius)
       .shadow({
-        radius: this.tokens().isGlass() || this.tokens().isClay() ? this.tokens().shadowRadius : 0,
+        radius: this.tokens().isGlass() ? this.tokens().shadowRadius : 0,
         color: this.tokens().shadowColor,
         offsetX: 0,
         offsetY: this.tokens().shadowOffsetY

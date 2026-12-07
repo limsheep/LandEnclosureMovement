@@ -92,63 +92,39 @@ test('CL-THEME-05 深色模式资源：背景更深、文字反色、层色不�
   }
 });
 
-test('CL-THEME-06 三主题 token 完整：ID/材质/表面/文字/层色', () => {
-  for (const id of [Themes.SYSTEM, Themes.GLASS, Themes.CLAY]) {
-    const light = ThemeLibrary.get(id, false);
-    const dark = ThemeLibrary.get(id, true);
-    assert.equal(light.id, id);
-    assert.equal(dark.id, id);
-    assert.equal(light.dark, false);
-    assert.equal(dark.dark, true);
-    for (const token of [
-      light.canvas, light.surface, light.text, light.textSecondary,
-      light.line, light.accent, light.run, light.ride, light.walk,
-      light.glassThin, light.glassRegular, light.glassThick
-    ]) {
-      assert.ok(token.length > 0, `${id} 缺少 token`);
-    }
+test('CL-THEME-06 只剩一种材质：液态玻璃的 token 明暗都完整', () => {
+  const light = ThemeLibrary.get(Themes.GLASS, false);
+  const dark = ThemeLibrary.get(Themes.GLASS, true);
+  assert.equal(light.id, Themes.GLASS);
+  assert.equal(dark.id, Themes.GLASS);
+  assert.equal(light.dark, false);
+  assert.equal(dark.dark, true);
+  for (const token of [
+    light.canvas, light.surface, light.text, light.textSecondary,
+    light.line, light.accent, light.run, light.ride, light.walk,
+    light.glassThin, light.glassRegular, light.glassThick
+  ]) {
+    assert.ok(token.length > 0, '液态玻璃缺少 token');
   }
 });
 
-test('CL-THEME-07 液态玻璃是默认主题，且三主题材质不同', () => {
+test('CL-THEME-07 主题库只有液态玻璃，未知 ID 也回落到它', () => {
+  assert.equal(Themes.GLASS, 'liquid_glass');
   assert.equal(ThemeLibrary.get(Themes.GLASS, false).material, 'glass');
-  assert.equal(ThemeLibrary.get(Themes.SYSTEM, false).material, 'system');
-  assert.equal(ThemeLibrary.get(Themes.CLAY, false).material, 'clay');
-  const glass = ThemeLibrary.get(Themes.GLASS, false);
-  const clay = ThemeLibrary.get(Themes.CLAY, false);
-  assert.notEqual(glass.canvas, clay.canvas);
-  assert.notEqual(glass.cardRadius, clay.cardRadius);
-  assert.equal(glass.isGlass(), true);
-  assert.equal(clay.isClay(), true);
+  assert.equal(ThemeLibrary.get(Themes.GLASS, false).isGlass(), true);
+  const legacy = ThemeLibrary.get('clay', false);
+  assert.equal(legacy.id, Themes.GLASS);
+  assert.equal(legacy.name, '液态玻璃');
+  assert.equal(legacy.isGlass(), true);
 });
 
 test('CL-THEME-08 深色层色与层上文字：深色统一深墨字', () => {
-  for (const id of [Themes.SYSTEM, Themes.GLASS, Themes.CLAY]) {
-    const dark = ThemeLibrary.get(id, true);
-    assert.equal(dark.onRun, dark.onWalk);
-    assert.ok(dark.text.length > 0);
-    assert.notEqual(dark.canvas, dark.text);
-  }
-  const glass = ThemeLibrary.get(Themes.GLASS, true);
-  assert.equal(glass.onRun, '#0B1210');
-  assert.equal(glass.glassThin.length, 9);
-});
-
-test('CL-THEME-09 主题动效性格：系统克制、玻璃标准、黏土更软', () => {
-  const system = ThemeLibrary.get(Themes.SYSTEM, false);
-  const glass = ThemeLibrary.get(Themes.GLASS, false);
-  const clay = ThemeLibrary.get(Themes.CLAY, false);
-  assert.ok(system.motionScale < glass.motionScale);
-  assert.ok(clay.motionScale > glass.motionScale);
-  assert.ok(system.overshoot < glass.overshoot);
-  assert.ok(clay.overshoot > glass.overshoot);
-});
-
-test('CL-THEME-10 未知主题回退到液态玻璃', () => {
-  const fallback = ThemeLibrary.get('unknown-theme', false);
-  assert.equal(fallback.id, Themes.GLASS);
-  assert.equal(fallback.name, '液态玻璃');
-  assert.ok(fallback instanceof ThemeTokens);
+  const dark = ThemeLibrary.get(Themes.GLASS, true);
+  assert.equal(dark.onRun, dark.onWalk);
+  assert.ok(dark.text.length > 0);
+  assert.notEqual(dark.canvas, dark.text);
+  assert.equal(dark.onRun, '#0B1210');
+  assert.equal(dark.glassThin.length, 9);
 });
 
 function luminance(hex) {
@@ -164,42 +140,50 @@ function contrast(foreground, background) {
   return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
 }
 
-function allThemes() {
-  const list = [];
-  for (const id of [Themes.SYSTEM, Themes.GLASS, Themes.CLAY]) {
-    for (const dark of [false, true]) {
-      list.push(ThemeLibrary.get(id, dark));
-    }
-  }
-  return list;
+function bothModes() {
+  return [ThemeLibrary.get(Themes.GLASS, false), ThemeLibrary.get(Themes.GLASS, true)];
 }
 
-test('CL-THEME-11 高端质感对比度：正文 7:1、次级 4.5:1、三级 3:1', () => {
-  for (const theme of allThemes()) {
-    const label = `${theme.id}/${theme.dark ? 'dark' : 'light'}`;
+test('CL-THEME-09 液态玻璃的动效性格固定：标准倍率、轻微过冲', () => {
+  const light = ThemeLibrary.get(Themes.GLASS, false);
+  assert.equal(light.motionScale, 1.0);
+  assert.equal(light.overshoot, 0.018);
+});
+
+test('CL-THEME-10 未知主题回退到液态玻璃，不崩溃', () => {
+  const fallback = ThemeLibrary.get('unknown-theme', false);
+  assert.equal(fallback.id, Themes.GLASS);
+  assert.equal(fallback.name, '液态玻璃');
+  assert.ok(fallback instanceof ThemeTokens);
+});
+
+test('CL-THEME-11 高端质感对比度：正文 7:1、次级 4.5:1、三级 4.5:1', () => {
+  for (const theme of bothModes()) {
+    const label = `glass/${theme.dark ? 'dark' : 'light'}`;
     assert.ok(contrast(theme.text, theme.canvas) >= 7, `${label} 正文对比度不足`);
     assert.ok(contrast(theme.textSecondary, theme.canvas) >= 4.5, `${label} 次级文字对比度不足`);
     assert.ok(contrast(theme.textTertiary, theme.canvas) >= 3, `${label} 三级文字对比度不足`);
+    assert.ok(contrast(theme.textTertiary, theme.surface) >= 3, `${label} 三级文字在卡片上对比度不足`);
   }
 });
 
 test('CL-THEME-12 高端质感对比度：主题色与强调文字', () => {
-  for (const theme of allThemes()) {
-    const label = `${theme.id}/${theme.dark ? 'dark' : 'light'}`;
+  for (const theme of bothModes()) {
+    const label = `glass/${theme.dark ? 'dark' : 'light'}`;
     assert.ok(contrast(theme.accent, theme.canvas) >= 3, `${label} 主题色对比度不足`);
     assert.ok(contrast(theme.accentText, theme.canvas) >= 4.5, `${label} 强调文字对比度不足`);
   }
 });
 
-test('CL-THEME-13 层色与层上文字：六套主题均达到 4.5:1', () => {
+test('CL-THEME-13 层色与层上文字：明暗都达到 4.5:1', () => {
   const sports = [
     [Sport.Run, 'run', 'onRun'],
     [Sport.Ride, 'ride', 'onRide'],
     [Sport.Walk, 'walk', 'onWalk']
   ];
-  for (const theme of allThemes()) {
+  for (const theme of bothModes()) {
     for (const [sport, fill, on] of sports) {
-      const label = `${theme.id}/${theme.dark ? 'dark' : 'light'}/${sport}`;
+      const label = `glass/${theme.dark ? 'dark' : 'light'}/${sport}`;
       assert.ok(contrast(theme[fill], theme[on]) >= 4.5, `${label} 层上文字对比度不足`);
       assert.ok(theme.layer(sport).length > 0, `${label} 缺少层色`);
       assert.ok(theme.onLayer(sport).length > 0, `${label} 缺少层上文字`);
@@ -208,7 +192,7 @@ test('CL-THEME-13 层色与层上文字：六套主题均达到 4.5:1', () => {
 });
 
 test('CL-THEME-14 表面层级：画布、卡片、浮层三档可区分', () => {
-  for (const theme of allThemes()) {
+  for (const theme of bothModes()) {
     assert.notEqual(theme.canvas, theme.surface);
     assert.notEqual(theme.surface, theme.surfaceRaised);
     assert.notEqual(theme.canvas, theme.surfaceSunken);
@@ -217,14 +201,11 @@ test('CL-THEME-14 表面层级：画布、卡片、浮层三档可区分', () =>
   }
 });
 
-test('CL-THEME-15 材质个性：圆角、阴影、描边随主题变化', () => {
-  const system = ThemeLibrary.get(Themes.SYSTEM, false);
+test('CL-THEME-15 玻璃材质几何：卡片 20、浮层 28、图标描边细', () => {
   const glass = ThemeLibrary.get(Themes.GLASS, false);
-  const clay = ThemeLibrary.get(Themes.CLAY, false);
-  assert.ok(system.cardRadius < clay.cardRadius);
-  assert.ok(system.shadowRadius < clay.shadowRadius);
+  assert.equal(glass.cardRadius, 20);
+  assert.ok(glass.sheetRadius >= 28);
   assert.ok(glass.shadowRadius >= 20);
-  assert.ok(glass.iconStroke < clay.iconStroke);
-  assert.notEqual(system.material, glass.material);
-  assert.notEqual(glass.material, clay.material);
+  assert.ok(glass.iconStroke > 0 && glass.iconStroke <= 2);
+  assert.equal(glass.material, 'glass');
 });

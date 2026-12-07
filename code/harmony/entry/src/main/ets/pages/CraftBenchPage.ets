@@ -194,7 +194,7 @@ export struct CraftBenchPage {
           .fontSize(14)
           .fontColor(this.tokens().text)
         Text('轻点翻面')
-          .fontSize(10)
+          .fontSize(11)
           .fontColor(this.tokens().textSecondary)
       }
       .opacity(this.flipAngle < 90 ? 1 : 0)
@@ -203,7 +203,7 @@ export struct CraftBenchPage {
           .fontSize(13)
           .fontColor(this.tokens().text)
         Text('阴影跟随')
-          .fontSize(10)
+          .fontSize(11)
           .fontColor(this.tokens().textSecondary)
       }
       .opacity(this.flipAngle >= 90 ? 1 : 0)
@@ -234,7 +234,7 @@ export struct CraftBenchPage {
             .fontColor(this.tokens().text)
           Blank()
           Text(i === this.stackIndex ? '顶卡' : '露边')
-            .fontSize(10)
+            .fontSize(11)
             .fontColor(this.tokens().textSecondary)
         }
         .width('100%')
@@ -495,7 +495,7 @@ export struct CraftBenchPage {
             .borderColor(this.tokens().line)
             .backgroundColor(this.tokens().surface)
             Text('内部页面：不采集用户数据；正式包不可达。')
-              .fontSize(10)
+              .fontSize(11)
               .fontColor(this.tokens().textTertiary)
               .width('100%')
               .padding({ left: 16, bottom: 24 })

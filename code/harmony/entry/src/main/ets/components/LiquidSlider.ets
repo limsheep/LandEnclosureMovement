@@ -83,7 +83,7 @@ export struct LiquidSlider {
         .width(this.progress * this.trackWidth)
         .height(4)
         .borderRadius(2)
-        .backgroundColor(this.tokens().isGlass() || this.tokens().isClay() ? this.tokens().accent : this.tokens().text)
+        .backgroundColor(this.tokens().isGlass() ? this.tokens().accent : this.tokens().text)
         .position({ x: 0, y: 20 })
       Row()
         .width(24)

@@ -146,12 +146,14 @@ test('EXP-A11Y-05 200% 字号下页头、行与弹层可增高且不透明', () 
   const mine = readEts('pages/MinePage.ets');
   const leader = readEts('pages/LeaderboardPage.ets');
   const settlement = readEts('pages/SettlementPage.ets');
+  const switchFile = readEts('components/ElasticSwitch.ets');
 
-  // 主题选择在 200% 改为纵向卡片，不再三列裁字。
-  assert.ok(settings.includes('Column({ space: 8 })'));
-  assert.ok(settings.includes('this.themeCard(option)'));
-  assert.ok(settings.includes('.constraintSize({ minHeight: 150 })'));
-  assert.ok(!settings.includes('.height(150)'));
+  // 2.4 删掉主题选择，设置页只剩显示项；行与开关都随字号增高。
+  assert.ok(!settings.includes('themeCard('));
+  assert.ok(!settings.includes('previewCard('));
+  assert.ok(settings.includes('.constraintSize({ minHeight: 52 })'));
+  assert.ok(switchFile.includes('.height(44)'));
+  assert.ok(switchFile.includes('.padding({ top: 9, bottom: 9 })'));
   // 地图弹层用不透明画布，避免 200% 大字号下透出底图。
   assert.ok(map.includes('.backgroundColor(this.tokens().canvas)'));
   // 关键页头与列表行用最小高度随字号增高。

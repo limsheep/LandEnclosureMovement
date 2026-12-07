@@ -2,8 +2,8 @@
   "app": {
     "bundleName": "com.landenclosure.app",
     "vendor": "landenclosure",
-    "versionCode": 2002000,
-    "versionName": "2.2.0",
+    "versionCode": 2004000,
+    "versionName": "2.4.0",
     "icon": "$media:layered_image",
     "label": "$string:app_name",
     "configuration": "$profile:configuration"

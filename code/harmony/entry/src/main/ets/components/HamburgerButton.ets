@@ -72,7 +72,7 @@ export struct HamburgerButton {
     .width(44)
     .height(44)
     .borderRadius(22)
-    .backgroundColor(this.tokens().isGlass() ? this.tokens().glassRegular : (this.tokens().isClay() ? this.tokens().surface : '#00000000'))
+    .backgroundColor(this.tokens().isGlass() ? this.tokens().glassRegular : this.tokens().surface)
     .borderWidth(this.tokens().isGlass() ? 1 : 0)
     .borderColor(this.tokens().glassBorder)
     .accessibilityText(this.open ? '关闭地图工具' : '打开地图工具')

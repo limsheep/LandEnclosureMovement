@@ -435,7 +435,7 @@ export struct WorkoutPage {
           .backgroundColor(ThemeService.tokens().line)
           .style({ strokeWidth: 5 })
         Text(this.closeGapLabel())
-          .fontSize(10)
+          .fontSize(11)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.closeColor())
           .textAlign(TextAlign.Center)
@@ -453,7 +453,7 @@ export struct WorkoutPage {
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Text('收口罗盘')
-          .fontSize(10)
+          .fontSize(11)
           .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
       }

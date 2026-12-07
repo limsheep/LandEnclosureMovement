@@ -29,13 +29,13 @@ const TIER_KEY: string = 'app.renderTier';
  */
 export class ThemeService {
   static readonly options: ThemeOption[] = [
-    new ThemeOption(Themes.SYSTEM, '默认系统', '纸与墨，最克制；跟随系统深浅色。', false),
-    new ThemeOption(Themes.GLASS, '液态玻璃', '光在表面流动，地图像放在玻璃匣里。', true),
-    new ThemeOption(Themes.CLAY, '黏土拟态', '柔和、厚实，像一块温热的陶土。', false)
+    new ThemeOption(Themes.GLASS, '液态玻璃', '光在表面流动，地图像放在玻璃匣里。', true)
   ];
 
   static init(): void {
-    if (AppStorage.get<string>(THEME_KEY) === undefined) {
+    const stored = AppStorage.get<string>(THEME_KEY);
+    if (stored === undefined || stored !== Themes.GLASS) {
+      // 2.4 起只保留液态玻璃：旧安装存下的 system / clay 一律迁到玻璃。
       AppStorage.setOrCreate<string>(THEME_KEY, Themes.GLASS);
     }
     if (AppStorage.get<boolean>('appearance.reduceTransparency') === undefined) {
@@ -68,7 +68,7 @@ export class ThemeService {
   }
 
   static setTheme(id: string): void {
-    if (id !== Themes.SYSTEM && id !== Themes.GLASS && id !== Themes.CLAY) {
+    if (id !== Themes.GLASS) {
       return;
     }
     AppStorage.setOrCreate<string>(THEME_KEY, id);
@@ -154,7 +154,7 @@ export class ThemeService {
         return option;
       }
     }
-    return ThemeService.options[1];
+    return ThemeService.options[0];
   }
 
   static duration(ms: number): number {

@@ -262,7 +262,7 @@ export struct FeedbackPage {
           Text(FeedbackService.get().logPreview().length > 0
             ? FeedbackService.get().logPreview()
             : '还没有日志。')
-            .fontSize(10)
+            .fontSize(11)
             .fontColor(ThemeService.tokens().textSecondary)
             .width('100%')
             .lineHeight(15)

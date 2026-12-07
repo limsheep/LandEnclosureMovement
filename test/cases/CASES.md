@@ -280,22 +280,22 @@
 | CL-GEO-01~05 | 几何 | 距离、面积、点在环内、bbox、简化 | 是（client-logic/geometry） |
 | CL-COORD-01~02 | 坐标 | 仅境内偏移；往返误差 <5 m | 是 |
 | CL-THEME-01~05 | 视觉 | 颜色/层色/间距/地图样式/深色模式 | 是（client-logic/theme） |
-| CL-THEME-06 | 2.1 三主题 token | 系统/玻璃/黏土的 light/dark token 完整；材质与 ID 正确 | 是（client-logic/theme） |
-| CL-THEME-07 | 2.1 默认与材质 | 默认液态玻璃；三主题 canvas/圆角/材质可区分 | 是（client-logic/theme） |
-| CL-THEME-08 | 2.1 深色层色 | 深色层色统一深墨字；玻璃厚度 token 为 #AARRGGBB | 是（client-logic/theme） |
-| CL-THEME-09 | 2.1 动效性格 | 系统 < 玻璃 < 黏土的时长/过冲倍率 | 是（client-logic/theme） |
-| CL-THEME-10 | 2.1 未知主题 | 回退液态玻璃，不崩溃 | 是（client-logic/theme） |
-| CL-THEME-11 | 2.1 正文对比度 | 六套主题正文 ≥7:1、次级 ≥4.5:1、三级 ≥3:1 | 是（client-logic/theme） |
-| CL-THEME-12 | 2.1 主题色对比度 | 主题色 ≥3:1、强调文字 ≥4.5:1 | 是（client-logic/theme） |
-| CL-THEME-13 | 2.1 层色对比度 | run/ride/walk 与 onRun/onRide/onWalk ≥4.5:1 | 是（client-logic/theme） |
-| CL-THEME-14 | 2.1 表面层级 | 画布/卡片/浮起/下沉四档可区分 | 是（client-logic/theme） |
-| CL-THEME-15 | 2.1 材质参数 | 圆角、阴影、描边随主题变化 | 是（client-logic/theme） |
+| CL-THEME-06 | 2.4 单材质 token | 液态玻璃 light/dark token 完整；材质与 ID 正确 | 是（client-logic/theme） |
+| CL-THEME-07 | 2.4 只有液态玻璃 | 主题库只暴露 GLASS；旧 clay/system ID 也回落到玻璃 | 是（client-logic/theme） |
+| CL-THEME-08 | 2.4 深色层色 | 深色层色统一深墨字；玻璃厚度 token 为 #AARRGGBB | 是（client-logic/theme） |
+| CL-THEME-09 | 2.4 动效性格 | 液态玻璃固定 motionScale 1.0 / overshoot 0.018 | 是（client-logic/theme） |
+| CL-THEME-10 | 2.4 未知主题 | 回退液态玻璃，不崩溃 | 是（client-logic/theme） |
+| CL-THEME-11 | 2.4 正文对比度 | 明暗两套正文 ≥7:1、次级 ≥4.5:1、三级 ≥3:1 | 是（client-logic/theme） |
+| CL-THEME-12 | 2.4 主题色对比度 | 主题色 ≥3:1、强调文字 ≥4.5:1 | 是（client-logic/theme） |
+| CL-THEME-13 | 2.4 层色对比度 | run/ride/walk 与 onRun/onRide/onWalk ≥4.5:1 | 是（client-logic/theme） |
+| CL-THEME-14 | 2.4 表面层级 | 画布/卡片/浮起/下沉四档可区分 | 是（client-logic/theme） |
+| CL-THEME-15 | 2.4 材质参数 | 卡片 20 / 浮层 ≥28 / 阴影 ≥20 / 描边 ≤2 | 是（client-logic/theme） |
 
 ## 13.1 2.1 主题与手感
 
 | ID | 场景 / 操作 | 预期 | 自动化 |
 | --- | --- | --- | --- |
-| EXP-UI-01 | 外观设置 | 三主题、透明度、动效、标签数量、恢复默认齐全 | 是（contract/two-one） |
+| EXP-UI-01 | 外观设置 | 2.4 起只留显示项：透明度、动效、标签数量、恢复默认，不再有主题选择 | 是（contract/two-one） |
 | EXP-UI-02 | 12 项手感 | 12 个组件存在并接入真实宿主 | 是（contract/two-one） |
 | EXP-UI-03 | 主题迁移 | Index 持久化 appearance.* 与 map.labelLimit；默认玻璃 | 是（contract/two-one） |
 | EXP-UI-04 | 地图工具 | 汉堡、图例/变化/对手/标签、升级提示 | 是（contract/two-one） |
@@ -314,7 +314,7 @@
 | EXP-UI-17 | 液态滑块 | 圆点、填充、数字共用 progress | 是（contract/two-one） |
 | EXP-UI-18 | 缓动数字 | 600ms、三次缓出、最终值精确 | 是（contract/two-one） |
 | EXP-UI-19 | 等高骨架 | 行高固定，内容到达不跳版 | 是（contract/two-one） |
-| EXP-UI-20 | 3D 翻面 | 透视 1200、背面预旋转、阴影跟随 | 是（contract/two-one） |
+| EXP-UI-20 | 3D 翻面 | 透视 1200、背面预旋转、阴影跟随（在质感校准台） | 是（contract/two-one） |
 | EXP-UI-21 | 汉堡变形 | 三条线 280ms 变 45° 叉号 | 是（contract/two-one） |
 | EXP-UI-22 | 堆叠卡片 | 下一张露边 8vp、顶层透明、滑动补位 | 是（contract/two-one） |
 | EXP-UI-23 | 分段抽屉 | 45% → 88% → 45%，纵向手势 | 是（contract/two-one） |
@@ -356,7 +356,7 @@
 | EXP-MINE-09 | 三层仪表盘口径 | 得/失标注为累计，另给「当前」持有面积，三个数各有出处 | 是（contract/two-three） |
 | EXP-SEASON-03 | 赛季奖励差额 | 未达成的奖励显示「还差 N 分」，不用「未解锁」 | 是（contract/two-three） |
 | EXP-LEAD-03 | 榜单筛选层级 | 城市/全国是弱化的二级筛选（抬升面 + 墨色），并注明排序口径 | 是（contract/two-three） |
-| EXP-SET-02 | 外观卡演示 | 正面「看参数」、背面「回到预览」，不再有无法解释的空白胶囊 | 是（contract/two-three） |
+| EXP-SET-02 | 外观卡移除 | 主题卡与预览卡整段删除，只留「恢复默认显示」 | 是（contract/two-three） |
 | EXP-REC-15 | 未闭合后的下一步 | 记录详情给「去地图再跑一圈」，一步回到地图页 | 是（contract/two-three） |
 | EXP-REC-16 | 已圈地筛选的规模 | 切到「已圈地」时组头显示「N 块 · 面积合计」，不再只给条数与距离 | 是（contract/two-three） |
 | EXP-THEME-04 | 页面底色 | 我的/记录/赛季/印章护照的页面根统一用 canvas，卡片在底色上抬起 | 是（contract/two-three） |

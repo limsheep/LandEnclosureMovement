@@ -1,3 +1,6 @@
 # Shell scripts must stay LF: the server runs them with bash, and CRLF breaks
 # `set -euo pipefail` ("set: pipefail: invalid option name").
 *.sh text eol=lf
+
+# Gradle wrapper runs on macOS/Linux too, so keep it LF.
+gradlew text eol=lf

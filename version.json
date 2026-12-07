@@ -1,9 +1,17 @@
 {
-  "versionName": "2.2.0",
-  "versionCode": 2002000,
-  "buildNumber": 57,
-  "updatedAt": "2026-12-05T07:45:25.854Z",
+  "versionName": "2.4.0",
+  "versionCode": 2004000,
+  "buildNumber": 59,
+  "updatedAt": "2026-12-07T16:06:46.462Z",
   "changelog": [
+    {
+      "version": "2.4.0",
+      "versionCode": 2004000,
+      "date": "2026-12-08",
+      "notes": [
+        "2.4：只剩液态玻璃一种材质；按无障碍与材质规范优化鸿蒙与安卓界面"
+      ]
+    },
     {
       "version": "2.2.0",
       "versionCode": 2002000,

@@ -3,13 +3,13 @@ import { AppIcon } from '../components/AppIcon';
 import { BackButton } from '../components/BackButton';
 import { promptAction } from '@kit.ArkUI';
 import { AppVersion } from '../common/Version';
-import { ThemeLibrary, ThemeTokens, Themes } from '../common/Theme';
+import { ThemeTokens } from '../common/Theme';
 import { Sport } from '../common/Types';
 import { DrawCheck } from '../components/DrawCheck';
 import { ElasticSwitch } from '../components/ElasticSwitch';
 import { LiquidSlider } from '../components/LiquidSlider';
 import { Nav } from '../services/Nav';
-import { ThemeOption, ThemeService } from '../services/ThemeService';
+import { ThemeService } from '../services/ThemeService';
 import { LocalDb } from '../services/LocalDb';
 import { Logger } from '../utils/Logger';
 
@@ -29,7 +29,6 @@ class MotionOption {
 /** 2.1 设置：外观（主题/透明度/动效/标签数量）+ 体验/通知/数据/关于。 */
 @Component
 export struct SettingsPage {
-  @StorageLink('appearance.theme') themeId: string = 'liquid_glass';
   @StorageLink('app.dark') dark: boolean = false;
   @StorageLink('appearance.reduceTransparency') reduceTransparency: boolean = false;
   @StorageLink('appearance.motion') motionMode: string = 'system';
@@ -42,13 +41,10 @@ export struct SettingsPage {
   @StorageLink('settings.notifyBounty') notifyBounty: boolean = true;
   @StorageLink('map.labelLimit') labelLimit: number = 12;
 
-  @State private flipAngle: number = 0;
-  @State private flipped: boolean = false;
   private versionTaps: number = 0;
 
   private tokens(): ThemeTokens {
     const t = ThemeService.tokens();
-    t.id = this.themeId;
     t.dark = this.dark;
     return t;
   }
@@ -75,44 +71,6 @@ export struct SettingsPage {
       }
     };
     run();
-  }
-
-  private selectTheme(id: string): void {
-    ThemeService.setTheme(id);
-    this.flipped = false;
-    this.flipAngle = 0;
-  }
-
-  private toggleFlip(): void {
-    if (ThemeService.reduceMotion()) {
-      this.flipped = !this.flipped;
-      this.flipAngle = this.flipped ? 180 : 0;
-      return;
-    }
-    this.flipped = !this.flipped;
-    animateTo({ duration: 520, curve: Curve.EaseInOut }, () => {
-      this.flipAngle = this.flipped ? 180 : 0;
-    });
-  }
-
-  private previewText(): string {
-    if (this.themeId === Themes.SYSTEM) {
-      return '纸纹 3% · 细线 1vp · 无模糊';
-    }
-    if (this.themeId === Themes.CLAY) {
-      return '外投影 2 层 · 内高光 1vp · 圆角 24';
-    }
-    return '模糊 24 · 染色 64% · 饱和 1.2';
-  }
-
-  private previewFit(): string {
-    if (this.themeId === Themes.SYSTEM) {
-      return '适用：安静、省电、低端机；不适用：需要浮层玻璃的场景。';
-    }
-    if (this.themeId === Themes.CLAY) {
-      return '适用：柔和、温暖；不适用：高密度数据表。';
-    }
-    return '适用：浮动层、导航、抽屉；不适用：正文、长列表。';
   }
 
   private setMotion(mode: string): void {
@@ -149,160 +107,6 @@ export struct SettingsPage {
     AppText({ text: title, role: 'caption', color: this.tokens().textSecondary })
       .width('100%')
       .padding({ left: 16, top: 18, bottom: 6 })
-  }
-
-  @Builder
-  themeCard(option: ThemeOption) {
-    Row({ space: 12 }) {
-      Stack({ alignContent: Alignment.Center }) {
-        Rect()
-          .width('100%')
-          .height(44)
-          .radius(10)
-          .fill(ThemeLibrary.get(option.id, this.dark).canvas)
-        Polyline({ width: 56, height: 30 })
-          .points([[2, 24], [14, 8], [28, 18], [42, 5], [54, 14]])
-          .stroke(ThemeLibrary.get(option.id, this.dark).run)
-          .strokeWidth(2)
-          .fill(ThemeTokens.rgba(ThemeLibrary.get(option.id, this.dark).run, 0.18))
-        if (this.themeId === option.id) {
-          Row() {
-            DrawCheck({ checked: true, boxSize: 14, color: ThemeLibrary.get(option.id, this.dark).accent })
-          }
-          .position({ x: 68, y: 2 })
-          .width(22)
-          .height(22)
-          .borderRadius(11)
-          .backgroundColor(ThemeLibrary.get(option.id, this.dark).surfaceRaised)
-        }
-      }
-      .width(96)
-      .height(46)
-      .clip(true)
-      Column({ space: 2 }) {
-        Row({ space: 8 }) {
-          Text(option.name)
-            .fontSize(15)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.tokens().text)
-            .maxLines(1)
-          if (option.recommended) {
-            Text('推荐')
-              .fontSize(10)
-              .fontColor(this.tokens().accentText)
-              .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-              .borderRadius(8)
-              .backgroundColor(this.tokens().surfaceSunken)
-          }
-        }
-        Text(option.desc)
-          .fontSize(11)
-          .fontColor(this.tokens().textSecondary)
-          .maxLines(2)
-      }
-      .alignItems(HorizontalAlign.Start)
-      .layoutWeight(1)
-    }
-    .width('100%')
-    .padding(10)
-    .borderRadius(14)
-    .borderWidth(this.themeId === option.id ? 2 : 1)
-    .borderColor(this.themeId === option.id ? this.tokens().accent : this.tokens().line)
-    .backgroundColor(this.tokens().surface)
-    .onClick(() => {
-      this.selectTheme(option.id);
-    })
-  }
-
-  @Builder
-  previewCard() {
-    Stack({ alignContent: Alignment.Center }) {
-      // 正面
-      Column({ space: 6 }) {
-        Row() {
-          Text(this.tokens().name)
-            .fontSize(15)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.tokens().text)
-          Blank()
-          Text('看参数')
-            .fontSize(10)
-            .fontColor(this.tokens().textSecondary)
-            .maxLines(2)
-        }
-        .width('100%')
-        Stack({ alignContent: Alignment.Center }) {
-          Rect()
-            .width('100%')
-            .height(76)
-            .radius(12)
-            .fill(this.tokens().isGlass() ? this.tokens().glassRegular : this.tokens().surfaceSunken)
-          Polyline({ width: 160, height: 52 })
-            .points([[8, 44], [38, 16], [76, 34], [112, 10], [150, 30]])
-            .stroke(this.tokens().run)
-            .strokeWidth(3)
-            .fill(ThemeTokens.rgba(this.tokens().run, 0.16))
-        }
-        .width('100%')
-        .height(82)
-        Text(this.previewText())
-          .fontSize(11)
-          .fontColor(this.tokens().textSecondary)
-          .width('100%')
-          .maxLines(2)
-      }
-      .width('100%')
-      .padding(12)
-      .opacity(this.flipAngle < 90 ? 1 : 0)
-
-      // 背面（预旋转，文字不镜像）
-      Column({ space: 6 }) {
-        Text('材质说明')
-          .fontSize(15)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.tokens().text)
-          .width('100%')
-        Text(this.previewText())
-          .fontSize(12)
-          .fontColor(this.tokens().textSecondary)
-          .width('100%')
-        Text(this.previewFit())
-          .fontSize(11)
-          .fontColor(this.tokens().textSecondary)
-          .width('100%')
-          .maxLines(2)
-        Row() {
-          Text(this.tokens().isGlass() ? 'C 档自动磨砂' : 'C 档仅降阴影与粒子')
-            .fontSize(10)
-            .fontColor(this.tokens().accentText)
-          Blank()
-          Text('回到预览')
-            .fontSize(10)
-            .fontColor(this.tokens().textSecondary)
-        }
-        .width('100%')
-      }
-      .width('100%')
-      .padding(12)
-      .opacity(this.flipAngle >= 90 ? 1 : 0)
-      .rotate({ y: 1, angle: 180 })
-    }
-    .width('100%')
-    .constraintSize({ minHeight: 150 })
-    .borderRadius(this.tokens().isClay() ? 24 : 20)
-    .backgroundColor(this.tokens().isGlass() ? this.tokens().glassRegular : this.tokens().surface)
-    .borderWidth(1)
-    .borderColor(this.tokens().line)
-    .shadow({
-      radius: this.tokens().isGlass() || this.tokens().isClay() ? this.tokens().shadowRadius : 0,
-      color: this.tokens().shadowColor,
-      offsetX: 0,
-      offsetY: this.tokens().shadowOffsetY
-    })
-    .rotate({ y: 1, angle: this.flipAngle, perspective: 1200 })
-    .onClick(() => {
-      this.toggleFlip();
-    })
   }
 
   @Builder
@@ -386,16 +190,7 @@ export struct SettingsPage {
   @Builder
   appearanceSection() {
     Column() {
-      this.sectionTitle('外观')
-      Column({ space: 8 }) {
-        ForEach(ThemeService.options, (option: ThemeOption) => {
-          this.themeCard(option)
-        }, (option: ThemeOption) => option.id)
-      }
-      .width('100%')
-      .padding({ left: 16, right: 16, top: 4 })
-
-      this.previewCard()
+      this.sectionTitle('显示')
 
       Column() {
         this.switchRow('降低透明度', '关闭背景模糊，文字更清晰', this.reduceTransparency,
@@ -436,14 +231,12 @@ export struct SettingsPage {
         })
         .padding({ left: 12, right: 12 })
         .enabled(this.mapLabels)
-        this.linkRow('恢复默认外观', () => {
-          ThemeService.reset();
+        this.linkRow('恢复默认显示', () => {
+          AppStorage.setOrCreate<boolean>('appearance.reduceTransparency', false);
           this.reduceTransparency = false;
           this.motionMode = 'system';
           this.labelLimit = 12;
-          this.flipped = false;
-          this.flipAngle = 0;
-          this.toast('已恢复默认外观');
+          this.toast('已恢复默认显示');
         })
       }
       .width('100%')
@@ -454,24 +247,19 @@ export struct SettingsPage {
       .backgroundColor(this.tokens().surface)
       .clip(true)
 
-      Text('切换风格不会改变领地、记录与规则。')
-        .fontSize(11)
-        .fontColor(this.tokens().textSecondary)
-        .width('100%')
-        .padding({ left: 16, top: 8, bottom: 2 })
-
       if (ThemeService.tier() === 'C' || this.reduceTransparency) {
         Text('已为当前设备优化透明度与模糊，信息与操作不变。')
           .fontSize(11)
           .fontColor(this.tokens().textSecondary)
           .width('100%')
-          .padding({ left: 16, top: 4 })
+          .padding({ left: 16, top: 8 })
       }
     }
     .width('100%')
   }
 
   build() {
+
     NavDestination() {
       Column() {
         this.titleBar()

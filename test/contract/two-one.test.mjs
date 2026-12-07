@@ -10,25 +10,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readEts } from '../lib/source.mjs';
 
-test('EXP-UI-01 外观设置：三主题、透明度、动效、标签数量、恢复默认', () => {
+test('EXP-UI-01 外观设置：只剩显示项，透明度、动效、标签数量、恢复默认', () => {
   const page = readEts('pages/SettingsPage.ets');
   for (const text of [
-    "sectionTitle('外观')",
-    'ThemeService.options',
-    'themeCard(option: ThemeOption)',
-    'previewCard()',
+    "sectionTitle('显示')",
     "'降低透明度'",
     "'减少动效'",
     "'地图标签数量'",
-    "'恢复默认外观'",
-    'ThemeService.setTheme',
-    'ThemeService.reset'
+    "'恢复默认显示'",
+    'ElasticSwitch',
+    'LiquidSlider',
+    'DrawCheck'
   ]) {
     assert.ok(page.includes(text), `设置页缺少：${text}`);
   }
-  assert.ok(page.includes('ElasticSwitch'));
-  assert.ok(page.includes('LiquidSlider'));
-  assert.ok(page.includes('DrawCheck'));
+  assert.ok(!page.includes('themeCard('), '2.4 起不再提供主题选择');
+  assert.ok(!page.includes('ThemeService.options'), '设置页不再列主题');
 });
 
 test('EXP-UI-02 12 项手感各有组件与真实宿主', () => {
@@ -62,8 +59,8 @@ test('EXP-UI-02 12 项手感各有组件与真实宿主', () => {
   const skeleton = readEts('components/SkeletonList.ets');
   assert.ok(skeleton.includes('Rect()'));
 
-  const settings = readEts('pages/SettingsPage.ets');
-  assert.ok(settings.includes('flipAngle'));
+  const craft = readEts('pages/CraftBenchPage.ets');
+  assert.ok(craft.includes('flipAngle'));
 
   const map = readEts('pages/MapPage.ets');
   assert.ok(map.includes('HamburgerButton'));
@@ -266,12 +263,12 @@ test('EXP-UI-19 等高骨架：行高固定、内容到达不跳版', () => {
 });
 
 test('EXP-UI-20 3D 翻面：透视 1200、背面预旋转、阴影跟随', () => {
-  const settings = readEts('pages/SettingsPage.ets');
-  assert.ok(settings.includes('perspective: 1200'));
-  assert.ok(settings.includes('this.flipAngle = this.flipped ? 180 : 0'));
-  assert.ok(settings.includes('.rotate({ y: 1, angle: 180 })'));
-  assert.ok(settings.includes('this.flipAngle >= 90'));
-  assert.ok(settings.includes('.shadow({'));
+  const craft = readEts('pages/CraftBenchPage.ets');
+  assert.ok(craft.includes('perspective: 1200'));
+  assert.ok(craft.includes('this.flipAngle = this.flipAngle >= 90 ? 0 : 180'));
+  assert.ok(craft.includes('.rotate({ y: 1, angle: 180 })'));
+  assert.ok(craft.includes('this.flipAngle >= 90'));
+  assert.ok(craft.includes('.shadow({'));
 });
 
 test('EXP-UI-21 汉堡变形：三条线 280ms 顺势成叉', () => {

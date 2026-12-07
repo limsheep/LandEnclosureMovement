@@ -116,11 +116,11 @@ test('EXP-LEAD-03 榜单两级筛选不再并列红药丸', () => {
   assert.ok(LEADERBOARD.includes("'按当前持有的'"), '补一句排序口径');
 });
 
-test('EXP-SET-02 外观卡去掉空白演示块', () => {
-  assert.ok(!SETTINGS.includes("Text('轻点翻面')"), '不再是「轻点翻面」');
-  assert.ok(SETTINGS.includes("Text('看参数')"), '正面提示看参数');
-  assert.ok(SETTINGS.includes("Text('回到预览')"), '背面提示回到预览');
-  assert.ok(!SETTINGS.includes(".position({ x: 20, y: 58 })"), '空演示胶囊已移除');
+test('EXP-SET-02 外观卡整段移除，只留显示项', () => {
+  assert.ok(!SETTINGS.includes('轻点翻面'), '翻面演示卡已移除');
+  assert.ok(!SETTINGS.includes('previewCard'), '预览卡已移除');
+  assert.ok(!SETTINGS.includes('themeCard'), '主题卡已移除');
+  assert.ok(SETTINGS.includes("'恢复默认显示'"), '保留恢复默认显示');
 });
 
 test('EXP-REC-15 未闭合记录给去地图的下一步', () => {

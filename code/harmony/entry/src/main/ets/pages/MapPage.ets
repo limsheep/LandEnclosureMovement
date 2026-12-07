@@ -1094,7 +1094,7 @@ export struct MapPage {
           .fontColor(this.tokens().text)
         Blank()
         Text('轻点外部关闭')
-          .fontSize(10)
+          .fontSize(11)
           .fontColor(this.tokens().textTertiary)
       }
       .width('100%')
@@ -1158,7 +1158,7 @@ export struct MapPage {
     .borderWidth(1)
     .borderColor(this.tokens().isGlass() ? this.tokens().glassBorder : this.tokens().line)
     .shadow({
-      radius: this.tokens().isGlass() || this.tokens().isClay() ? 20 : 0,
+      radius: this.tokens().isGlass() ? 20 : 0,
       color: this.tokens().shadowColor,
       offsetX: 0,
       offsetY: 8
@@ -1408,7 +1408,7 @@ export struct MapPage {
               .borderRadius(4)
               .backgroundColor(this.tokens().layer(this.sport))
             Text('我的')
-              .fontSize(10)
+              .fontSize(11)
               .fontColor(this.tokens().textSecondary)
           }
           Row({ space: 4 }) {
@@ -1418,7 +1418,7 @@ export struct MapPage {
               .borderRadius(4)
               .backgroundColor(this.tokens().textSecondary)
             Text('他人')
-              .fontSize(10)
+              .fontSize(11)
               .fontColor(this.tokens().textSecondary)
           }
           Row({ space: 4 }) {
@@ -1428,7 +1428,7 @@ export struct MapPage {
               .borderRadius(4)
               .backgroundColor(ThemeService.tokens().accent)
             Text('待确认')
-              .fontSize(10)
+              .fontSize(11)
               .fontColor(this.tokens().textSecondary)
           }
         }
@@ -1443,7 +1443,7 @@ export struct MapPage {
           .height(2)
           .backgroundColor(this.tokens().text)
         Text(this.scaleLabel)
-          .fontSize(10)
+          .fontSize(11)
           .fontColor(this.tokens().textSecondary)
       }
       .alignItems(VerticalAlign.Center)
@@ -1854,7 +1854,7 @@ export struct MapPage {
       .borderWidth(1)
       .borderColor(this.tokens().line)
       .shadow({
-        radius: this.tokens().isGlass() || this.tokens().isClay() ? 20 : 0,
+        radius: this.tokens().isGlass() ? 20 : 0,
         color: this.tokens().shadowColor,
         offsetX: 0,
         offsetY: 8
