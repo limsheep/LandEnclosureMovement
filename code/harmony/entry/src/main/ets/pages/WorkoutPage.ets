@@ -469,26 +469,37 @@ export struct WorkoutPage {
   infoPanel() {
     Column({ space: Space.XS }) {
       this.closureCompass()
-      AppText({ text: Format.clock(this.snap.durationS), role: 'display', color: ThemeService.tokens().text, tabular: true,
-        textAlignValue: TextAlign.Center })
-        .width('100%')
-        .constraintSize({ minHeight: 72 })
-        .padding({ top: 4, bottom: 4 })
       Row() {
-        AppText({ text: Format.distance(this.snap.distanceM), role: 'body', color: ThemeService.tokens().text,
-          textAlignValue: TextAlign.Center })
-          .layoutWeight(1)
-        AppText({ text: this.paceText(), role: 'body', color: ThemeService.tokens().text,
-          textAlignValue: TextAlign.Center })
-          .layoutWeight(1)
+        AppText({ text: Format.clock(this.snap.durationS), role: 'display', color: ThemeService.tokens().text,
+          tabular: true, textAlignValue: TextAlign.Center, textWidth: '100%' })
+      }
+      .width('100%')
+      .constraintSize({ minHeight: 72 })
+      .padding({ top: 4, bottom: 4 })
+      Row() {
+        Row() {
+          AppText({ text: Format.distance(this.snap.distanceM), role: 'body', color: ThemeService.tokens().text,
+            textAlignValue: TextAlign.Center, textWidth: '100%' })
+        }
+        .layoutWeight(1)
+        .width(0)
+
+        Row() {
+          AppText({ text: this.paceText(), role: 'body', color: ThemeService.tokens().text,
+            textAlignValue: TextAlign.Center, textWidth: '100%' })
+        }
+        .layoutWeight(1)
+        .width(0)
       }
       .width('100%')
       .constraintSize({ minHeight: 38 })
       if (this.snap.previewAreaM2 > 0) {
-        AppText({ text: '预计圈住 ' + Format.area(this.snap.previewAreaM2), role: 'bodySmall',
-          color: ThemeService.tokens().textSecondary, textAlignValue: TextAlign.Center })
-          .width('100%')
-          .constraintSize({ minHeight: 30 })
+        Row() {
+          AppText({ text: '预计圈住 ' + Format.area(this.snap.previewAreaM2), role: 'bodySmall',
+            color: ThemeService.tokens().textSecondary, textAlignValue: TextAlign.Center, textWidth: '100%' })
+        }
+        .width('100%')
+        .constraintSize({ minHeight: 30 })
       }
       Blank()
       Row({ space: Space.M }) {
