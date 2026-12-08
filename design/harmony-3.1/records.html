@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="dsh-design" content="app">
+<meta name="dsh-states" content="default,empty">
+<title>记录 · 圈地运动</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .records-head { display: flex; align-items: flex-end; justify-content: space-between; }
+  .records-head .stat {
+    text-align: right; font-size: var(--text-xs); letter-spacing: .12em;
+    color: var(--color-muted); line-height: 1.7;
+  }
+  .records-head .stat b { color: var(--color-text); font-weight: 600; letter-spacing: 0; }
+
+  .segment { margin: 18px 20px 4px; }
+
+  /* 行内：时间为主、日期与指标为次 */
+  .record .when b { font-size: 17px; }
+  .record .when span { letter-spacing: .01em; }
+  .record .figure b { font-size: 16px; }
+  .record .figure span { letter-spacing: .12em; }
+  .record .figure:has(b:only-child) { align-self: center; }
+  .record[data-state="granted"] .figure b { color: var(--color-ink); }
+  .record[data-state="open"] .figure b { color: var(--color-muted); font-weight: 500; }
+  .record[data-state="pending"] .figure b { color: var(--color-warning-ink); font-weight: 600; }
+
+  .list-foot {
+    margin: 26px 20px 0;
+    font-size: var(--text-xs); letter-spacing: .1em; color: var(--color-muted);
+    display: flex; gap: 8px; align-items: center;
+  }
+  .list-foot i { width: 14px; height: 1px; background: var(--color-line); display: block; }
+
+  /* 空态：一条还没落印的虚线领地 */
+  .empty {
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 592px; padding: 24px 32px 80px; text-align: center;
+  }
+  .empty .mark { width: 92px; height: 92px; margin: 0 0 20px; display: block; color: var(--color-line); }
+  .empty h2 {
+    margin: 0; font-size: var(--text-lg); font-weight: 650; letter-spacing: -0.01em;
+  }
+  .empty p {
+    margin: 10px 0 0; font-size: var(--text-sm); line-height: 1.65; color: var(--color-muted);
+  }
+  .empty .cta {
+    margin-top: 24px; display: inline-flex; align-items: center; justify-content: center;
+    min-width: 148px; height: 44px; padding: 0 22px;
+    border: 1px solid var(--color-line); border-radius: var(--radius-full);
+    background: transparent; color: var(--color-text);
+    font: inherit; font-size: var(--text-md); text-decoration: none;
+  }
+  body[data-state="empty"] .records-head .stat,
+  body[data-state="empty"] .month-row,
+  body[data-state="empty"] .record-list,
+  body[data-state="empty"] .list-foot { display: none; }
+  body[data-state="empty"] .empty { display: flex; }
+</style>
+</head>
+<body>
+<div class="screen">
+
+  <div class="statusbar">
+    <span class="num">9:41</span>
+    <span class="sb-right">
+      <svg class="sb-icon" viewBox="0 0 18 12" aria-hidden="true"><g fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></g></svg>
+      <svg class="sb-icon" viewBox="0 0 18 12" aria-hidden="true"><path d="M1 4.6a12 12 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4.2 7.6a7.6 7.6 0 0 1 9.6 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="9" cy="10.4" r="1.3" fill="currentColor"/></svg>
+      <svg class="sb-icon" viewBox="0 0 24 12" aria-hidden="true"><rect x="0.6" y="0.6" width="19" height="10.8" rx="3" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".5"/><rect x="2.4" y="2.4" width="13" height="7.2" rx="1.6" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor" opacity=".5"/></svg>
+    </span>
+  </div>
+
+  <header class="page-head records-head">
+    <div>
+      <span class="label">圈地运动 · 广州</span>
+      <h1>运动记录</h1>
+    </div>
+    <div class="stat">
+      <div><b class="num">6</b> 条</div>
+      <div><b class="num">3.65</b> km</div>
+    </div>
+  </header>
+
+  <div class="segment" role="tablist" aria-label="运动类型">
+    <button role="tab" aria-selected="true"><i class="dot" style="color:#B9362A"></i>跑步</button>
+    <button role="tab" aria-selected="false"><i class="dot" style="color:#1E6B4F"></i>骑行</button>
+    <button role="tab" aria-selected="false"><i class="dot" style="color:#B07A18"></i>步行</button>
+  </div>
+
+  <div class="month-row">
+    <span class="label">2026 年 12 月</span>
+    <span class="rule"></span>
+  </div>
+
+  <ul class="record-list">
+    <li>
+      <a class="record" data-sport="walk" data-state="granted" href="#detail">
+        <span class="tick" aria-hidden="true"></span>
+        <span class="when">
+          <b class="num">23:58</b>
+          <span>12 月 8 日 · 步行 · 199 m · 02:00</span>
+        </span>
+        <span class="figure">
+          <b class="num">+2394 m²</b>
+          <span>已落印</span>
+        </span>
+      </a>
+    </li>
+    <li>
+      <a class="record" data-sport="run" data-state="open" href="#detail">
+        <span class="tick" aria-hidden="true"></span>
+        <span class="when">
+          <b class="num">15:18</b>
+          <span>12 月 5 日 · 跑步 · 58 m · 00:06</span>
+        </span>
+        <span class="figure">
+          <b>未闭合</b>
+        </span>
+      </a>
+    </li>
+    <li>
+      <a class="record" data-sport="run" data-state="open" href="#detail">
+        <span class="tick" aria-hidden="true"></span>
+        <span class="when">
+          <b class="num">15:16</b>
+          <span>12 月 5 日 · 跑步 · 49 m · 00:06</span>
+        </span>
+        <span class="figure">
+          <b>未闭合</b>
+        </span>
+      </a>
+    </li>
+    <li>
+      <a class="record" data-sport="run" data-state="open" href="#detail">
+        <span class="tick" aria-hidden="true"></span>
+        <span class="when">
+          <b class="num">15:11</b>
+          <span>12 月 5 日 · 跑步 · 100 m · 00:04</span>
+        </span>
+        <span class="figure">
+          <b>未闭合</b>
+        </span>
+      </a>
+    </li>
+    <li>
+      <a class="record" data-sport="run" data-state="pending" href="#detail">
+        <span class="tick" aria-hidden="true"></span>
+        <span class="when">
+          <b class="num">08:30</b>
+          <span>12 月 2 日 · 跑步 · 452 m · 00:37</span>
+        </span>
+        <span class="figure">
+          <b>待确认</b>
+          <span>联网后生效</span>
+        </span>
+      </a>
+    </li>
+  </ul>
+
+  <div class="month-row">
+    <span class="label">2026 年 11 月</span>
+    <span class="rule"></span>
+  </div>
+
+  <ul class="record-list">
+    <li>
+      <a class="record" data-sport="run" data-state="granted" href="#detail">
+        <span class="tick" aria-hidden="true"></span>
+        <span class="when">
+          <b class="num">07:12</b>
+          <span>11 月 29 日 · 跑步 · 2.45 km · 26:36</span>
+        </span>
+        <span class="figure">
+          <b class="num">+0.18 km²</b>
+          <span>已落印</span>
+        </span>
+      </a>
+    </li>
+  </ul>
+
+  <p class="list-foot"><i></i>只保留最近 3 个月，更早的记录在服务端</p>
+
+  <div class="empty" role="status">
+    <svg class="mark" viewBox="0 0 96 96" aria-hidden="true">
+      <path d="M48 12 L78 30 L74 66 L48 84 L20 64 L22 30 Z"
+            fill="none" stroke="currentColor" stroke-width="1.6"
+            stroke-dasharray="5 6" stroke-linejoin="round"/>
+      <circle cx="48" cy="48" r="3" fill="currentColor" opacity=".55"/>
+    </svg>
+    <h2>还没有跑步记录</h2>
+    <p>跑完一圈回到起点附近，轨迹会自动收口。<br>没闭合的会留在列表里，标成未闭合。</p>
+    <a class="cta" href="map.html" aria-label="去地图开始跑步">去地图开始</a>
+  </div>
+
+  <nav class="tabbar">
+    <a href="map.html">
+      <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-map-outline"></use></svg>
+      地图
+    </a>
+    <a href="records.html" aria-current="page">
+      <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-clock-outline"></use></svg>
+      记录
+    </a>
+    <a href="mine.html">
+      <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-user-outline"></use></svg>
+      我的
+    </a>
+  </nav>
+</div>
+<script>
+  // 静稿里唯一的一段脚本：按 ?state=empty 切空态，方便对照检查
+  (function () {
+    if (new URLSearchParams(location.search).get("state") === "empty") {
+      document.body.dataset.state = "empty";
+    }
+  })();
+</script>
+</body>
+</html>

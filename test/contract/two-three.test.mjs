@@ -26,6 +26,7 @@ const NOTIFICATIONS = readEts('pages/NotificationsPage.ets');
 const LOST = readEts('pages/LostPage.ets');
 const COPY = readEts('common/Copy.ets');
 const MINE = readEts('pages/MinePage.ets');
+const UI31 = readEts('common/Ui31.ets');
 const SEASON = readEts('pages/SeasonPage.ets');
 const SETTINGS = readEts('pages/SettingsPage.ets');
 const WORKOUT = readEts('pages/WorkoutPage.ets');
@@ -89,11 +90,13 @@ test('EXP-EMPTY-01 空态给第二行说明', () => {
 });
 
 test('EXP-MINE-08 我的页入口分组且行高收紧', () => {
-  assert.ok(MINE.includes('sectionLabel('), '入口需要分组标签');
-  assert.ok(MINE.includes("this.sectionLabel('我的记录')"), '第一组是我的记录');
-  assert.ok(MINE.includes("this.sectionLabel('消息与设置')"), '第二组是消息与设置');
-  assert.ok(MINE.includes("this.sectionLabel('账号')"), '第三组是账号');
-  assert.ok(MINE.includes('.constraintSize({ minHeight: 56 })'), '入口行高降到 56');
+  assert.ok(MINE.includes('section31('), '入口需要分组标签');
+  assert.ok(MINE.includes("this.section31('领地与荣誉')"), '第一组是领地与荣誉');
+  assert.ok(MINE.includes("this.section31('支持')"), '第二组是支持');
+  assert.ok(MINE.includes("this.actionLink31('退出登录', 'logout', false)"), '账号动作放在页尾');
+  assert.ok(MINE.includes("this.actionLink31('注销账号', 'delete', true)"), '注销是危险动作');
+  assert.ok(MINE.includes('minHeight: Ui31.ROW_HEIGHT'), '入口行高走统一常量');
+  assert.ok(UI31.includes('ROW_HEIGHT'), '行高常量在 Ui31 里');
   assert.ok(!MINE.includes('Layout22.ROW_HEIGHT'), '不再用 72 的行高');
 });
 
@@ -135,10 +138,12 @@ test('EXP-REC-16 已圈地筛选给面积合计', () => {
 });
 
 test('EXP-THEME-04 页面底色统一用 canvas', () => {
-  for (const page of [MINE, RECORDS, SEASON, PASSPORT]) {
+  for (const page of [RECORDS, SEASON, PASSPORT]) {
     assert.ok(page.includes('.height(\'100%\')') && page.includes('.backgroundColor(this.tokens().canvas)'),
       '页面根容器统一用 canvas');
   }
+  // 3.1 的两个新页走 Ui31 纸面底色，仍然是单一来源
+  assert.ok(MINE.includes('backgroundColor(Ui31.paper())'), '我的页用纸面底色');
 });
 
 test('EXP-TRACK-06 运动中地图跟着当前位置走', () => {
@@ -214,7 +219,7 @@ test('EXP-RULE-01 规则页的数字全部取自配置，不另写一套口径',
 });
 
 test('EXP-RULE-02 规则页三个入口都接得上', () => {
-  assert.ok(MINE.includes("this.entryRow('rules', Copy.rulesEntry(), false, false)"), '我的页要有入口');
+  assert.ok(MINE.includes("this.entryRow31('rules', Copy.rulesEntry(), false, '')"), '我的页要有入口');
   assert.ok(MINE.includes('Nav.push(Nav.RULES)'), '我的页入口要能跳转');
   assert.ok(DETAIL.includes('Copy.openRules()'), '记录详情要有看规则');
   assert.ok(SETTLEMENT.includes('Copy.openRules()'), '结算未成圈时要有看规则');

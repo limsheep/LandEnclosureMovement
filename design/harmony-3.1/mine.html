@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="dsh-design" content="app">
+<title>我的 · 圈地运动</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>
+  .profile {
+    margin: 20px 20px 0;
+    padding: 18px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-line-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    text-decoration: none;
+    color: inherit;
+  }
+  .avatar {
+    position: relative;
+    width: 56px; height: 56px; flex: none;
+    border-radius: 50%;
+    background: var(--color-ink-soft);
+    border: 1px solid var(--color-line);
+    display: grid; place-items: center;
+  }
+  .avatar .initial {
+    font-size: 22px; font-weight: 600; color: var(--color-ink);
+    letter-spacing: .02em;
+  }
+
+  .profile .who { flex: 1; min-width: 0; }
+  .profile .who b {
+    display: block; font-size: var(--text-xl); font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+  .profile .who span {
+    display: block; margin-top: 5px;
+    font-size: var(--text-xs); letter-spacing: .14em; color: var(--color-muted);
+  }
+  .profile .go { color: var(--color-line); flex: none; }
+  .profile .go svg { width: 18px; height: 18px; }
+
+  /* 三层领地：一张卡内三列，列间一根竖线 */
+  .layer-card {
+    margin: 12px 20px 0;
+    background: var(--color-surface);
+    border: 1px solid var(--color-line-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+  .layers { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .layer { padding: 16px 14px 14px; position: relative; }
+  .layer + .layer::before {
+    content: ""; position: absolute; left: 0; top: 16px; bottom: 16px;
+    width: 1px; background: var(--color-line-subtle);
+  }
+  .layer .k {
+    font-size: var(--text-xs); letter-spacing: .14em; font-weight: 600;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .layer .k i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .layer[data-sport="run"] .k { color: var(--color-run-dot); }
+  .layer[data-sport="ride"] .k { color: var(--color-ride-dot); }
+  .layer[data-sport="walk"] .k { color: var(--color-warning-ink); }
+  .layer .v {
+    margin-top: 10px;
+    font-size: var(--text-xl); font-weight: 620; letter-spacing: -0.03em;
+    color: var(--color-ink);
+    white-space: nowrap;
+  }
+  .layer .v small { font-size: var(--text-xs); font-weight: 500; letter-spacing: 0; margin-left: 2px; }
+  .layer .n { margin-top: 4px; font-size: var(--text-xs); color: var(--color-muted); letter-spacing: .06em; }
+
+  .totals {
+    padding: 14px 2px 16px;
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--color-line-subtle);
+  }
+  .totals div { text-align: center; }
+  .totals b { display: block; font-size: var(--text-lg); font-weight: 620; letter-spacing: -0.02em; }
+  .totals b small { font-size: var(--text-xs); font-weight: 500; letter-spacing: .06em; color: var(--color-muted); }
+  .totals span { display: block; margin-top: 4px; font-size: var(--text-xs); letter-spacing: .12em; color: var(--color-muted); }
+
+  .group { margin: 26px 20px 0; }
+  .group > .label { display: block; margin-bottom: 10px; }
+  .group .card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line-subtle);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+  .row {
+    display: flex; align-items: center; gap: 12px;
+    min-height: 56px; padding: 0 18px;
+    text-decoration: none; color: inherit;
+    transition: background var(--dur) var(--ease);
+  }
+  .row + .row { box-shadow: inset 0 1px 0 var(--color-line-subtle); }
+  .row:active { background: var(--color-surface-2); }
+  .row .t { flex: 1; font-size: var(--text-md); }
+  .row .meta { font-size: var(--text-sm); color: var(--color-muted); }
+  .row .go { color: var(--color-line); display: flex; }
+  .row .go svg { width: 16px; height: 16px; }
+
+  .actions {
+    margin: 26px 20px 0;
+    display: flex; align-items: center; justify-content: center; gap: 28px;
+  }
+  .actions a {
+    font-size: var(--text-sm); letter-spacing: .04em;
+    text-decoration: none; color: var(--color-muted);
+    padding: 14px 10px; min-height: 44px; display: inline-flex; align-items: center;
+  }
+  .actions a.danger { color: var(--color-danger); }
+
+  .colophon {
+    margin: 20px 20px 26px;
+    font-size: var(--text-xs); letter-spacing: .12em; color: var(--color-muted);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="screen">
+
+  <div class="statusbar">
+    <span class="num">9:41</span>
+    <span class="sb-right">
+      <svg class="sb-icon" viewBox="0 0 18 12" aria-hidden="true"><g fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></g></svg>
+      <svg class="sb-icon" viewBox="0 0 18 12" aria-hidden="true"><path d="M1 4.6a12 12 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4.2 7.6a7.6 7.6 0 0 1 9.6 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="9" cy="10.4" r="1.3" fill="currentColor"/></svg>
+      <svg class="sb-icon" viewBox="0 0 24 12" aria-hidden="true"><rect x="0.6" y="0.6" width="19" height="10.8" rx="3" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".5"/><rect x="2.4" y="2.4" width="13" height="7.2" rx="1.6" fill="currentColor"/><rect x="21" y="4" width="2" height="4" rx="1" fill="currentColor" opacity=".5"/></svg>
+    </span>
+  </div>
+
+  <header class="page-head">
+    <span class="label">圈地运动 · 广州</span>
+    <h1>我的</h1>
+  </header>
+
+  <a class="profile" href="#profile" aria-label="编辑昵称与头像">
+    <span class="avatar" aria-hidden="true">
+      <span class="initial">少</span>
+
+    </span>
+    <span class="who">
+      <b>少先队员</b>
+      <span>领地码 6APQBY · 加入第 6 天</span>
+    </span>
+    <span class="go"><svg class="icon"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></span>
+  </a>
+
+  <section class="layer-card" aria-label="三层领地"><div class="layers">
+    <div class="layer" data-sport="run">
+      <div class="k"><i></i>跑步</div>
+      <div class="v num">0.20<small>km²</small></div>
+      <div class="n">1 块</div>
+    </div>
+    <div class="layer" data-sport="ride">
+      <div class="k"><i></i>骑行</div>
+      <div class="v num">0<small>m²</small></div>
+      <div class="n">0 块</div>
+    </div>
+    <div class="layer" data-sport="walk">
+      <div class="k"><i></i>步行</div>
+      <div class="v num">0<small>m²</small></div>
+      <div class="n">0 块</div>
+    </div>
+  </div>
+
+  <div class="totals num">
+    <div><b>9</b><span>记录</span></div>
+    <div><b>3.65 <small>km</small></b><span>总里程</span></div>
+    <div><b>1</b><span>收口次数</span></div>
+  </div>
+  </section>
+
+  <section class="group">
+    <span class="label">领地与荣誉</span>
+    <div class="card">
+      <a class="row" href="records.html"><span class="t">运动记录</span><span class="go"><svg class="icon"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></span></a>
+      <a class="row" href="#leaderboard"><span class="t">总排行榜</span><span class="go"><svg class="icon"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></span></a>
+      <a class="row" href="#notifications"><span class="t">通知</span><span class="meta">2</span><span class="go"><svg class="icon"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></span></a>
+      <a class="row" href="#passport"><span class="t">领地护照</span><span class="go"><svg class="icon"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></span></a>
+      <a class="row" href="#season"><span class="t">赛季</span><span class="meta">剩 3 天</span><span class="go"><svg class="icon"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></span></a>
+    </div>
+  </section>
+
+  <section class="group">
+    <span class="label">支持</span>
+    <div class="card">
+      <a class="row" href="#rules"><span class="t">圈地规则</span><span class="go"><svg class="icon"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></span></a>
+      <a class="row" href="#feedback"><span class="t">问题与建议</span><span class="go"><svg class="icon"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></span></a>
+      <a class="row" href="#settings"><span class="t">设置</span><span class="go"><svg class="icon"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></span></a>
+      <a class="row" href="#privacy"><span class="t">隐私说明</span><span class="go"><svg class="icon"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></span></a>
+      <a class="row" href="#about"><span class="t">关于圈地运动</span><span class="meta num">3.1.0</span><span class="go"><svg class="icon"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></span></a>
+    </div>
+  </section>
+
+  <div class="actions">
+    <a href="#logout">退出登录</a>
+    <a class="danger" href="#delete">注销账号</a>
+  </div>
+
+  <p class="colophon">位置数据只用来生成领地，可随时在设置里删除</p>
+
+  <nav class="tabbar">
+    <a href="map.html">
+      <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-map-outline"></use></svg>
+      地图
+    </a>
+    <a href="records.html">
+      <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-clock-outline"></use></svg>
+      记录
+    </a>
+    <a href="mine.html" aria-current="page">
+      <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-user-outline"></use></svg>
+      我的
+    </a>
+  </nav>
+</div>
+</body>
+</html>
