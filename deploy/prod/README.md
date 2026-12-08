@@ -80,6 +80,22 @@ curl.exe https://120-25-102-120.sslip.io/v1/health
 
 客户端 `API_BASE` 已改为 `https://120-25-102-120.sslip.io/v1` 并重新构建安装。
 
+## H5 体验站（战报 / 会员）
+
+静态 H5 由 nginx 直接托管，目录 `/opt/land-enclosure/h5`：
+
+| 页面 | 地址 |
+| --- | --- |
+| 战报 H5（最新 SIGNAL/BLUEPRINT） | `https://120-25-102-120.sslip.io/h5/battle-report/` |
+| 战报分享页 | `https://120-25-102-120.sslip.io/h5/battle-report/share.html` |
+| 会员中心 H5 | `https://120-25-102-120.sslip.io/h5/member/` |
+
+nginx `location /h5/` 使用 `alias /opt/land-enclosure/h5/`，`Cache-Control: no-store`，发布后即刷新。
+发布方式：打包 `code/h5` 的 `battle-report`、`member` 两个目录，上传解包后 `chown -R lim:lim`。
+
+2026-12-09 已部署并通过 SHA-256 比对：线上 `index.html`、`styles/battle.css`、`src/report.js`、`share.html`
+与当前分支完全一致。
+
 ## 华为 Client Secret
 
 从 AGC「项目设置 > 常规 > 应用 > OAuth 2.0 客户端」复制 Client Secret，写到：

@@ -10,6 +10,45 @@
  */
 const mock = window.H5Mock;
 
+// Android WebView 使用 file:// 加载 H5，没有 H5Pro；用 token + api 走同源 HTTP。
+// token 只在本地 URL 中出现，不写日志、不落盘。
+const bootParams = new URLSearchParams(window.location.search);
+const webToken = bootParams.get('token') || '';
+const webApi = (bootParams.get('api') || '').replace(/\/+$/, '');
+const webMode = Boolean(webToken && webApi);
+
+async function webCall(method, args = {}) {
+  if (method === 'purchase.start') {
+    throw new BridgeError('IAP_UNAVAILABLE', 'Android 收银台尚未接通，请使用鸿蒙版验证');
+  }
+  if (method === 'nav.back') {
+    window.history.back();
+    return { ok: true };
+  }
+  if (method === 'toast') {
+    return { ok: true };
+  }
+  const path = method === 'member.get'
+    ? String(args.path || '/member')
+    : (method === 'member.post' ? String(args.path || '') : '');
+  if (!path) throw new BridgeError('BAD_REQUEST', '缺少接口路径');
+  const response = await fetch(webApi + path, {
+    method: method === 'member.post' ? 'POST' : 'GET',
+    headers: {
+      Authorization: `Bearer ${webToken}`,
+      'Content-Type': 'application/json'
+    },
+    body: method === 'member.post' ? JSON.stringify(args.body || {}) : undefined
+  });
+  const text = await response.text();
+  let body = null;
+  try { body = text ? JSON.parse(text) : null; } catch { throw new BridgeError('BAD_JSON', '服务端返回异常'); }
+  if (!response.ok || (body && body.error)) {
+    throw new BridgeError(body?.error?.code || 'HTTP_ERROR', body?.error?.message || `请求失败 (${response.status})`);
+  }
+  return body;
+}
+
 class BridgeError extends Error {
   constructor(code, message) {
     super(message);
@@ -61,9 +100,12 @@ if (typeof window !== 'undefined') {
 window.H5Bridge = {
   BridgeError,
   Bridge: {
-  isMock: native === null,
+  isMock: native === null && !webMode,
 
   async call(method, args = {}) {
+    if (webMode) {
+      return webCall(method, args);
+    }
     if (native === null) {
       return mock.call(method, args);
     }

@@ -119,6 +119,18 @@ h5/
 └── vite.config.ts
 ```
 
+### 2.4 体验站部署（2026-12-09）
+
+H5 以静态资源部署在现网 nginx `/h5/`，与 App 内 rawfile 共用同一套代码：
+
+- 战报 H5：`https://120-25-102-120.sslip.io/h5/battle-report/`
+- 战报分享：`https://120-25-102-120.sslip.io/h5/battle-report/share.html`
+- 会员 H5：`https://120-25-102-120.sslip.io/h5/member/`
+
+部署目录 `/opt/land-enclosure/h5`，`Cache-Control: no-store`；发布后可直接在浏览器体验，
+不影响 App 内 `$rawfile` 版本。当前线上 `index.html`、`styles/battle.css`、`src/report.js`、
+`share.html` 已与分支逐文件 SHA-256 比对一致。
+
 ## 3. Bridge 契约
 
 ### 3.1 原则
