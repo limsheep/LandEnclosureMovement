@@ -1,8 +1,10 @@
 import { abilityAccessCtrl, common } from '@kit.AbilityKit';
-import { fileIo as fs, fileUri } from '@kit.CoreFileKit';
+import { fileIo as fs, fileUri, picker } from '@kit.CoreFileKit';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { systemShare } from '@kit.ShareKit';
 import { util } from '@kit.ArkTS';
+import { image } from '@kit.ImageKit';
+import { BattleMapStore } from './BattleMapStore';
 import { Nav } from './Nav';
 import { Logger } from '../utils/Logger';
 
@@ -26,6 +28,16 @@ export class BattleBridge {
     return this.battleJson;
   }
 
+  async getMap(id: string): Promise<string> {
+    const capture = BattleMapStore.read();
+    if (capture === null || capture.image === null) {
+      return '{}';
+    }
+    const packer = image.createImagePacker();
+    const buffer: ArrayBuffer = await packer.packing(capture.image, { format: 'image/png', quality: 100 });
+    const base64: string = new util.Base64Helper().encodeToStringSync(new Uint8Array(buffer));
+    return JSON.stringify({ dataUrl: 'data:image/png;base64,' + base64 });
+  }
   back(): void {
     Nav.pop();
   }
@@ -51,27 +63,22 @@ export class BattleBridge {
   async saveImage(dataUrl: string): Promise<string> {
     const path: string = await this.writeTempPng(dataUrl);
     try {
-      const atManager = abilityAccessCtrl.createAtManager();
-      const grant = await atManager.requestPermissionsFromUser(this.context!, ['ohos.permission.WRITE_IMAGEVIDEO']);
-      if (grant.authResults[0] !== 0) {
-        throw new Error('未获得相册权限');
+      const documentPicker = new picker.DocumentViewPicker(this.context!);
+      const options = new picker.DocumentSaveOptions();
+      options.newFileNames = ['战报_' + Date.now() + '.png'];
+      const uris: string[] = await documentPicker.save(options);
+      if (uris.length === 0) {
+        throw new Error('未选择保存位置');
       }
-      const helper = photoAccessHelper.getPhotoAccessHelper(this.context!);
-      const uri: string = await helper.createAsset(
-        photoAccessHelper.PhotoType.IMAGE,
-        'png',
-        { title: '战报_' + Date.now() } as photoAccessHelper.CreateOptions
-      );
-      fs.copyFileSync(path, uri);
-      Logger.info(TAG, 'saveImage ok ' + uri);
-      return uri;
+      fs.copyFileSync(path, uris[0]);
+      Logger.info(TAG, 'saveImage ok ' + uris[0]);
+      return uris[0];
     } catch (error) {
       Logger.error(TAG, 'saveImage failed ' + JSON.stringify(error));
       const message: string = error instanceof Error ? error.message : JSON.stringify(error);
       throw new Error(message);
     }
   }
-
   async shareImage(dataUrl: string, text: string): Promise<string> {
     const path: string = await this.writeTempPng(dataUrl);
     const record: systemShare.SharedRecord = {

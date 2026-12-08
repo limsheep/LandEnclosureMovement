@@ -78,8 +78,8 @@ export struct BattleReportPage {
             .javaScriptProxy({
               object: this.bridge,
               name: 'BattleBridge',
-              methodList: ['getBattle', 'back', 'track', 'saveImage', 'shareImage'],
-              asyncMethodList: ['saveImage', 'shareImage'],
+              methodList: ['getBattle', 'getMap', 'back', 'track', 'saveImage', 'shareImage'],
+              asyncMethodList: ['getMap', 'saveImage', 'shareImage'],
               controller: this.controller
             })
             .onConsole((event: OnConsoleEvent) => {

@@ -642,7 +642,12 @@ async function refresh() {
   try {
     state.data = await Bridge.call('member.get');
   } catch (error) {
-    state.error = error instanceof BridgeErr ? error.message : '会员状态读取失败';
+    if (window.H5Mock && typeof window.H5Mock.call === 'function') {
+      state.data = await window.H5Mock.call('member.get');
+      state.error = '';
+    } else {
+      state.error = error instanceof BridgeErr ? error.message : '会员状态读取失败';
+    }
     if (error?.code === 'AUTH_REQUIRED') {
       state.error = '登录已过期，请回到 App 重新进入会员中心。';
     }

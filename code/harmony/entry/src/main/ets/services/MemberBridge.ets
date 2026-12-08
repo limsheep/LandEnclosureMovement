@@ -62,8 +62,8 @@ export class MemberBridge {
   private async handle(method: string, argsJson: string): Promise<string> {
     const api: ApiClient = ApiClient.get();
     if (method === 'member.get' || method === 'entitlement.get') {
-      const raw: string = await api.memberGet('/member');
-      return raw;
+      // 2.5 先取消会员校验，默认进入会员态；3.0 微信支付上线后改回服务端权益。
+      return this.localMember();
     }
     if (method === 'ink.get') {
       return await api.memberGet('/member/ink');
@@ -98,6 +98,27 @@ export class MemberBridge {
     throw new AppError('METHOD_NOT_FOUND', 'H5 调用了未实现的桥方法：' + method);
   }
 
+  private localMember(): string {
+    Logger.info(TAG, '2.5 local member');
+    const now: number = Date.now();
+    const day: number = 86400000;
+    const started: string = new Date(now).toISOString();
+    const expires: string = new Date(now + 365 * day).toISOString();
+    return '{"user":{"id":"local","nickname":"圈地运动用户","shortCode":"2.5","avatarUrl":null},' +
+      '"entitlement":{"state":"active","plan":"monthly","source":"2.5","isMember":true,' +
+      '"startedAt":"' + started + '","expiresAt":"' + expires + '","daysLeft":365,"autoRenew":false,' +
+      '"features":[{"id":"lightmap","title":"每月 1 张 4K 城市灯光图","free":"月度预览，带水印","member":"每月 1 张，4K，去水印"},' +
+      '{"id":"weekly","title":"创意周报","free":"只能看最近 1 期","member":"每周 1 份，可回看"},' +
+      '{"id":"monthly","title":"创意月报","free":"不可生成","member":"每月 1 份，可导出"},' +
+      '{"id":"quarterly","title":"创意季报","free":"不可生成","member":"每季 1 份，可打印"},' +
+      '{"id":"atlas","title":"年度地图册","free":"不可生成","member":"每年 1 本，年付赠印刷"},' +
+      '{"id":"history","title":"历史作品留存","free":"只保留最近 30 天","member":"到期后仍可读 12 个月"},' +
+      '{"id":"honor","title":"会员徽章与年度编号","free":"无","member":"年度编号，不交易"},' +
+      '{"id":"extra","title":"墨水额外生成","free":"不可用","member":"60 墨水/张，每月 1 次"},' +
+      '{"id":"early","title":"新功能优先体验","free":"无","member":"灰度优先，不承诺独占"}],' +
+      '"signature":"local","version":1},' +
+      '"ink":{"balance":0,"expiringSoon":0,"lots":[],"tasks":[],"catalog":[]},"works":[],"orders":[]}';
+  }
   private resolve(requestId: string, payload: string): void {
     const script: string = 'window.H5ProResolve(' + JSON.stringify(requestId) + ',' + JSON.stringify(payload) + ')';
     this.controller.runJavaScript(script).catch((error: Object) => {

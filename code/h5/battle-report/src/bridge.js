@@ -238,8 +238,9 @@ class FlatNativeBridge {
     return value;
   }
 
-  async getMap() {
-    return null;
+  async getMap(territoryId) {
+    const raw = await this.native.getMap(territoryId || '');
+    return typeof raw === 'string' ? JSON.parse(raw) : raw;
   }
 
   async export(options) {
