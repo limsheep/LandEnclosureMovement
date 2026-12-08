@@ -1,4 +1,5 @@
 import { webview } from '@kit.ArkWeb';
+import { common } from '@kit.AbilityKit';
 import { BattleBridge } from '../services/BattleBridge';
 import { ThemeService } from '../services/ThemeService';
 import { Territory } from '../common/Types';
@@ -22,6 +23,7 @@ export struct BattleReportPage {
   @State battleJson: string = '';
 
   aboutToAppear(): void {
+    this.bridge.setContext(getContext(this) as common.UIAbilityContext);
     this.load();
   }
 
@@ -76,7 +78,8 @@ export struct BattleReportPage {
             .javaScriptProxy({
               object: this.bridge,
               name: 'BattleBridge',
-              methodList: ['getBattle', 'back', 'track'],
+              methodList: ['getBattle', 'back', 'track', 'saveImage', 'shareImage'],
+              asyncMethodList: ['saveImage', 'shareImage'],
               controller: this.controller
             })
             .onConsole((event: OnConsoleEvent) => {

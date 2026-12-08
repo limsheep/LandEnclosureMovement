@@ -250,15 +250,13 @@ class FlatNativeBridge {
   }
 
   async saveImage(dataUrl) {
-    const anchor = document.createElement('a');
-    anchor.href = dataUrl;
-    anchor.download = '战报.png';
-    anchor.click();
-    return { ok: true };
+    const result = await this.native.saveImage(dataUrl);
+    return { ok: true, uri: result };
   }
 
-  async shareImage(dataUrl) {
-    return this.saveImage(dataUrl);
+  async shareImage(dataUrl, text) {
+    const result = await this.native.shareImage(dataUrl, text);
+    return { ok: true, result };
   }
 
   async openNative(route) {
