@@ -179,6 +179,7 @@ fun LoginScreen(app: LandApp) {
                 app.appState.loginWithHuawei(
                     idToken = "",
                     authorizationCode = code,
+                    codeVerifier = HuaweiWebAuth.consumeVerifier(),
                     nickname = null,
                     avatarUrl = null
                 )
@@ -275,12 +276,14 @@ fun LoginScreen(app: LandApp) {
             return@LaunchedEffect
         }
         HuaweiWebAuth.consume()
+        val verifier = HuaweiWebAuth.consumeVerifier()
         huaweiBusy = true
         error = null
         try {
             app.appState.loginWithHuawei(
                 idToken = "",
                 authorizationCode = value,
+                codeVerifier = verifier,
                 nickname = null,
                 avatarUrl = null
             )

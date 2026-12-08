@@ -67,10 +67,11 @@ class AppState(
     suspend fun loginWithHuawei(
         idToken: String,
         authorizationCode: String?,
+        codeVerifier: String? = null,
         nickname: String?,
         avatarUrl: String?
     ) {
-        val response = api.loginHuawei(idToken, authorizationCode, nickname, avatarUrl)
+        val response = api.loginHuawei(idToken, authorizationCode, codeVerifier, nickname, avatarUrl)
         settings.setToken(response.token)
         refreshMe(initial = true)
     }

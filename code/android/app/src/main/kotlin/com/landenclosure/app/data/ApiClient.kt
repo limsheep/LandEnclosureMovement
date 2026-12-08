@@ -111,11 +111,13 @@ class ApiClient(private val settings: SettingsStore) {
     suspend fun loginHuawei(
         idToken: String,
         authorizationCode: String?,
+        codeVerifier: String? = null,
         nickname: String?,
         avatarUrl: String?
     ): AuthResponse {
         val payload = buildJsonObject {
             put("code", authorizationCode ?: "")
+            codeVerifier?.takeIf { it.isNotBlank() }?.let { put("codeVerifier", it) }
             put("idToken", idToken)
             nickname?.takeIf { it.isNotBlank() }?.let { put("nickname", it) }
             avatarUrl?.takeIf { it.isNotBlank() }?.let { put("avatarUrl", it) }

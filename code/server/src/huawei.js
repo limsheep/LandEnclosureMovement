@@ -248,55 +248,111 @@ export function createHuaweiAuth(config, deps = {}) {
     return payload;
   }
 
-  async function exchangeCode(code, client) {
-    if (typeof code !== 'string' || code.length === 0) {
-      throw authFailed('缺少华为账号授权码');
-    }
-    const body = new URLSearchParams({
-      grant_type: 'authorization_code',
-      code,
-      client_id: client.clientId,
-      client_secret: client.clientSecret
-    });
-    if (client.redirectUri.length > 0) {
-      body.set('redirect_uri', client.redirectUri);
-    }
+  async function postToken(params) {
     let response;
     try {
       response = await fetchImpl(config.tokenEndpoint, {
         method: 'POST',
         headers: { 'content-type': 'application/x-www-form-urlencoded' },
-        body: body.toString(),
+        body: params.toString(),
         signal: signal()
       });
     } catch {
       throw authUnavailable();
     }
-    if (!response || !response.ok) {
-      let detail = '';
-      try {
-        const text = await response.text();
-        const parsed = JSON.parse(text);
-        detail = String(parsed.error ?? '') + ' ' + String(parsed.error_description ?? '');
-      } catch {
-        detail = '';
-      }
-      console.warn('[huawei] token exchange failed: status=' +
-        (response ? response.status : 'none') + ' ' + detail.trim());
-      throw authFailed('华为账号授权码校验没有通过');
-    }
-    let data;
+    let text = '';
+    let textFailed = false;
     try {
-      data = await response.json();
+      text = await response.text();
     } catch {
-      throw authFailed();
+      text = '';
+      textFailed = true;
     }
-    if (!data || typeof data.id_token !== 'string' || data.id_token.length === 0) {
-      throw authFailed();
+    let data = null;
+    if (text.length > 0) {
+      try {
+        data = JSON.parse(text);
+      } catch {
+        data = null;
+      }
     }
-    return data.id_token;
+    if (data === null && typeof response.json === 'function') {
+      try {
+        data = await response.json();
+      } catch {
+        data = null;
+      }
+    }
+    if (!response || !response.ok) {
+      const detail = data === null
+        ? ''
+        : String(data.error ?? '') + ' ' + String(data.error_description ?? '');
+      return { ok: false, status: response ? response.status : 'none', detail: detail.trim() };
+    }
+    if (data === null && textFailed && typeof response.json === 'function') {
+      try {
+        data = await response.json();
+      } catch {
+        data = null;
+      }
+    }
+    return { ok: true, status: response.status, detail: '', data };
   }
 
+  async function exchangeCode(code, client, codeVerifier = '') {
+    if (typeof code !== 'string' || code.length === 0) {
+      throw authFailed('缺少华为账号授权码');
+    }
+    const base = { grant_type: 'authorization_code', code, client_id: client.clientId };
+    // PKCE：华为对移动端 OAuth 客户端要求 code_verifier 与授权时的 code_challenge 配成一对。
+    if (codeVerifier.length > 0) {
+      base.code_verifier = codeVerifier;
+    }
+    if (client.redirectUri.length > 0) {
+      base.redirect_uri = client.redirectUri;
+    }
+    // 先按「机密客户端」带 secret 换；新版 AGC 不再暴露 Android 应用的
+    // App secret，如果华为把移动端 OAuth 客户端当公共客户端处理，去掉
+    // client_secret 也能换到 id_token，所以失败一次后再试无 secret 的请求。
+    const attempts = [];
+    const withSecret = Object.assign({}, base, { client_secret: client.clientSecret });
+    const withoutSecret = Object.assign({}, base);
+    // 带 code_verifier（PKCE）时先试公共客户端写法：华为对移动端 OAuth 客户端
+    // 要求 code_verifier，配错的 client_secret 反而会先报 1203。
+    if (codeVerifier.length > 0) {
+      attempts.push(withoutSecret);
+      if ((client.clientSecret ?? '').length > 0) {
+        attempts.push(withSecret);
+      }
+    } else {
+      if ((client.clientSecret ?? '').length > 0) {
+        attempts.push(withSecret);
+      }
+      attempts.push(withoutSecret);
+    }
+    let lastFailure = { status: 'none', detail: '' };
+    for (const params of attempts) {
+      const result = await postToken(new URLSearchParams(params));
+      if (result.ok) {
+        const data = result.data;
+        if (!data || typeof data.id_token !== 'string' || data.id_token.length === 0) {
+          throw authFailed();
+        }
+        if (params.client_secret === undefined) {
+          console.warn('[huawei] token exchange ok without client_secret');
+        }
+        return data.id_token;
+      }
+      lastFailure = result;
+      console.warn('[huawei] token exchange failed: status=' + result.status + ' ' + result.detail +
+        (params.client_secret === undefined ? ' (no secret)' : ''));
+      if (!/1203/.test(result.detail)) {
+        break;
+      }
+    }
+    console.warn('[huawei] token exchange gave up: status=' + lastFailure.status + ' ' + lastFailure.detail);
+    throw authFailed('华为账号授权码校验没有通过');
+  }
   return {
     /**
      * @param {{ code: string, idToken?: string }} input
@@ -304,6 +360,7 @@ export function createHuaweiAuth(config, deps = {}) {
      */
     async authenticate(input) {
       const code = typeof input?.code === 'string' ? input.code : '';
+      const codeVerifier = typeof input?.codeVerifier === 'string' ? input.codeVerifier : '';
       let idToken = typeof input?.idToken === 'string' ? input.idToken : '';
       const clients = Array.isArray(config.clients) && config.clients.length > 0
         ? config.clients
@@ -319,7 +376,7 @@ export function createHuaweiAuth(config, deps = {}) {
         let failure = null;
         for (const client of exchangers) {
           try {
-            idToken = await exchangeCode(code, client);
+            idToken = await exchangeCode(code, client, codeVerifier);
             failure = null;
             break;
           } catch (error) {

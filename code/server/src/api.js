@@ -533,8 +533,13 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
       typeof body.idToken !== 'string') {
       throw badRequest('idToken 必须是字符串');
     }
+    const codeVerifier = typeof body.codeVerifier === 'string' ? body.codeVerifier.trim() : '';
+    if (codeVerifier.length > 0 && (codeVerifier.length < 43 || codeVerifier.length > 128)) {
+      throw badRequest('codeVerifier 长度应为 43-128');
+    }
     const identity = await verifier.authenticate({
       code,
+      codeVerifier,
       idToken: typeof body.idToken === 'string' ? body.idToken : ''
     });
     if (typeof identity.openId !== 'string' || identity.openId.length === 0) {

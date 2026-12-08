@@ -168,7 +168,36 @@ object HuaweiWebAuth {
     fun redirectUri(): String =
         "com.huawei.apps." + BuildConfig.HUAWEI_OAUTH_CLIENT_ID + ":/oauth2redirect"
 
+    /** 本轮 authorize 用的 PKCE verifier，换 token 时要原样回传给服务端。 */
+    private var pendingVerifier: String? = null
+
+    private fun newVerifier(): String {
+        val alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
+        val random = java.security.SecureRandom()
+        val builder = StringBuilder(64)
+        repeat(64) { builder.append(alphabet[random.nextInt(alphabet.length)]) }
+        return builder.toString()
+    }
+
+    private fun challengeOf(verifier: String): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(verifier.toByteArray(Charsets.US_ASCII))
+        return android.util.Base64.encodeToString(
+            digest,
+            android.util.Base64.URL_SAFE or android.util.Base64.NO_WRAP or android.util.Base64.NO_PADDING
+        )
+    }
+
+    /** 生成新的 verifier 并返回对应的授权地址（应用内 WebView 用）。 */
     fun authorizeUrl(state: String): String {
+        // 同一个 verifier 必须与授权地址里的 challenge 一一对应：重入时复用，
+        // 否则后一次生成会把前一次的 verifier 覆盖掉，换 token 会被判
+        // "invalid code_verifier"。
+        val verifier = pendingVerifier ?: newVerifier().also { pendingVerifier = it }
+        return authorizeUrl(state, verifier)
+    }
+
+    fun authorizeUrl(state: String, verifier: String): String {
         // 注意：authorize 端点只接受 AGC 的应用 ID（如 120144523）。
         // agconnect-services.json 的 client_id（如 2099270898040218048）只用于 HMS 原生登录，
         // 拿来拼 authorize 会返回 {"error":1101,"sub_error":20003}。
@@ -178,15 +207,28 @@ object HuaweiWebAuth {
             "&client_id=" + Uri.encode(clientId) +
             "&redirect_uri=" + Uri.encode(redirectUri()) +
             "&scope=" + Uri.encode("openid profile") +
-            "&state=" + Uri.encode(state)
+            "&state=" + Uri.encode(state) +
+            // 移动端 OAuth 客户端是公共客户端，华为要求 PKCE：没有 code_verifier
+            // 时换 token 会返回 {"error":1101,"error_description":"invalid code_verifier"}。
+            "&code_challenge=" + Uri.encode(challengeOf(verifier)) +
+            "&code_challenge_method=S256"
     }
 
     fun launch(context: Context, state: String) {
-        val url = authorizeUrl(state)
+        val verifier = newVerifier()
+        pendingVerifier = verifier
+        val url = authorizeUrl(state, verifier)
         android.util.Log.i("LandEnclosure", "web auth url=$url")
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
+    }
+
+    /** 取走本轮 authorize 的 code_verifier（一次性）。 */
+    fun consumeVerifier(): String? {
+        val value = pendingVerifier
+        pendingVerifier = null
+        return value
     }
 
     private val _code = MutableStateFlow<String?>(null)

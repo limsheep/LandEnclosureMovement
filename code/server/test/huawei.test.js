@@ -282,6 +282,50 @@ test('多客户端：鸿蒙与安卓两个 AGC 应用，code 换 token 逐个 cl
   assert.match(seen[1], /redirect_uri=com\.huawei\.apps\.120144523%3A%2Foauth2redirect/);
 });
 
+test('client_secret 无效时退回公共客户端（不带 secret）再换一次', async () => {
+  const idToken = makeToken(basePayload({ sub: 'huawei-public' }));
+  const bodies = [];
+  const fetchImpl = async (url, options) => {
+    if (url === 'https://jwks.test/certs') {
+      return response({ keys: [jwk] });
+    }
+    if (url === 'https://token.test/oauth2/v3/token') {
+      const body = String(options.body);
+      bodies.push(body);
+      if (body.includes('client_secret=')) {
+        return response({ error: '1203', error_description: 'invalid client_secret' }, 400);
+      }
+      return response({ id_token: idToken, access_token: 'access' });
+    }
+    throw new Error('unexpected fetch ' + url);
+  };
+  const auth = createHuaweiAuth(config({ clientSecret: 'wrong-secret' }), { fetchImpl });
+test('PKCE：带 codeVerifier 时请求体里真的带上 code_verifier，且先试公共客户端写法', async () => {
+  const idToken = makeToken(basePayload({ sub: 'huawei-pkce' }));
+  const bodies = [];
+  const fetchImpl = async (url, options) => {
+    if (url === 'https://jwks.test/certs') {
+      return response({ keys: [jwk] });
+    }
+    if (url === 'https://token.test/oauth2/v3/token') {
+      bodies.push(String(options.body));
+      return response({ id_token: idToken, access_token: 'access' });
+    }
+    throw new Error('unexpected fetch ' + url);
+  };
+  const auth = createHuaweiAuth(config({ clientSecret: 'some-secret' }), { fetchImpl });
+  const verifier = 'v'.repeat(64);
+  const result = await auth.authenticate({ code: 'code-pkce', codeVerifier: verifier });
+  assert.equal(result.openId, 'huawei:huawei-pkce');
+  assert.equal(bodies.length, 1);
+  assert.ok(bodies[0].includes('code_verifier=' + verifier));
+  assert.equal(bodies[0].includes('client_secret='), false);
+});  const result = await auth.authenticate({ code: 'code-public' });
+  assert.equal(result.openId, 'huawei:huawei-public');
+  assert.equal(bodies.length, 2);
+  assert.match(bodies[0], /client_secret=wrong-secret/);
+  assert.equal(bodies[1].includes('client_secret='), false);
+});
 test('多客户端：只验 idToken 时，任一客户端 aud 都接受，陌生 aud 拒绝', async () => {
   const auth = createHuaweiAuth({
     ...config({ clientId: 'harmony-app' }),

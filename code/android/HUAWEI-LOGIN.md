@@ -171,3 +171,25 @@ $env:HUAWEI_APP_CALLBACK='com.huawei.apps.2099270898040218048:/oauth2redirect'
 > `https://120-25-102-120.sslip.io/v1/auth/huawei/callback`，
 > 本地联调为 `http://192.168.43.7:8080/v1/auth/huawei/callback`。
 
+
+### PKCE：移动端 OAuth 客户端是「公共客户端」（2026-12-08 修）
+
+网页登录换 token 时，华为对移动端 OAuth 客户端要求 **PKCE**，而不是 client_secret：
+
+- App 侧 `HuaweiWebAuth.authorizeUrl()` 生成 64 位 `code_verifier`，authorize 地址带
+  `code_challenge=<BASE64URL(SHA256(verifier))>&code_challenge_method=S256`；
+  拿到 code 后把 `codeVerifier` 一起发给服务端。
+- 服务端 `exchangeCode()` 把 `code_verifier` 放进换 token 的请求体，PKCE 下**先试不带 secret**的写法
+  （带配错的 secret 会先报 1203，掩盖真正原因）。
+- 新版 AGC 已经不再暴露「App secret / 应用密钥」，这也印证了移动端走公共客户端 + PKCE 的方向。
+
+踩过的两个坑：
+
+1. **只改代码没重新部署服务端**时，服务端仍按旧逻辑换 token，会继续报
+   `1101 invalid code_verifier`，容易误判成客户端问题。
+2. 换 token 的请求里忘了真正带上 `code_verifier`（只在选择重试顺序时用了它）——
+   华为同样回 `1101 invalid code_verifier`。现在 `code/server/test/huawei.test.js` 有一条
+   `PKCE：带 codeVerifier 时请求体里真的带上 code_verifier` 守着这一点。
+
+排错时用**真 code** 验证，别用假 code 探 token 端点：华为先校验 code，假 code 一律
+`1101 invalid code`，看不出 secret/verifier 对不对。
