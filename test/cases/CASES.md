@@ -402,6 +402,9 @@
 | EXP-PASSPORT-01 | 印章格文字居中 | 十六枚印章的圆章与名字、已获得/未解锁三行在同一列里居中；名字过长按格宽省略，不会顶到隔壁格 | 是（contract/two-four） |
 | EXP-PASSPORT-02 | 印章网格间距与配色 | 四列等宽，行距大于列距；圆章、文字颜色取当前主题 token，深浅色都跟着走 | 是（contract/two-four） |
 | EXP-WORKOUT-07 | 运动中指标居中 | 计时、距离、配速与「预计圈住」四处文字各自在栏内居中，不贴在左边缘 | 是（contract/two-four） |
+| EXP-REC-17 | 记录详情分享入口（安卓） | 只有 result=granted 且带领地 id 的记录，右上角才出现分享按钮；点击进入该地块的战报卡 | 是（contract/two-four-share） |
+| EXP-REC-18 | 记录详情分享入口（鸿蒙） | 同上：canShare 只认 granted + territoryId，点击把 id 传给战报页 | 是（contract/two-four-share） |
+| EXP-MINE-10 | 面积单位统一 | 安卓面积只出现 m² 与 km²，不再出现「公顷」；我的页数值与单位拆行显示 | 是（contract/two-four-share） |
 
 ## 14. 源码契约与无障碍
 

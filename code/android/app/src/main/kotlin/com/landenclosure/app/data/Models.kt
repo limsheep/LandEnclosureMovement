@@ -182,6 +182,8 @@ data class SessionSummary(
     val gainedFromOthersM2: Double = 0.0,
     val grantedAreaM2: Double = 0.0,
     val reason: String? = null,
+    /** 这块记录圈出的领地 id（结算时写下），记录详情据此直接开战报卡。 */
+    val territoryId: String? = null,
     val pendingSync: Boolean = false
 ) {
     val sportValue: Sport get() = Sport.from(sport)

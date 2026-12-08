@@ -390,6 +390,7 @@ export function lostCoverageRatio(lost, closureGeometry, closureBox) {
 }
 
 function applyPlan(store, plan) {
+  let grantedTerritoryId = null;
   for (const change of plan.victimChanges) {
     if (change.action === 'delete') {
       store.deleteTerritory(change.id);
@@ -414,8 +415,10 @@ function applyPlan(store, plan) {
       revision: plan.survivor.revision,
       lineageEvents: plan.survivor.lineageEvents
     });
+    grantedTerritoryId = plan.survivor.id;
   } else {
-    store.addTerritory(plan.newTerritory);
+    const created = store.addTerritory(plan.newTerritory);
+    grantedTerritoryId = created !== null && created !== undefined ? created.id : null;
   }
   for (const entry of plan.ledger) {
     store.addLedger(entry);
@@ -423,6 +426,7 @@ function applyPlan(store, plan) {
   for (const item of plan.notifications) {
     store.addNotification(item);
   }
+  return grantedTerritoryId;
 }
 
 export function buildFinishResponse(session, finish) {
@@ -434,6 +438,7 @@ export function buildFinishResponse(session, finish) {
     gainedFromOthersM2: round(finish.gainedFromOthersM2 ?? 0),
     transferredWholeCount: finish.transferredWholeCount ?? 0,
     layerTotalM2: round(finish.layerTotalM2 ?? 0),
+    territoryId: finish.territoryId ?? null,
     geometry: finish.geometry ? JSON.parse(JSON.stringify(finish.geometry)) : null,
     reason: finish.reason ?? null
   };
@@ -588,7 +593,7 @@ export async function finishSession({ store, user, sessionId, body = {}, now = n
   if (deadlineMs !== null && Date.now() > deadlineMs) {
     throw new ApiError(504, 'SETTLE_TIMEOUT', '结算超时，记录已保留，请重试');
   }
-  applyPlan(store, plan);
+  const grantedTerritoryId = applyPlan(store, plan);
   store.addChange({
     userId: user.id,
     sport: session.sport,
@@ -676,6 +681,7 @@ export async function finishSession({ store, user, sessionId, body = {}, now = n
     transferredWholeCount: plan.transferredWholeCount,
     layerTotalM2: plan.layerTotalM2,
     geometry: closure.geometry,
+    territoryId: grantedTerritoryId,
     reason: null
   };
   await store.save();

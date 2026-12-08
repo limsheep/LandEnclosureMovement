@@ -25,6 +25,8 @@ export class LocalSession {
   seasonPoints: number = 0;
   seasonRank: number = 0;
   reason: string = '';
+  /** 圈出的领地 id（云端记录带回来），记录详情用它打开战报卡。 */
+  territoryId: string = '';
   pendingSync: boolean = true;
   pointsJson: string = '[]';
   /**

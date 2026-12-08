@@ -118,6 +118,7 @@ export class RecordsService {
     session.gainedFromOthersM2 = summary.gainedFromOthersM2;
     session.grantedAreaM2 = summary.grantedAreaM2;
     session.reason = summary.reason ?? '';
+    session.territoryId = summary.territoryId ?? '';
     if (summary.preview !== undefined && summary.preview.length > 0) {
       session.previewJson = JSON.stringify(summary.preview);
     }

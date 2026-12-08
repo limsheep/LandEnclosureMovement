@@ -90,6 +90,8 @@ export function sessionSummary(session) {
     avgPaceSecPerKm: avgPaceSecPerKm === null ? null : round(avgPaceSecPerKm, 1),
     avgSpeedKmh: avgSpeedKmh === null ? null : round(avgSpeedKmh, 2),
     result: session.result ?? RESULTS.PENDING,
+    // 这块记录圈出的领地 id（结算时记在 finish 里），记录详情据此直接打开战报卡。
+    territoryId: session.finish?.territoryId ?? null,
     netGainM2: round(session.netGainM2 ?? 0),
     gainedFromOthersM2: round(session.gainedFromOthersM2 ?? 0),
     grantedAreaM2: round(session.grantedAreaM2 ?? 0),

@@ -120,6 +120,8 @@ export class SessionSummary {
   gainedFromOthersM2: number = 0;
   grantedAreaM2: number = 0;
   reason: string | null = null;
+  /** 这块记录圈出的领地 id，结算时写下；记录详情据此直接打开战报卡。 */
+  territoryId: string | null = null;
   /** 列表缩略图用的轨迹预览（[[lng,lat]…]，最多 28 点）。仅 /sessions 列表下发。 */
   preview: number[][] = [];
   /** 仅本机：已结束但还没拿到服务端结果。 */

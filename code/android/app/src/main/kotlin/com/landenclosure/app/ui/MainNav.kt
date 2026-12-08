@@ -140,7 +140,8 @@ fun MainNav(app: LandApp) {
             RecordDetailScreen(
                 app = app,
                 sessionId = entry.arguments?.getString("id").orEmpty(),
-                onBack = { nav.popBackStack() }
+                onBack = { nav.popBackStack() },
+                onOpenBattleReport = { id -> nav.navigate(Routes.battleReport(id)) }
             )
         }
         composable(Routes.Notifications) {

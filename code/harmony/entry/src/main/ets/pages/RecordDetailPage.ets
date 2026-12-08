@@ -14,6 +14,7 @@ import { RecordsService } from '../services/RecordsService';
 import { EventBus, Events } from '../utils/EventBus';
 import { Logger } from '../utils/Logger';
 import { BackButton } from '../components/BackButton';
+import { AppIcon } from '../components/AppIcon';
 import { ThemeService } from '../services/ThemeService';
 
 const TAG: string = 'RecordDetailPage';
@@ -195,6 +196,21 @@ export struct RecordDetailPage {
     }
   }
 
+  /** 圈成了（有领地）才给分享入口：分享的是这块地的战报卡。 */
+  private canShare(): boolean {
+    const item = this.session;
+    return item !== null && item.result === TerritoryResult.Granted && item.territoryId.length > 0;
+  }
+
+  private openBattleReport(): void {
+    const item = this.session;
+    if (item === null || item.territoryId.length === 0) {
+      return;
+    }
+    Nav.params.territoryId = item.territoryId;
+    Nav.push(Nav.BATTLE_REPORT);
+  }
+
   @Builder
   titleBar() {
     Row() {
@@ -205,6 +221,17 @@ export struct RecordDetailPage {
         .fontColor(ThemeService.tokens().text)
         .margin({ left: 4 })
       Blank()
+      if (this.canShare()) {
+        Stack({ alignContent: Alignment.Center }) {
+          AppIcon({ name: 'share', iconSize: 22, color: ThemeService.tokens().text })
+        }
+        .width(44)
+        .height(44)
+        .accessibilityText('分享战报')
+        .onClick(() => {
+          this.openBattleReport();
+        })
+      }
     }
     .width('100%')
     .height(52)

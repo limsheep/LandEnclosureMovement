@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,7 +54,12 @@ import kotlinx.coroutines.launch
 import com.landenclosure.app.ui.theme.Radius
 
 @Composable
-fun RecordDetailScreen(app: LandApp, sessionId: String, onBack: () -> Unit) {
+fun RecordDetailScreen(
+    app: LandApp,
+    sessionId: String,
+    onBack: () -> Unit,
+    onOpenBattleReport: (String) -> Unit
+) {
     val tokens = tokens()
     val type = type()
     val scope = rememberCoroutineScope()
@@ -86,12 +92,23 @@ fun RecordDetailScreen(app: LandApp, sessionId: String, onBack: () -> Unit) {
             subtitle = session?.let { formatDateTime(it.startedAt) },
             trailing = if (session != null) {
                 {
-                    CircleIconButton(
-                        icon = Icons.Rounded.Delete,
-                        contentDescription = "删除记录",
-                        onClick = { confirmDelete = true },
-                        size = 38.dp
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val territoryId = session.territoryId
+                        if (session.resultValue == TerritoryResult.Granted && !territoryId.isNullOrBlank()) {
+                            CircleIconButton(
+                                icon = Icons.Rounded.Share,
+                                contentDescription = "分享战报",
+                                onClick = { onOpenBattleReport(territoryId) },
+                                size = 38.dp
+                            )
+                        }
+                        CircleIconButton(
+                            icon = Icons.Rounded.Delete,
+                            contentDescription = "删除记录",
+                            onClick = { confirmDelete = true },
+                            size = 38.dp
+                        )
+                    }
                 }
             } else {
                 null
@@ -239,7 +256,7 @@ fun RecordDetailScreen(app: LandApp, sessionId: String, onBack: () -> Unit) {
 
 private fun resultTitle(result: TerritoryResult): String = when (result) {
     TerritoryResult.Granted -> "领地已落印"
-    TerritoryResult.Open -> "领地已合并"
+    TerritoryResult.Open -> "轨迹未闭合"
     TerritoryResult.Pending -> "等待结算"
     TerritoryResult.TooShort -> "未形成闭合领地"
     TerritoryResult.Speed -> "速度异常"

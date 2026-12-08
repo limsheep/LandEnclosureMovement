@@ -193,7 +193,7 @@ private fun RecordRow(session: SessionSummary, onClick: () -> Unit) {
     val accent = tokens.sport(sport.wire)
     val (resultLabel, resultColor) = when (session.resultValue) {
         TerritoryResult.Granted -> "落印" to tokens.ride
-        TerritoryResult.Open -> "合并" to tokens.ride
+        TerritoryResult.Open -> "未闭合" to tokens.textTertiary
         TerritoryResult.Pending -> "待结算" to tokens.walk
         TerritoryResult.TooShort -> "未围合" to tokens.textTertiary
         TerritoryResult.Speed -> "速度异常" to tokens.danger

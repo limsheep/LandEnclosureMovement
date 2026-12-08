@@ -131,7 +131,7 @@ fun SettlementScreen(app: LandApp, onDone: () -> Unit) {
         Spacer(Modifier.height(24.dp))
 
         when (result) {
-            TerritoryResult.Granted, TerritoryResult.Open -> {
+            TerritoryResult.Granted -> {
                 Text(
                     text = formatArea(response.grantedAreaM2),
                     style = type.display.copy(fontWeight = FontWeight.SemiBold),
@@ -261,7 +261,7 @@ private fun SettlementShape(
 
 private fun headline(result: TerritoryResult, response: FinishResponse): String = when (result) {
     TerritoryResult.Granted -> "领地已落印"
-    TerritoryResult.Open -> "领地已更新"
+    TerritoryResult.Open -> "这次还没有圈上"
     TerritoryResult.Pending -> "等待结算"
     TerritoryResult.TooShort -> "这次没有围合"
     TerritoryResult.Speed -> "速度异常，未结算"
@@ -273,7 +273,7 @@ private fun headline(result: TerritoryResult, response: FinishResponse): String 
 
 private fun subline(result: TerritoryResult, response: FinishResponse, sport: Sport): String = when (result) {
     TerritoryResult.Granted -> "在${sport.label}地图上，这块区域现在属于你"
-    TerritoryResult.Open -> "与已有领地合并，边界已更新"
+    TerritoryResult.Open -> "回到已经走过的位置附近再结束，领地才会落下"
     TerritoryResult.Pending -> "服务端暂时不可达，记录已安全保存在本机"
     TerritoryResult.TooShort -> "轨迹太短或没有闭合，本次只记录里程"
     TerritoryResult.Speed -> "检测到异常速度，本次不计入领地"
