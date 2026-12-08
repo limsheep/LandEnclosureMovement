@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.landenclosure.app.LandApp
 import com.landenclosure.app.data.ImageEncode
 import com.landenclosure.app.data.Sport
@@ -219,11 +220,28 @@ fun MineScreen(
                                 color = tokens.sport(sport.wire)
                             )
                             Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = formatArea(layer?.areaM2 ?: 0.0),
-                                style = type.h3,
-                                color = tokens.text
-                            )
+                            val areaText = formatArea(layer?.areaM2 ?: 0.0)
+                            val areaParts = areaText.split(' ')
+                            Row(verticalAlignment = Alignment.Bottom) {
+                                Text(
+                                    text = areaParts.first(),
+                                    style = type.h3.copy(fontSize = 16.sp, lineHeight = 20.sp),
+                                    color = tokens.text,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                                if (areaParts.size > 1) {
+                                    Spacer(Modifier.width(3.dp))
+                                    Text(
+                                        text = areaParts[1],
+                                        style = type.micro.copy(fontSize = 10.sp, lineHeight = 14.sp),
+                                        color = tokens.textSecondary,
+                                        modifier = Modifier.padding(bottom = 2.dp),
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
                             Text(
                                 text = "${layer?.territoryCount ?: 0} 块",
                                 style = type.micro,
