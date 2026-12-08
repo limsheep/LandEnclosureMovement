@@ -130,10 +130,9 @@ fun formatDistance(meters: Double): String = when {
     else -> String.format("%.1f km", meters / 1000)
 }
 
-/** 面积格式化为「平方米 / 公顷 / 平方公里」，与 HarmonyOS 文案一致。 */
+/** 面积格式化为「平方米 / 平方公里」，与 HarmonyOS 文案一致。 */
 fun formatArea(areaM2: Double): String = when {
     areaM2 < 10000 -> "${areaM2.toInt()} m²"
-    areaM2 < 1000000 -> String.format("%.2f 公顷", areaM2 / 10000)
     else -> String.format("%.2f km²", areaM2 / 1000000)
 }
 
