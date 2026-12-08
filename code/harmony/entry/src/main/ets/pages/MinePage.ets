@@ -10,6 +10,7 @@ import { AppText } from '../components/AppText';
 import { Layout22 } from '../common/DesignTokens';
 import { ThemeService } from '../services/ThemeService';
 import { FontSize, Palette, ThemeTokens } from '../common/Theme';
+import { Ui31 } from '../common/Ui31';
 import { LayerSet, layerOf, emptyLayerSet, Sport, User } from '../common/Types';
 import { AppStore } from '../services/AppStore';
 import { AuthService } from '../services/AuthService';
@@ -141,7 +142,7 @@ export struct MinePage {
 
   private layerArea(sport: Sport): string {
     const area = layerOf(this.layers, sport).areaM2;
-    return area <= 0 ? '0' : Format.area(area);
+    return Format.area(area);
   }
 
   private layerSub(sport: Sport): string {
@@ -551,6 +552,10 @@ export struct MinePage {
       Nav.push(Nav.MEMBER);
       return;
     }
+    if (key === 'records') {
+      Nav.push(Nav.RECORDS);
+      return;
+    }
     if (key === 'leaderboard') {
       this.openLeaderboardDefault();
       return;
@@ -693,98 +698,329 @@ export struct MinePage {
     .backgroundColor(this.tokens().overlay)
   }
 
+  /* ── 3.1 我的：档案卡 → 三层领地卡 → 两组入口 → 页尾动作 ───────── */
+
+  @Builder
+  pageTitle31() {
+    Column({ space: 6 }) {
+      Text('圈地运动')
+        .fontSize(Ui31.T_MICRO)
+        .fontWeight(FontWeight.Medium)
+        .letterSpacing(2)
+        .fontColor(Ui31.muted())
+        .width('100%')
+      AppText({ text: '我的', role: 'h2', color: Ui31.text() })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding({ left: Ui31.PAGE, right: Ui31.PAGE, top: 6, bottom: 4 })
+  }
+
+  @Builder
+  avatar31() {
+    Stack() {
+      if (this.avatarUrl().length > 0) {
+        Image(this.avatarUrl())
+          .width(56)
+          .height(56)
+          .borderRadius(28)
+          .objectFit(ImageFit.Cover)
+      } else {
+        Text(this.avatarText())
+          .fontSize(Ui31.T_DISPLAY)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(Ui31.ink())
+          .width(56)
+          .height(56)
+          .textAlign(TextAlign.Center)
+          .borderRadius(28)
+          .backgroundColor(Ui31.inkSoft())
+      }
+      if (this.uploadingAvatar) {
+        Column() {
+          LoadingProgress()
+            .width(22)
+            .height(22)
+            .color(Ui31.text())
+        }
+        .width(56)
+        .height(56)
+        .borderRadius(28)
+        .backgroundColor('#66000000')
+      }
+    }
+    .width(56)
+    .height(56)
+    .onClick(() => {
+      this.pickAvatar();
+    })
+  }
+
+  @Builder
+  profileCard31() {
+    Row({ space: 14 }) {
+      this.avatar31()
+      Column({ space: 6 }) {
+        Text(this.userName())
+          .fontSize(Ui31.T_DISPLAY)
+          .fontWeight(FontWeight.Bold)
+          .letterSpacing(-0.4)
+          .fontColor(Ui31.text())
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        Text(this.shortCodeLine() + (this.joinedDays() > 0 ? ' · 加入第 ' + this.joinedDays().toString() + ' 天' : ''))
+          .fontSize(Ui31.T_MICRO)
+          .letterSpacing(1.4)
+          .fontColor(Ui31.muted())
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+
+      AppIcon({ name: 'chevronRight', iconSize: 16, color: Ui31.muted() })
+    }
+    .width('100%')
+    .padding(18)
+    .borderRadius(Ui31.RADIUS_CARD)
+    .backgroundColor(Ui31.surface())
+    .borderWidth(1)
+    .borderColor(Ui31.hairline())
+    .shadow(Ui31.cardShadow())
+    .alignItems(VerticalAlign.Center)
+    .onClick(() => {
+      this.openEditor();
+    })
+  }
+
+  private sportTint(sport: Sport): string {
+    if (sport === Sport.Ride) {
+      return Ui31.ride();
+    }
+    if (sport === Sport.Walk) {
+      return Ui31.walk();
+    }
+    return Ui31.run();
+  }
+
+  @Builder
+  layerCell31(sport: Sport) {
+    Column({ space: 6 }) {
+      Row({ space: 6 }) {
+        Column()
+          .width(5)
+          .height(5)
+          .borderRadius(3)
+          .backgroundColor(this.sportTint(sport))
+        Text(Format.sportName(sport))
+          .fontSize(Ui31.T_MICRO)
+          .fontWeight(FontWeight.Medium)
+          .letterSpacing(1.2)
+          .fontColor(this.sportTint(sport))
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+
+      Text(this.layerArea(sport))
+        .fontSize(Ui31.T_TITLE)
+        .fontWeight(FontWeight.Bold)
+        .letterSpacing(-0.4)
+        .fontColor(Ui31.ink())
+        .width('100%')
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+      Text(layerOf(this.layers, sport).territoryCount.toString() + ' 块')
+        .fontSize(Ui31.T_MICRO)
+        .fontColor(Ui31.muted())
+        .width('100%')
+    }
+    .layoutWeight(1)
+    .alignItems(HorizontalAlign.Start)
+    .padding({ left: 14, right: 12, top: 14, bottom: 14 })
+    .onClick(() => {
+      this.openLeaderboard(sport);
+    })
+  }
+
+  @Builder
+  totalsCell31(value: string, label: string) {
+    Column({ space: 4 }) {
+      Text(value)
+        .fontSize(Ui31.T_SUBTITLE)
+        .fontWeight(FontWeight.Bold)
+        .letterSpacing(-0.3)
+        .fontColor(Ui31.text())
+      Text(label)
+        .fontSize(Ui31.T_MICRO)
+        .letterSpacing(1.4)
+        .fontColor(Ui31.muted())
+    }
+    .layoutWeight(1)
+    .alignItems(HorizontalAlign.Center)
+  }
+
+  private closedTotal(): number {
+    return layerOf(this.layers, Sport.Run).closedCount + layerOf(this.layers, Sport.Ride).closedCount +
+      layerOf(this.layers, Sport.Walk).closedCount;
+  }
+
+  @Builder
+  layersCard31() {
+    Column() {
+      Row() {
+        this.layerCell31(Sport.Run)
+        Divider()
+          .vertical(true)
+          .height(46)
+          .color(Ui31.hairline())
+          .strokeWidth(1)
+        this.layerCell31(Sport.Ride)
+        Divider()
+          .vertical(true)
+          .height(46)
+          .color(Ui31.hairline())
+          .strokeWidth(1)
+        this.layerCell31(Sport.Walk)
+      }
+      .width('100%')
+
+      Divider()
+        .color(Ui31.hairline())
+        .strokeWidth(1)
+
+      Row() {
+        this.totalsCell31(this.totalSessions().toString(), '记录')
+        this.totalsCell31(Format.distance(this.totalDistanceM()), '总里程')
+        this.totalsCell31(this.closedTotal().toString(), '收口次数')
+      }
+      .width('100%')
+      .padding({ top: 14, bottom: 16 })
+    }
+    .width('100%')
+    .borderRadius(Ui31.RADIUS_CARD)
+    .backgroundColor(Ui31.surface())
+    .borderWidth(1)
+    .borderColor(Ui31.hairline())
+    .shadow(Ui31.cardShadow())
+    .clip(true)
+  }
+
+  @Builder
+  section31(text: string) {
+    Text(text)
+      .fontSize(Ui31.T_MICRO)
+      .fontWeight(FontWeight.Medium)
+      .letterSpacing(2)
+      .fontColor(Ui31.muted())
+      .width('100%')
+      .margin({ left: 2, top: 6, bottom: 2 })
+  }
+
+  @Builder
+  entryRow31(key: string, label: string, danger: boolean, meta: string) {
+    Row({ space: 10 }) {
+      Text(label)
+        .fontSize(Ui31.T_BODY)
+        .fontColor(danger ? this.tokens().danger : Ui31.text())
+      Blank()
+      if (meta.length > 0) {
+        Text(meta)
+          .fontSize(Ui31.T_SMALL)
+          .fontColor(Ui31.muted())
+      }
+      AppIcon({ name: 'chevronRight', iconSize: 16, color: Ui31.muted() })
+    }
+    .width('100%')
+    .constraintSize({ minHeight: Ui31.ROW_HEIGHT })
+    .padding({ left: 16, right: 14 })
+    .onClick(() => {
+      this.onEntryTap(key);
+    })
+  }
+
+  @Builder
+  actionLink31(label: string, key: string, danger: boolean) {
+    Text(label)
+      .fontSize(Ui31.T_BODY_S)
+      .fontColor(danger ? this.tokens().danger : Ui31.muted())
+      .constraintSize({ minWidth: 44, minHeight: 44 })
+      .padding({ left: 10, right: 10 })
+      .textAlign(TextAlign.Center)
+      .onClick(() => {
+        this.onEntryTap(key);
+      })
+  }
+
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       Column() {
-        this.pageTitle()
+        this.pageTitle31()
 
         Scroll() {
-          Column({ space: 16 }) {
-            this.profileRow()
+          Column({ space: 14 }) {
+            this.profileCard31()
+            this.layersCard31()
 
-            Text('三层仪表盘')
-              .fontSize(FontSize.CAPTION)
-              .fontColor(this.tokens().textSecondary)
-              .width('100%')
-            Column({ space: 8 }) {
-              this.layerRow(Sport.Run)
-              this.layerRow(Sport.Ride)
-              this.layerRow(Sport.Walk)
-            }
-            .width('100%')
-
-            this.sectionLabel('我的记录')
+            this.section31('领地与荣誉')
             Column() {
-              this.entryRow('member', '会员与作品', false, false)
-              Divider()
-                .color(this.tokens().line)
-                .strokeWidth(1)
-              this.entryRow('leaderboard', '排行榜', false, false)
-              Divider()
-                .color(this.tokens().line)
-                .strokeWidth(1)
-              this.entryRow('season', '赛季', false, false)
-              Divider()
-                .color(this.tokens().line)
-                .strokeWidth(1)
-              this.entryRow('passport', '印章护照', false, false)
-              Divider()
-                .color(this.tokens().line)
-                .strokeWidth(1)
-              this.entryRow('lost', '失地', false, false)
+              this.entryRow31('member', '会员与作品', false, '')
+              Divider().color(Ui31.hairline()).strokeWidth(1)
+              this.entryRow31('records', '运动记录', false, '')
+              Divider().color(Ui31.hairline()).strokeWidth(1)
+              this.entryRow31('leaderboard', '总排行榜', false, '')
+              Divider().color(Ui31.hairline()).strokeWidth(1)
+              this.entryRow31('notifications', '通知', false, this.unread > 0 ? String(this.unread) : '')
+              Divider().color(Ui31.hairline()).strokeWidth(1)
+              this.entryRow31('passport', '领地护照', false, '')
+              Divider().color(Ui31.hairline()).strokeWidth(1)
+              this.entryRow31('season', '赛季', false, '')
+              Divider().color(Ui31.hairline()).strokeWidth(1)
+              this.entryRow31('lost', '失地', false, '')
             }
             .width('100%')
-            .borderRadius(12)
-            .backgroundColor(this.tokens().overlay)
+            .borderRadius(Ui31.RADIUS_CARD)
+            .backgroundColor(Ui31.surface())
+            .borderWidth(1)
+            .borderColor(Ui31.hairline())
+            .shadow(Ui31.cardShadow())
             .clip(true)
 
-            this.sectionLabel('消息与设置')
+            this.section31('支持')
             Column() {
-              this.entryRow('rules', Copy.rulesEntry(), false, false)
-              Divider()
-                .color(this.tokens().line)
-                .strokeWidth(1)
-              this.entryRow('notifications', '通知', false, true)
-              Divider()
-                .color(this.tokens().line)
-                .strokeWidth(1)
-              this.entryRow('settings', '设置', false, false)
-              Divider()
-                .color(this.tokens().line)
-                .strokeWidth(1)
-              this.entryRow('feedback', '问题与建议', false, false)
-              Divider()
-                .color(this.tokens().line)
-                .strokeWidth(1)
-              this.entryRow('privacy', '隐私说明', false, false)
+              this.entryRow31('rules', Copy.rulesEntry(), false, '')
+              Divider().color(Ui31.hairline()).strokeWidth(1)
+              this.entryRow31('feedback', '问题与建议', false, '')
+              Divider().color(Ui31.hairline()).strokeWidth(1)
+              this.entryRow31('settings', '设置', false, '')
+              Divider().color(Ui31.hairline()).strokeWidth(1)
+              this.entryRow31('privacy', '隐私说明', false, '')
             }
             .width('100%')
-            .borderRadius(12)
-            .backgroundColor(this.tokens().overlay)
+            .borderRadius(Ui31.RADIUS_CARD)
+            .backgroundColor(Ui31.surface())
+            .borderWidth(1)
+            .borderColor(Ui31.hairline())
+            .shadow(Ui31.cardShadow())
             .clip(true)
 
-            this.sectionLabel('账号')
-            Column() {
-              this.entryRow('logout', '退出登录', false, false)
-              Divider()
-                .color(this.tokens().line)
-                .strokeWidth(1)
-              this.entryRow('delete', '注销账号', true, false)
+            Row() {
+              this.actionLink31('退出登录', 'logout', false)
+              this.actionLink31('注销账号', 'delete', true)
             }
             .width('100%')
-            .borderRadius(12)
-            .backgroundColor(this.tokens().overlay)
-            .clip(true)
+            .justifyContent(FlexAlign.Center)
+            .margin({ top: 4 })
 
             Text('圈地运动 ' + AppVersion.NAME + ' (' + AppVersion.CODE + ')')
-              .fontSize(FontSize.MICRO)
-              .fontColor(this.tokens().textSecondary)
+              .fontSize(Ui31.T_MICRO)
+              .letterSpacing(1.2)
+              .fontColor(Ui31.muted())
               .width('100%')
               .textAlign(TextAlign.Center)
-              .margin({ top: 4 })
           }
           .width('100%')
-          .padding({ left: 16, right: 16, top: 4, bottom: 24 })
+          .padding({ left: Ui31.PAGE, right: Ui31.PAGE, top: 8, bottom: 24 })
         }
         .width('100%')
         .layoutWeight(1)
@@ -807,6 +1043,6 @@ export struct MinePage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(this.tokens().canvas)
+    .backgroundColor(Ui31.paper())
   }
 }

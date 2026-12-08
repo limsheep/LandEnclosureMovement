@@ -58,7 +58,7 @@ test('EXP-MAP-12 地图图例：我的 / 他人 / 待确认，颜色与层色一
   assert.ok(page.includes('backgroundColor(this.tokens().layer(this.sport))'));
   assert.ok(page.includes('backgroundColor(this.tokens().textSecondary)'));
   assert.ok(page.includes('backgroundColor(ThemeService.tokens().accent)'));
-  assert.ok(page.includes('.position({ x: 16, y: 64 })'));
+  assert.ok(page.includes('.position({ x: 16, y: 200 })'), '图例固定在左上，避开 3.1 加高的头部卡');
 });
 
 test('EXP-MAP-13 比例尺随缩放更新：nice 距离 + 米/像素公式', () => {
@@ -81,7 +81,7 @@ test('EXP-MAP-13 比例尺随缩放更新：nice 距离 + 米/像素公式', () 
 
 test('EXP-FEEDBACK-10 反馈入口与三个页面都注册在导航里', () => {
   const mine = readEts('pages/MinePage.ets');
-  assert.ok(mine.includes("this.entryRow('feedback', '问题与建议'"));
+  assert.ok(mine.includes("this.entryRow31('feedback', '问题与建议'"));
   assert.ok(mine.includes('Nav.push(Nav.FEEDBACK);'));
   assert.ok(mine.includes("if (key === 'feedback')"));
 

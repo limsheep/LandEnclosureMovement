@@ -45,7 +45,7 @@ test('EXP-UI-02 12 项手感各有组件与真实宿主', () => {
   assert.ok(check.includes('strokeDashOffset'));
 
   const segmented = readEts('components/SportSegmented.ets');
-  assert.ok(segmented.includes('surfaceSunken'));
+  assert.ok(segmented.includes('Ui31.sunken()'));
 
   const settlement = readEts('pages/SettlementPage.ets');
   assert.ok(settlement.includes('DrawCheck'));

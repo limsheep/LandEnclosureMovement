@@ -25,6 +25,7 @@ import { SportSegmented } from '../components/SportSegmented';
 import { TerritorySheet } from '../components/TerritorySheet';
 import { HamburgerButton } from '../components/HamburgerButton';
 import { ThemeService } from '../services/ThemeService';
+import { Ui31 } from '../common/Ui31';
 
 const TAG: string = 'MapPage';
 const SCRIM: string = '#66000000';
@@ -337,6 +338,12 @@ export struct MapPage {
 
   private hintKey(): string {
     return 'hintClosed.' + this.sport;
+  }
+
+  private cityLine(): string {
+    const city = AppStore.get().city;
+    const name = city === null ? '' : city as string;
+    return name.length > 0 ? '圈地运动 · ' + name : '圈地运动';
   }
 
   private readHintClosed(): boolean {
@@ -1538,19 +1545,18 @@ export struct MapPage {
       .width('100%')
       .height('100%')
 
-      Row({ space: Space.M }) {
-        this.summaryCard()
-        this.startButton()
+      Column() {
+        this.bottomCard()
       }
       .width('100%')
-      .padding({ left: Space.PAGE, right: Space.PAGE, bottom: Space.M })
-      .alignItems(VerticalAlign.Bottom)
+      .padding({ left: Ui31.PAGE, right: Ui31.PAGE, bottom: 14 })
+      .alignItems(HorizontalAlign.Start)
 
       Stack({ alignContent: Alignment.BottomEnd }) {
         Column() {
           this.locateButton()
         }
-        .margin({ right: Space.PAGE, bottom: 104 })
+        .margin({ right: Space.PAGE, bottom: 210 })
       }
       .width('100%')
       .height('100%')
@@ -1866,26 +1872,183 @@ export struct MapPage {
     .hitTestBehavior(HitTestMode.Transparent)
   }
 
+  /* ── 3.1 地图页：悬浮头部卡 + 单一底部领地卡 ───────────── */
+
+  @Builder
+  headerCard() {
+    Column({ space: 10 }) {
+      Row() {
+        Text(this.cityLine())
+          .fontSize(Ui31.T_MICRO)
+          .fontWeight(FontWeight.Medium)
+          .letterSpacing(2)
+          .fontColor(Ui31.muted())
+        Blank()
+        HamburgerButton({
+          open: this.menuOpen,
+          onToggle: () => {
+            this.menuOpen = !this.menuOpen;
+          }
+        })
+        Stack({ alignContent: Alignment.TopEnd }) {
+          AppIcon({ name: 'bell', iconSize: 20, color: Ui31.text() })
+            .width(40)
+            .height(40)
+          if (this.unread > 0) {
+            Row()
+              .width(7)
+              .height(7)
+              .borderRadius(4)
+              .backgroundColor(Ui31.primary())
+              .margin({ top: 9, right: 9 })
+          }
+        }
+        .width(40)
+        .height(40)
+        .accessibilityText('通知')
+        .onClick(() => {
+          Nav.push(Nav.NOTIFICATIONS);
+        })
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+
+      Row({ space: 8 }) {
+        AppText({ text: Format.sportName(this.sport) + '领地', role: 'h2', color: Ui31.text(), maxLinesValue: 1 })
+        Text('本周')
+          .fontSize(Ui31.T_MICRO)
+          .fontWeight(FontWeight.Medium)
+          .letterSpacing(1)
+          .fontColor(Ui31.muted())
+          .margin({ top: 6 })
+        Blank()
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Bottom)
+
+      SportSegmented({
+        current: this.sport,
+        isEnabled: !this.hasActive,
+        onChange: (next: Sport) => {
+          this.onSportChange(next);
+        },
+        onBlocked: () => {
+          this.toast(Copy.sportLocked());
+        }
+      })
+    }
+    .width('100%')
+    .padding(14)
+    .borderRadius(22)
+    .backgroundColor(Ui31.surface())
+    .borderWidth(1)
+    .borderColor(Ui31.hairline())
+    .shadow(Ui31.cardShadow())
+  }
+
+  @Builder
+  bottomCard() {
+    Column({ space: 10 }) {
+      Row() {
+        Text('累计' + Format.sportName(this.sport) + '领地')
+          .fontSize(Ui31.T_MICRO)
+          .fontWeight(FontWeight.Medium)
+          .letterSpacing(1.6)
+          .fontColor(Ui31.muted())
+        Blank()
+        if (this.rank > 0) {
+          Text('全市 第' + this.rank.toString())
+            .fontSize(Ui31.T_MICRO)
+            .fontWeight(FontWeight.Medium)
+            .letterSpacing(0.6)
+            .fontColor(Ui31.text())
+            .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+            .borderRadius(999)
+            .backgroundColor(Ui31.sunken())
+        }
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+
+      if (this.layer.territoryCount > 0) {
+        Text(Format.area(this.layer.areaM2))
+          .fontSize(Ui31.T_HERO)
+          .fontWeight(FontWeight.Bold)
+          .letterSpacing(-1)
+          .fontColor(Ui31.ink())
+          .width('100%')
+          .maxLines(1)
+        Text(this.layer.territoryCount.toString() + ' 块 · 收口 ' +
+          this.layer.closedCount.toString() + ' 次')
+          .fontSize(Ui31.T_CAPTION)
+          .fontColor(Ui31.muted())
+          .width('100%')
+      } else {
+        Text(Copy.noTerritory())
+          .fontSize(Ui31.T_BODY)
+          .fontColor(Ui31.text())
+          .width('100%')
+        Text(Copy.emptyMap())
+          .fontSize(Ui31.T_CAPTION)
+          .fontColor(Ui31.muted())
+          .width('100%')
+          .maxLines(2)
+      }
+
+      Divider()
+        .color(Ui31.hairline())
+        .strokeWidth(1)
+        .margin({ top: 2, bottom: 2 })
+
+      Row() {
+        Text('累计得 ' + Format.area(this.layer.gainedTotalM2) + ' · ' +
+          Format.distance(this.layer.distanceM))
+          .fontSize(Ui31.T_MICRO)
+          .fontColor(Ui31.muted())
+          .layoutWeight(1)
+        Button() {
+          Text(this.hasActive ? '继续' : ('开始' + Format.sportName(this.sport)))
+            .fontSize(Ui31.T_BODY)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(Ui31.onPrimary())
+        }
+        .type(ButtonType.Normal)
+        .height(52)
+        .padding({ left: 26, right: 26 })
+        .borderRadius(26)
+        .backgroundColor(this.hasActive ? Ui31.ink() : Ui31.primary())
+        .enabled(!this.starting)
+        .opacity(this.starting ? 0.6 : 1)
+        .accessibilityText(this.hasActive ? '继续' : Format.startLabel(this.sport))
+        .onClick(() => {
+          this.onStartTap();
+        })
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+    }
+    .width('100%')
+    .padding(16)
+    .borderRadius(22)
+    .backgroundColor(Ui31.surface())
+    .borderWidth(1)
+    .borderColor(Ui31.hairline())
+    .shadow(Ui31.cardShadow())
+  }
+
   build() {
     Stack({ alignContent: Alignment.Center }) {
       Column() {
-        this.header()
-        Row() {
-          SportSegmented({
-            current: this.sport,
-            isEnabled: !this.hasActive,
-            onChange: (next: Sport) => {
-              this.onSportChange(next);
-            },
-            onBlocked: () => {
-              this.toast(Copy.sportLocked());
-            }
-          })
+        Stack({ alignContent: Alignment.Top }) {
+          this.mapArea()
+          Column() {
+            this.headerCard()
+          }
+          .width('100%')
+          .padding({ left: Ui31.PAGE, right: Ui31.PAGE, top: 8 })
         }
         .width('100%')
-        .padding({ left: Space.PAGE, right: Space.PAGE })
-        .margin({ top: Space.XS, bottom: Space.M })
-        this.mapArea()
+        .layoutWeight(1)
       }
       .width('100%')
       .height('100%')
@@ -1908,6 +2071,6 @@ export struct MapPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(this.tokens().surface)
+    .backgroundColor(Ui31.paper())
   }
 }

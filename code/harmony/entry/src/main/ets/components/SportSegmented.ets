@@ -1,9 +1,14 @@
 import { ALL_SPORTS, Sport } from '../common/Types';
 import { Format } from '../common/Format';
-import { FontSize, ThemeTokens } from '../common/Theme';
+import { Ui31 } from '../common/Ui31';
 import { ThemeService } from '../services/ThemeService';
 
-/** 2.1 三段运动切换：主题化 + 选中态。跟手波纹按使用反馈去掉。 */
+/**
+ * 3.1 三段运动切换。
+ *
+ * 选中态是深色胶囊 + 一枚运动色圆点，未选中只有文字；轨道用下沉色，
+ * 整块 36 高、圆角 999，和地图头部卡里的其他元素同一套圆角语言。
+ */
 @Component
 export struct SportSegmented {
   @Prop current: Sport = Sport.Run;
@@ -16,45 +21,58 @@ export struct SportSegmented {
   @StorageLink('appearance.theme') themeId: string = 'liquid_glass';
   @StorageLink('app.dark') dark: boolean = false;
 
-  private tokens(): ThemeTokens {
-    const t = ThemeService.tokens();
-    t.id = this.themeId;
-    t.dark = this.dark;
-    return t;
+  private isDark(): boolean {
+    ThemeService.tokens().dark = this.dark;
+    return this.dark;
+  }
+
+  private dotColor(sport: Sport): string {
+    if (sport === Sport.Ride) {
+      return Ui31.ride();
+    }
+    if (sport === Sport.Walk) {
+      return Ui31.walk();
+    }
+    return Ui31.run();
   }
 
   build() {
-    Row() {
+    Row({ space: 2 }) {
       ForEach(ALL_SPORTS, (sport: Sport) => {
-        Text(Format.sportName(sport))
-          .fontSize(FontSize.SMALL)
-          .fontWeight(this.current === sport ? FontWeight.Medium : FontWeight.Regular)
-          .fontColor(this.current === sport ? this.tokens().onLayer(sport) : this.tokens().textSecondary)
-          .textAlign(TextAlign.Center)
-          .constraintSize({ minHeight: 32 })
-          .padding({ top: 2, bottom: 2 })
-          .layoutWeight(1)
-          .borderRadius(16)
-          .backgroundColor(this.current === sport ? this.tokens().layer(sport) : '#00000000')
-          .opacity(this.isEnabled ? 1 : 0.5)
-          .onClick(() => {
-            if (!this.isEnabled) {
-              this.onBlocked();
-              return;
-            }
-            if (this.current !== sport) {
-              this.onChange(sport);
-            }
-          })
+        Row({ space: 6 }) {
+          Column()
+            .width(5)
+            .height(5)
+            .borderRadius(3)
+            .backgroundColor(this.dotColor(sport))
+            .opacity(this.current === sport ? 1 : 0.75)
+          Text(Format.sportName(sport))
+            .fontSize(Ui31.T_SMALL)
+            .fontWeight(this.current === sport ? FontWeight.Medium : FontWeight.Regular)
+            .fontColor(this.current === sport ? Ui31.onInk() : Ui31.muted())
+        }
+        .layoutWeight(1)
+        .height(32)
+        .justifyContent(FlexAlign.Center)
+        .borderRadius(999)
+        .backgroundColor(this.current === sport ? Ui31.ink() : '#00000000')
+        .opacity(this.isEnabled ? 1 : 0.5)
+        .onClick(() => {
+          if (!this.isEnabled) {
+            this.onBlocked();
+            return;
+          }
+          if (this.current !== sport) {
+            this.onChange(sport);
+          }
+        })
       }, (sport: Sport) => sport)
     }
     .width('100%')
-    .constraintSize({ minHeight: 36 })
-    .padding(2)
+    .constraintSize({ minHeight: 38 })
+    .padding(3)
     .clip(true)
-    .borderRadius(18)
-    .backgroundColor(this.tokens().surfaceSunken)
-    .borderWidth(this.tokens().isGlass() ? 1 : 0)
-    .borderColor(this.tokens().line)
+    .borderRadius(999)
+    .backgroundColor(Ui31.sunken())
   }
 }
