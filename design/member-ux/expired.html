@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="dsh-design" content="app">
+  <title>会员已到期 · 圈地运动</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <style>
+    .expired-hero { padding: 22px 0 20px; }
+    .expired-hero .display { margin-top: 14px; }
+    .expired-hero .lede { margin-top: 12px; max-width: 320px; }
+    .expired-map { position: relative; margin-top: 20px; }
+    .expired-map .lightmap img { filter: saturate(0.55) brightness(0.78); }
+    .expired-map__stamp { position: absolute; top: 12px; right: 12px; padding: 5px 9px; border: 1px solid rgba(242, 235, 221, 0.2); border-radius: var(--radius-full); background: rgba(10, 13, 10, 0.62); backdrop-filter: blur(8px); color: var(--color-muted); font-size: var(--text-xs); }
+    .expired-stats { margin-top: 16px; }
+    .expired-note { margin-top: 14px; }
+    .keep-card { margin-top: 22px; padding: 16px; }
+    .keep-card__title { font-size: var(--text-sm); font-weight: 600; }
+    .keep-card__body { margin-top: 6px; font-size: var(--text-xs); color: var(--color-muted); line-height: 1.65; }
+    .keep-card__row { display: flex; gap: 18px; margin-top: 13px; }
+    .keep-card__item { font-size: var(--text-xs); color: var(--color-faint); }
+    .keep-card__item strong { display: block; font-family: var(--font-display); font-size: 17px; color: var(--color-text); font-weight: 500; margin-bottom: 2px; }
+    .expired-actions { margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <c-app-header title="会员已到期" back="member-center.html"></c-app-header>
+
+    <main class="screen screen--cta">
+      <section class="expired-hero">
+        <div class="status-line">
+          <span class="pill pill--neutral"><span class="pill-dot"></span>免费版</span>
+          <span class="tiny">到期于 2026.12.08</span>
+        </div>
+        <h1 class="display">你的作品，<br>还在。</h1>
+        <p class="lede">12 张灯光图、48 份周报，随时可以回看。会员权益暂停了，但记录没有消失。</p>
+      </section>
+
+      <div class="expired-map">
+        <div class="lightmap lightmap--flat">
+          <img src="assets/china-lightmap.svg" alt="已生成的全国城市灯光图，当前为只读状态">
+          <div class="lightmap__top">
+            <span class="lightmap__badge">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-photo-outline"></use></svg>
+              最近作品 · 全国
+            </span>
+          </div>
+          <div class="lightmap__meta">中国 · 12 城</div>
+          <div class="lightmap__city">中国</div>
+        </div>
+        <span class="expired-map__stamp">只读 · 可分享</span>
+      </div>
+
+      <div class="stats expired-stats" aria-label="已保留作品">
+        <div class="stat"><div class="stat__value">12</div><div class="stat__label">张灯光图</div></div>
+        <div class="stat"><div class="stat__value">48</div><div class="stat__label">份周报</div></div>
+        <div class="stat"><div class="stat__value">12</div><div class="stat__label">座城市</div></div>
+      </div>
+
+      <div class="card keep-card">
+        <div class="keep-card__title">到期后，什么还在？</div>
+        <div class="keep-card__body">已生成的作品可以继续查看、分享；不能继续生成、高清导出或切换风格。续费后恢复。</div>
+        <div class="keep-card__row">
+          <div class="keep-card__item"><strong>可看</strong>作品回看</div>
+          <div class="keep-card__item"><strong>可分享</strong>作品卡片</div>
+          <div class="keep-card__item"><strong>暂停</strong>继续生成</div>
+        </div>
+      </div>
+
+      <p class="small expired-note">会员权益已暂停，续费后恢复。已生成作品不会删除，也不会因为到期而降低清晰度。</p>
+    </main>
+
+    <c-bottom-cta note="续费后立即恢复生成；已是会员则按当前订阅规则处理。">
+      <a class="btn btn--primary" href="paywall.html">续费 ¥3/月</a>
+      <a class="btn btn--ghost" href="member-center.html">查看只读作品</a>
+    </c-bottom-cta>
+
+    <div class="home-bar" aria-hidden="true"></div>
+  </div>
+</body>
+</html>

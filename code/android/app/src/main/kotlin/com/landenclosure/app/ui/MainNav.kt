@@ -43,6 +43,7 @@ import com.landenclosure.app.ui.screens.FeedbackDetailScreen
 import com.landenclosure.app.ui.screens.FeedbackScreen
 import com.landenclosure.app.ui.screens.HomeScreen
 import com.landenclosure.app.ui.screens.LeaderboardScreen
+import com.landenclosure.app.ui.screens.MemberWebScreen
 import com.landenclosure.app.ui.screens.MineScreen
 import com.landenclosure.app.ui.screens.NotificationsScreen
 import com.landenclosure.app.ui.screens.PassportScreen
@@ -71,6 +72,7 @@ object Routes {
     const val Privacy = "privacy"
     const val About = "about"
     const val DeleteAccount = "delete-account"
+    const val Member = "member"
     const val Chronicle = "territory/{id}/chronicle"
     const val BattleReport = "territory/{id}/battle"
 
@@ -99,6 +101,7 @@ fun MainNav(app: LandApp) {
                 onOpenRecords = { nav.navigate(Routes.Records) },
                 onOpenNotifications = { nav.navigate(Routes.Notifications) },
                 onOpenLeaderboard = { nav.navigate(Routes.Leaderboard) },
+                onOpenMember = { nav.navigate(Routes.Member) },
                 onOpenSettings = { nav.navigate(Routes.Settings) },
                 onOpenPassport = { nav.navigate(Routes.Passport) },
                 onOpenSeason = { nav.navigate(Routes.Season) },
@@ -166,6 +169,9 @@ fun MainNav(app: LandApp) {
         }
         composable(Routes.Passport) {
             PassportScreen(app = app, onBack = { nav.popBackStack() })
+        }
+        composable(Routes.Member) {
+            MemberWebScreen(appSettings = app.settings, onBack = { nav.popBackStack() })
         }
         composable(Routes.Season) {
             SeasonScreen(app = app, onBack = { nav.popBackStack() })

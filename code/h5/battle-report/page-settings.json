@@ -1,0 +1,17 @@
+{
+  "screens": {
+    "index.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "share.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    }
+  },
+  "format": "dsh-design-studio/page-settings@1"
+}

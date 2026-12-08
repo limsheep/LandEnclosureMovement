@@ -10,6 +10,9 @@ export class AppConfig {
   /** 正式构建关闭本地账号登录，只走华为账号。 */
   static readonly ALLOW_DEV_LOGIN: boolean = false;
 
+  /** 本地联调：IAP 未配置时用服务端 dev 激活模拟支付。提测前关闭。 */
+  static readonly DEV_PAYMENT: boolean = false;
+
   /** 华为账号登录申请的作用域。 */
   static readonly HUAWEI_SCOPES: string[] = ['openid', 'profile'];
 

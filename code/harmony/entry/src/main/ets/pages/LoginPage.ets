@@ -154,6 +154,18 @@ export struct LoginPage {
           .fontColor(ThemeService.tokens().textSecondary)
           .width('100%')
           .margin({ top: Space.S })
+        if (AppConfig.ALLOW_DEV_LOGIN) {
+          Text('本地账号登录')
+            .fontSize(FontSize.CAPTION)
+            .fontColor(ThemeService.tokens().textSecondary)
+            .width('100%')
+            .height(40)
+            .textAlign(TextAlign.Center)
+            .margin({ top: Space.L })
+            .onClick(() => {
+              this.openDevDialog();
+            })
+        }
         Blank()
         PrimaryButton({
           label: this.loggingIn ? '正在登录…' : '使用华为账号登录',
@@ -170,18 +182,6 @@ export struct LoginPage {
           .width('100%')
           .textAlign(TextAlign.Center)
           .margin({ top: Space.M })
-        if (AppConfig.ALLOW_DEV_LOGIN) {
-          Text('本地账号登录')
-            .fontSize(FontSize.CAPTION)
-            .fontColor(ThemeService.tokens().textSecondary)
-            .width('100%')
-            .height(40)
-            .textAlign(TextAlign.Center)
-            .margin({ top: Space.L })
-            .onClick(() => {
-              this.openDevDialog();
-            })
-        }
       }
       .width('100%')
       .height('100%')

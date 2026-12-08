@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="dsh-design" content="app">
+  <title>全部权益 · 圈地运动</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <style>
+    .ent-hero { padding: 18px 0 18px; }
+    .ent-hero .display { margin-top: 12px; }
+    .ent-hero .lede { margin-top: 10px; }
+    .ent-summary { display: flex; gap: 28px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--color-line-subtle); }
+    .ent-summary strong { display: block; font-family: var(--font-display); font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .ent-summary span { display: block; margin-top: 3px; font-size: 11px; color: var(--color-faint); }
+    .group-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+    .group-title { font-family: var(--font-display); font-size: 22px; font-weight: 500; }
+    .group-count { font-family: var(--font-mono); font-size: 11px; color: var(--color-faint); }
+    .benefit { display: flex; gap: 12px; padding: 15px 0; border-bottom: 1px solid var(--color-line-subtle); }
+    .benefit:last-child { border-bottom: 0; }
+    .benefit__icon { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: var(--radius-md); background: var(--color-surface-2); color: var(--color-primary); }
+    .benefit__body { flex: 1; min-width: 0; }
+    .benefit__title { font-size: var(--text-sm); font-weight: 600; }
+    .benefit__desc { margin-top: 3px; font-size: var(--text-xs); color: var(--color-faint); line-height: 1.6; }
+    .benefit__meta { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    .benefit__quota { font-size: 11px; color: var(--color-muted); }
+    .benefit__action { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 44px; min-height: 44px; margin: -10px 0; padding: 0 2px; font-size: 11px; color: var(--color-accent); text-decoration: none; white-space: nowrap; }
+    .benefit__action--muted { color: var(--color-faint); }
+    .ent-foot { margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <c-app-header title="全部权益" back="member-center.html"></c-app-header>
+
+    <main class="screen">
+      <section class="ent-hero">
+        <div class="kicker">MEMBER BENEFITS</div>
+        <h1 class="display display--sm">9 项权益，<br>围绕一件事。</h1>
+        <p class="lede">把你的轨迹，变成可以回看、可以带走的作品。不是更多功能，是更完整的记录。</p>
+        <div class="ent-summary">
+          <div><strong>9</strong><span>项权益</span></div>
+          <div><strong>4</strong><span>类作品</span></div>
+          <div><strong>¥3</strong><span>每月</span></div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="group-works">
+        <div class="group-head">
+          <div class="group-title" id="group-works">作品</div>
+          <div class="group-count">01—05</div>
+        </div>
+        <div class="card card--flush">
+          <div class="benefit">
+            <span class="benefit__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-map-outline"></use></svg></span>
+            <div class="benefit__body">
+              <div class="benefit__title">城市灯光图</div>
+              <div class="benefit__desc">每月 1 张，4K，去水印。记录越完整，城市越亮。</div>
+              <div class="benefit__meta"><span class="benefit__quota">本月 1/1</span><a class="benefit__action" href="lightmap.html">去使用</a></div>
+            </div>
+          </div>
+          <div class="benefit">
+            <span class="benefit__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-receipt-outline"></use></svg></span>
+            <div class="benefit__body">
+              <div class="benefit__title">创意周报</div>
+              <div class="benefit__desc">每周一生成，4 份/月；把一周的轨迹写成一段故事。</div>
+              <div class="benefit__meta"><span class="benefit__quota">本月 4/4</span><a class="benefit__action" href="weekly.html">去使用</a></div>
+            </div>
+          </div>
+          <div class="benefit">
+            <span class="benefit__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-calendar-outline"></use></svg></span>
+            <div class="benefit__body">
+              <div class="benefit__title">创意月报</div>
+              <div class="benefit__desc">每月 1 日生成，回看这个月的路线、城市与停留。</div>
+              <div class="benefit__meta"><span class="benefit__quota">11 月已生成</span><a class="benefit__action" href="monthly.html">去使用</a></div>
+            </div>
+          </div>
+          <div class="benefit">
+            <span class="benefit__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-star-outline"></use></svg></span>
+            <div class="benefit__body">
+              <div class="benefit__title">创意季报</div>
+              <div class="benefit__desc">每季 1 份，把三个月的轨迹收成一个章节。</div>
+              <div class="benefit__meta"><span class="benefit__quota">Q4 · 待生成</span><a class="benefit__action" href="quarterly.html">预览</a></div>
+            </div>
+          </div>
+          <div class="benefit">
+            <span class="benefit__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-receipt-outline"></use></svg></span>
+            <div class="benefit__body">
+              <div class="benefit__title">年度档案</div>
+              <div class="benefit__desc">年报、年度灯光图与徽章，装订成一份可以带走的档案。</div>
+              <div class="benefit__meta"><span class="benefit__quota">12 月生成</span><a class="benefit__action" href="atlas.html">去看看</a></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="group-expression">
+        <div class="group-head">
+          <div class="group-title" id="group-expression">表达</div>
+          <div class="group-count">06—07</div>
+        </div>
+        <div class="card card--flush">
+          <div class="benefit">
+            <span class="benefit__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-refresh-outline"></use></svg></span>
+            <div class="benefit__body">
+              <div class="benefit__title">历史对比</div>
+              <div class="benefit__desc">同地区同比、环比；记录满 90 天后自动解锁。</div>
+              <div class="benefit__meta"><span class="benefit__quota">还差 23 天</span><span class="benefit__action benefit__action--muted">先积累</span></div>
+            </div>
+          </div>
+          <div class="benefit">
+            <span class="benefit__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-star-outline"></use></svg></span>
+            <div class="benefit__body">
+              <div class="benefit__title">6 套风格</div>
+              <div class="benefit__desc">同一座城市，换一种光。风格以生成页实际可选为准。</div>
+              <div class="benefit__meta"><span class="benefit__quota">6 套</span><span class="benefit__action benefit__action--muted">去切换</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="group-efficiency">
+        <div class="group-head">
+          <div class="group-title" id="group-efficiency">效率</div>
+          <div class="group-count">08</div>
+        </div>
+        <div class="card card--flush">
+          <div class="benefit">
+            <span class="benefit__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-clock-outline"></use></svg></span>
+            <div class="benefit__body">
+              <div class="benefit__title">优先队列</div>
+              <div class="benefit__desc">生成排队优先。不承诺时长，高峰期仍可能等待。</div>
+              <div class="benefit__meta"><span class="benefit__quota">已启用</span><span class="benefit__action benefit__action--muted">已启用</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="group-identity">
+        <div class="group-head">
+          <div class="group-title" id="group-identity">身份</div>
+          <div class="group-count">09</div>
+        </div>
+        <div class="card card--flush">
+          <div class="benefit">
+            <span class="benefit__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-shield-outline"></use></svg></span>
+            <div class="benefit__body">
+              <div class="benefit__title">年度制图者徽章</div>
+              <div class="benefit__desc">按年度记录发放；次年 1 月到账，不重复领取。</div>
+              <div class="benefit__meta"><span class="benefit__quota">2026 编号</span><a class="benefit__action" href="badges.html">预览</a></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <p class="footnote ent-foot">会员到期后已生成作品保留只读；未生成配额不结转，墨水规则见钱包说明。</p>
+    </main>
+
+    <div class="home-bar" aria-hidden="true"></div>
+  </div>
+</body>
+</html>

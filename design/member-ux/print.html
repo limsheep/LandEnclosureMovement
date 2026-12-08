@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>印刷版 · 圈地运动</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="flows.css">
+</head>
+<body>
+  <div class="app">
+    <c-app-header title="印刷版" back="member-center.html"></c-app-header>
+
+    <main class="screen screen--cta">
+      <section class="flow-hero">
+        <div class="kicker">PRINT / ON DEMAND</div>
+        <h1 class="display" id="printHeading">把一年，<br>印在纸上。</h1>
+        <p class="lede" id="printLede">按成本 + 运费印刷，不做库存。只服务年付会员；数字版已在会员权益里。</p>
+      </section>
+
+      <div class="print-cover">
+        <div class="print-cover__thumb"><img id="printThumb" src="assets/china-lightmap.svg" alt="印刷封面"></div>
+        <div>
+          <b id="printName">2026 年度地图册</b>
+          <span id="printMeta">24 页 · A5 横版 · 哑粉纸</span>
+          <em id="printPrice">¥39 + 运费 ¥8</em>
+        </div>
+      </div>
+
+      <section class="flow-section">
+        <div class="section-head">
+          <div>
+            <div class="section-title">规格</div>
+            <div class="section-sub">印刷品按需制作，不支持无理由退换</div>
+          </div>
+        </div>
+        <div class="ratio-row" role="group" aria-label="印刷规格">
+          <button class="ratio-chip is-active" type="button" data-format="A5" aria-pressed="true">A5 横版</button>
+          <button class="ratio-chip" type="button" data-format="A4" aria-pressed="false">A4 横版 +¥10</button>
+        </div>
+        <div class="flow-card" style="margin-top:10px">
+          <div class="flow-kv"><span class="flow-kv__k">页数</span><span class="flow-kv__v" id="printPages">24 页</span></div>
+          <div class="flow-kv"><span class="flow-kv__k">纸张</span><span class="flow-kv__v">哑粉纸 · 锁线胶装</span></div>
+          <div class="flow-kv"><span class="flow-kv__k">预计发货</span><span class="flow-kv__v">下单后 3–5 个工作日</span></div>
+        </div>
+      </section>
+
+      <section class="flow-section">
+        <div class="section-head">
+          <div>
+            <div class="section-title">收货信息</div>
+            <div class="section-sub">仅用于本次印刷发货</div>
+          </div>
+        </div>
+        <div class="flow-card">
+          <label class="field"><span>收件人</span><input id="printNameInput" type="text" autocomplete="name" placeholder="姓名"></label>
+          <label class="field"><span>手机号</span><input id="printPhone" type="tel" autocomplete="tel" placeholder="用于快递联系"></label>
+          <label class="field"><span>收货地址</span><textarea id="printAddress" autocomplete="street-address" placeholder="省 / 市 / 区 / 街道 / 门牌"></textarea></label>
+        </div>
+      </section>
+
+      <section class="flow-section">
+        <div class="flow-card">
+          <div class="flow-kv"><span class="flow-kv__k">印刷费</span><span class="flow-kv__v" id="printBase">¥39</span></div>
+          <div class="flow-kv"><span class="flow-kv__k">运费</span><span class="flow-kv__v">¥8</span></div>
+          <div class="flow-kv"><span class="flow-kv__k">合计</span><span class="flow-kv__v" id="printTotal">¥47</span></div>
+        </div>
+      </section>
+
+      <p class="flow-note">印刷品按成本 + 运费，不做库存；颜色以实际印刷为准。数字版仍可在会员中心下载。年付会员每年可印 1 本，月付会员需单独购买。</p>
+    </main>
+
+    <c-bottom-cta note="按需印刷，3–5 个工作日发货；不支持无理由退换。">
+      <button class="btn btn--primary" type="button" id="printBtn">提交印刷订单 ¥47</button>
+      <a class="btn btn--ghost" href="atlas.html">返回档案</a>
+    </c-bottom-cta>
+
+    <div class="toast" id="toast" role="status" hidden>请填写完整的收货信息</div>
+    <div class="home-bar" aria-hidden="true"></div>
+  </div>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(location.search);
+      const type = params.get('type') || 'atlas';
+      const products = {
+        atlas: { heading: '把一年，<br>印在纸上。', lede: '按成本 + 运费印刷，不做库存。只服务年付会员；数字版已在会员权益里。', name: '2026 年度地图册', meta: '24 页 · A5 横版 · 哑粉纸', base: 39, pages: '24 页', thumb: 'assets/china-lightmap.svg' },
+        quarterly: { heading: '把三个月，<br>印成小志。', lede: 'Q4 季报 12 页，按成本 + 运费印刷。数字版可先看，再决定要不要纸。', name: 'Q4 创意季报', meta: '12 页 · A5 横版 · 哑粉纸', base: 19, pages: '12 页', thumb: 'assets/lightmap.svg' }
+      };
+      const p = products[type] || products.atlas;
+      let format = 'A5';
+      document.getElementById('printHeading').innerHTML = p.heading;
+      document.getElementById('printLede').textContent = p.lede;
+      document.getElementById('printName').textContent = p.name;
+      document.getElementById('printMeta').textContent = p.meta;
+      document.getElementById('printPages').textContent = p.pages;
+      document.getElementById('printThumb').src = p.thumb;
+      document.getElementById('printBase').textContent = '¥' + p.base;
+
+      function total() {
+        return p.base + (format === 'A4' ? 10 : 0) + 8;
+      }
+      function renderTotal() {
+        document.getElementById('printTotal').textContent = '¥' + total();
+        document.getElementById('printBtn').textContent = '提交印刷订单 ¥' + total();
+        document.getElementById('printPrice').textContent = '¥' + p.base + (format === 'A4' ? ' + ¥10' : '') + ' + 运费 ¥8';
+      }
+      document.querySelectorAll('.ratio-chip').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.ratio-chip').forEach(function (b) {
+            b.classList.remove('is-active');
+            b.setAttribute('aria-pressed', 'false');
+          });
+          btn.classList.add('is-active');
+          btn.setAttribute('aria-pressed', 'true');
+          format = btn.dataset.format;
+          renderTotal();
+        });
+      });
+      renderTotal();
+
+      const toast = document.getElementById('toast');
+      let timer;
+      function showToast(text) {
+        toast.textContent = text;
+        toast.hidden = false;
+        clearTimeout(timer);
+        timer = setTimeout(function () { toast.hidden = true; }, 1800);
+      }
+      document.getElementById('printBtn').addEventListener('click', function () {
+        const name = document.getElementById('printNameInput').value.trim();
+        const phone = document.getElementById('printPhone').value.trim();
+        const address = document.getElementById('printAddress').value.trim();
+        if (!name || !phone || !address) {
+          showToast('请填写完整的收货信息');
+          return;
+        }
+        location.href = 'orders.html?print=1';
+      });
+    })();
+  </script>
+</body>
+</html>

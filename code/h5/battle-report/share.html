@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#070a08">
+  <title>分享战报 · 圈地运动</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/battle.css">
+  <link rel="stylesheet" href="styles/app.css">
+</head>
+<body>
+  <div class="b-app">
+    <div class="b-status" aria-hidden="true">
+      <span>9:41</span>
+      <span class="b-status__icons">
+        <span class="b-signal"><i></i><i></i><i></i><i></i></span>
+        <span class="b-wifi"></span>
+        <span class="b-battery"><i></i></span>
+      </span>
+    </div>
+
+    <header class="b-nav">
+      <a class="b-nav__back" id="backLink" href="index.html" aria-label="返回">
+        <svg class="icon" aria-hidden="true"><use href="styles/icons.svg#ic-tabler-arrow-left-outline"></use></svg>
+      </a>
+      <div class="b-nav__title">分享战报</div>
+      <button class="b-nav__more" id="closeBtn" type="button" aria-label="关闭">
+        <svg class="icon" aria-hidden="true"><use href="styles/icons.svg#ic-tabler-x-outline"></use></svg>
+      </button>
+    </header>
+
+    <main class="b-page">
+      <section class="b-share-hero">
+        <div class="b-meta">
+          <span class="b-kicker">EXPORT / SHARE</span>
+          <span id="shareMeta">3 种尺寸</span>
+        </div>
+        <h1 class="b-page-title">选一个尺寸，<br>发出去。</h1>
+        <p class="b-page-lede">同一张卡，适配故事、方图和竖版。保存的是这张 DOM 的渲染结果，双端一致。</p>
+      </section>
+
+      <div class="b-share-formats" role="group" aria-label="分享尺寸">
+        <button class="b-format-chip" type="button" data-format="3:4" aria-pressed="false">3:4</button>
+        <button class="b-format-chip is-active" type="button" data-format="9:16" aria-pressed="true">9:16</button>
+        <button class="b-format-chip" type="button" data-format="1:1" aria-pressed="false">1:1</button>
+      </div>
+
+      <article class="b-story" id="storyCard" data-format="9:16" aria-label="战报分享卡" aria-busy="true">
+        <div class="b-grid" aria-hidden="true"></div>
+        <div class="b-scan" aria-hidden="true"></div>
+        <div class="b-noise" aria-hidden="true"></div>
+        <div class="b-ghost" id="sGhost" aria-hidden="true">42</div>
+        <i class="b-corner b-corner--tl" aria-hidden="true"></i>
+        <i class="b-corner b-corner--tr" aria-hidden="true"></i>
+        <i class="b-corner b-corner--bl" aria-hidden="true"></i>
+        <i class="b-corner b-corner--br" aria-hidden="true"></i>
+
+        <div class="b-story__top">
+          <span>圈地运动 · 战报</span>
+          <span id="sCode">T-0042-7A</span>
+        </div>
+
+        <div class="b-story__title" id="sTitle">这一块，<br>归你了。</div>
+        <div class="b-story__area"><b id="sArea">0.42</b><span>km²</span></div>
+
+        <div class="b-story__map">
+          <svg class="b-territory" viewBox="0 0 260 180" preserveAspectRatio="none" aria-label="领地轮廓">
+            <defs>
+              <linearGradient id="storyFill" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#c8ff4d" stop-opacity="0.28"/>
+                <stop offset="1" stop-color="#6fe7d8" stop-opacity="0.08"/>
+              </linearGradient>
+              <filter id="storyGlow" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="2" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <g stroke="#c8ff4d" stroke-width="0.5" opacity="0.24">
+              <path d="M0 30H260M0 60H260M0 90H260M0 120H260M0 150H260"/>
+              <path d="M30 0V180M60 0V180M90 0V180M120 0V180M150 0V180M180 0V180M210 0V180M240 0V180"/>
+            </g>
+            <path id="sTerritoryPath" d="" fill="url(#storyFill)" stroke="#c8ff4d" stroke-width="1.8" filter="url(#storyGlow)"/>
+            <g id="sTerritoryDots" fill="#c8ff4d"></g>
+            <g id="sMapCross" stroke="#c8ff4d" stroke-width="0.8" opacity="0.6"></g>
+          </svg>
+          <div class="b-lock"><i></i> TERRITORY LOCKED</div>
+          <div class="b-map-empty" id="sMapEmpty" hidden>轮廓暂不可用</div>
+        </div>
+
+        <div class="b-story__name" id="sName">徐汇滨江</div>
+        <div class="b-story__meta" id="sOwner">林 · 7A2F · 12.08 落印</div>
+
+        <div class="b-story__stats">
+          <div class="b-story__stat"><span>收口</span><strong id="sStatClosures">12</strong></div>
+          <div class="b-story__stat"><span>持有</span><strong id="sStatHeld">37 天</strong></div>
+          <div class="b-story__stat"><span>周长</span><strong id="sStatPerimeter">8.4 km</strong></div>
+        </div>
+
+        <div class="b-story__footer">
+          <span>每一块地，都有出处。</span>
+          <span class="b-story__barcode" aria-hidden="true"></span>
+        </div>
+      </article>
+
+      <div class="b-actions b-share-actions">
+        <button class="b-btn b-btn--ghost" id="saveShareBtn" type="button">
+          <svg class="icon" aria-hidden="true"><use href="styles/icons.svg#ic-tabler-download-outline"></use></svg>
+          保存图片
+        </button>
+        <button class="b-btn b-btn--signal" id="shareBtn" type="button">分享到…</button>
+      </div>
+      <p class="b-share-note">分享图不含轨迹点与精确位置；9:16 适合故事，1:1 适合聊天，3:4 适合收藏。</p>
+
+      <a class="b-btn b-btn--ghost b-btn--wide b-share-back" id="backToReport" href="index.html">回到战报</a>
+    </main>
+  </div>
+
+  <div class="b-toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    window.addEventListener('error', (event) => {
+      const node = document.getElementById('toast');
+      if (node) {
+        node.textContent = `脚本错误：${event.message}`;
+        node.dataset.tone = 'error';
+        node.classList.add('is-open');
+      }
+    });
+  </script>
+  <script type="module" src="src/share.js"></script>
+</body>
+</html>

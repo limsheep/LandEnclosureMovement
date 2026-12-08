@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>分享作品 · 圈地运动</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="flows.css">
+</head>
+<body>
+  <div class="app">
+    <c-app-header title="分享作品" back="member-center.html"></c-app-header>
+
+    <main class="screen screen--cta">
+      <section class="flow-hero">
+        <div class="kicker">SHARE / SAVE</div>
+        <h1 class="display" id="shareHeading">把这一页，<br>发出去。</h1>
+        <p class="lede" id="shareLede">选尺寸，保存到相册，或直接分享。分享图只带城市与统计，不带精确坐标。</p>
+      </section>
+
+      <div class="share-preview" id="sharePreview">
+        <img id="shareImage" src="assets/china-lightmap.svg" alt="作品分享预览">
+        <div class="share-preview__tag" id="shareTag">9:16 · 无水印</div>
+        <div class="share-preview__foot">
+          <div>
+            <b id="shareTitle">十二座城，亮在同一张图上。</b>
+            <span id="shareMeta">2026.11 · 12 座城市 · 1,840 公里</span>
+          </div>
+          <em>圈地运动</em>
+        </div>
+      </div>
+
+      <section class="flow-section">
+        <div class="section-head">
+          <div>
+            <div class="section-title">尺寸</div>
+            <div class="section-sub">按发布位置选，内容不变</div>
+          </div>
+        </div>
+        <div class="ratio-row" role="group" aria-label="分享尺寸">
+          <button class="ratio-chip is-active" type="button" data-ratio="9:16" aria-pressed="true">9:16 故事卡</button>
+          <button class="ratio-chip" type="button" data-ratio="1:1" aria-pressed="false">1:1 方卡</button>
+          <button class="ratio-chip" type="button" data-ratio="16:9" aria-pressed="false">16:9 横版</button>
+        </div>
+      </section>
+
+      <section class="flow-section">
+        <div class="toggle-row">
+          <div>
+            <strong>去掉水印</strong>
+            <span>会员作品默认无水印；免费版保留右下角品牌角标。</span>
+          </div>
+          <label class="switch">
+            <input id="watermark" type="checkbox" checked aria-label="去掉水印">
+            <i aria-hidden="true"></i>
+          </label>
+        </div>
+      </section>
+
+      <section class="flow-section">
+        <div class="section-head">
+          <div>
+            <div class="section-title">分享到</div>
+            <div class="section-sub">原型只演示入口，不真实调起第三方</div>
+          </div>
+        </div>
+        <div class="share-grid">
+          <button class="share-target" type="button" data-share="微信">
+            <span class="share-target__mark">微</span>
+            <span><b>微信</b><span>发给朋友或群</span></span>
+          </button>
+          <button class="share-target" type="button" data-share="小红书">
+            <span class="share-target__mark">红</span>
+            <span><b>小红书</b><span>保存后发布笔记</span></span>
+          </button>
+          <button class="share-target" type="button" data-share="保存图片">
+            <span class="share-target__mark">图</span>
+            <span><b>保存图片</b><span>存到系统相册</span></span>
+          </button>
+          <button class="share-target" type="button" data-share="复制链接">
+            <span class="share-target__mark">链</span>
+            <span><b>复制链接</b><span>只含作品编号</span></span>
+          </button>
+        </div>
+      </section>
+
+      <p class="flow-note">分享图只显示城市级光点与统计；家 / 公司 200m 不参与，分享链接不含精确坐标。到期后已分享的图片仍可查看。</p>
+    </main>
+
+    <c-bottom-cta note="保存后可在系统相册找到；分享链接不含精确坐标。">
+      <button class="btn btn--primary" type="button" id="saveBtn">保存到相册</button>
+      <a class="btn btn--ghost" href="member-center.html">完成</a>
+    </c-bottom-cta>
+
+    <div class="toast" id="toast" role="status" hidden>已保存到相册</div>
+    <div class="home-bar" aria-hidden="true"></div>
+  </div>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(location.search);
+      const type = params.get('type') || 'lightmap';
+      const data = {
+        lightmap: {
+          heading: '把这一页，<br>发出去。',
+          lede: '选尺寸，保存到相册，或直接分享。分享图只带城市与统计，不带精确坐标。',
+          title: '十二座城，亮在同一张图上。',
+          meta: '2026.11 · 12 座城市 · 1,840 公里',
+          image: 'assets/china-lightmap.svg',
+          alt: '全国城市灯光图分享预览'
+        },
+        weekly: {
+          heading: '把这一周，<br>折成一页。',
+          lede: '第 49 周的轨迹、数字和一句话，已经排好。选一个尺寸发出去。',
+          title: '第 49 周，夜路变短了。',
+          meta: '12.01 — 12.07 · 42.6 公里 · 4 次记录',
+          image: 'assets/lightmap.svg',
+          alt: '第 49 周周报分享预览'
+        },
+        monthly: {
+          heading: '把一个月，<br>装进一张图。',
+          lede: '11 月的城市、里程和故事，适合发成长图或方卡。',
+          title: '11 月，地图变宽了。',
+          meta: '2026.11 · 12 座城市 · 186.4 公里',
+          image: 'assets/lightmap.svg',
+          alt: '11 月月报分享预览'
+        },
+        quarterly: {
+          heading: '把三个月，<br>收成一个章节。',
+          lede: 'Q4 的季节地图、Top 10 天和领地变迁，已经排成 12 页小志。',
+          title: 'Q4，秋天结束前。',
+          meta: '2026 Q4 · 28 座城市 · 512.8 公里',
+          image: 'assets/lightmap.svg',
+          alt: 'Q4 季报分享预览'
+        },
+        atlas: {
+          heading: '把一年，<br>装订成册。',
+          lede: '2026 年度地图册的封面与目录已排好；分享封面，或保存 PDF。',
+          title: '2026 年度地图册',
+          meta: '12 座城市 · 128 天 · 1,840 公里',
+          image: 'assets/china-lightmap.svg',
+          alt: '2026 年度地图册分享预览'
+        },
+        badge: {
+          heading: '把这一年，<br>别在身上。',
+          lede: '年度会员徽章只带编号和年份，不带城市、轨迹或坐标。',
+          title: '年度制图者 · NO. 000128',
+          meta: '2026 年会员徽章 · 不可交易',
+          image: 'assets/china-lightmap.svg',
+          alt: '2026 年度会员徽章分享预览'
+        }
+      };
+      const d = data[type] || data.lightmap;
+      document.getElementById('shareHeading').innerHTML = d.heading;
+      document.getElementById('shareLede').textContent = d.lede;
+      document.getElementById('shareTitle').textContent = d.title;
+      document.getElementById('shareMeta').textContent = d.meta;
+      const img = document.getElementById('shareImage');
+      img.src = d.image;
+      img.alt = d.alt;
+
+      const preview = document.getElementById('sharePreview');
+      const tag = document.getElementById('shareTag');
+      const watermark = document.getElementById('watermark');
+      let ratio = '9:16';
+
+      function renderTag() {
+        tag.textContent = ratio + (watermark.checked ? ' · 无水印' : ' · 带水印');
+      }
+      document.querySelectorAll('.ratio-chip').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.ratio-chip').forEach(function (b) {
+            b.classList.remove('is-active');
+            b.setAttribute('aria-pressed', 'false');
+          });
+          btn.classList.add('is-active');
+          btn.setAttribute('aria-pressed', 'true');
+          ratio = btn.dataset.ratio;
+          preview.style.aspectRatio = ratio.replace(':', ' / ');
+          renderTag();
+        });
+      });
+      watermark.addEventListener('change', renderTag);
+      preview.style.aspectRatio = ratio.replace(':', ' / ');
+      renderTag();
+
+      const toast = document.getElementById('toast');
+      let timer;
+      function showToast(text) {
+        toast.textContent = text;
+        toast.hidden = false;
+        clearTimeout(timer);
+        timer = setTimeout(function () { toast.hidden = true; }, 1800);
+      }
+      document.getElementById('saveBtn').addEventListener('click', function () {
+        showToast('已保存到相册（原型演示）');
+      });
+      document.querySelectorAll('[data-share]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          showToast('已调起' + btn.dataset.share + '（原型演示）');
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

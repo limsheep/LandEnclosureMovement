@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>确认支持 · 圈地运动</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="flows.css">
+</head>
+<body>
+  <div class="app">
+    <c-app-header title="确认支持" back="paywall.html"></c-app-header>
+
+    <main class="screen screen--cta">
+      <section class="flow-hero">
+        <div class="kicker">CHECKOUT / MEMBER</div>
+        <h1 class="display">确认这一笔。</h1>
+        <p class="lede">会员是支持，不是解锁。支付前可以随时退出；不会默认勾选年付。</p>
+      </section>
+
+      <section class="flow-card">
+        <div class="checkout-plan">
+          <div>
+            <div class="checkout-plan__name" id="planName">会员 · 月付</div>
+            <div class="flow-note" id="planNote" style="margin-top:4px">每月自动续费，随时取消</div>
+          </div>
+          <div class="checkout-plan__price" id="planPrice">¥3<small>/月</small></div>
+        </div>
+        <div class="flow-kv" style="margin-top:14px"><span class="flow-kv__k">本次支付</span><span class="flow-kv__v" id="dueNow">¥3.00</span></div>
+        <div class="flow-kv"><span class="flow-kv__k">生效时间</span><span class="flow-kv__v">支付成功后立即生效</span></div>
+        <div class="flow-kv"><span class="flow-kv__k">下次扣费</span><span class="flow-kv__v" id="nextCharge">2027.01.08<small>可随时在订阅管理取消</small></span></div>
+      </section>
+
+      <section class="flow-section">
+        <div class="section-head">
+          <div>
+            <div class="section-title">支付方式</div>
+            <div class="section-sub">由应用市场完成扣款，圈地运动不保存卡号</div>
+          </div>
+        </div>
+        <label class="pay-method">
+          <input type="radio" name="pay" checked>
+          <span class="pay-method__body"><b>华为应用市场</b><span>本机已登录华为账号 · 推荐</span></span>
+          <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-credit-card-outline"></use></svg>
+        </label>
+        <label class="pay-method pay-method--disabled">
+          <input type="radio" name="pay" disabled>
+          <span class="pay-method__body"><b>微信支付</b><span>3.0 暂未接通</span></span>
+        </label>
+        <label class="pay-method pay-method--disabled">
+          <input type="radio" name="pay" disabled>
+          <span class="pay-method__body"><b>支付宝</b><span>3.0 暂未接通</span></span>
+        </label>
+      </section>
+
+      <section class="flow-section">
+        <div class="flow-card">
+          <div class="flow-kv"><span class="flow-kv__k">账号</span><span class="flow-kv__v">圈地运动 · NO. 000128</span></div>
+          <div class="flow-kv"><span class="flow-kv__k">权益</span><span class="flow-kv__v">9 项会员权益<small>作品 / 表达 / 效率 / 身份</small></span></div>
+          <div class="flow-kv"><span class="flow-kv__k">退款</span><span class="flow-kv__v">按应用市场规则<small>虚拟服务，生效后不支持无理由退款</small></span></div>
+        </div>
+        <label class="check-line">
+          <input type="checkbox" id="agree">
+          <span>我已阅读并同意《会员服务协议》与《自动续费规则》；取消后权益保留至当期结束。</span>
+        </label>
+      </section>
+
+      <p class="flow-note">支付结果以应用市场回调为准；若扣款成功但会员未生效，可在「订单与帮助」里恢复购买。</p>
+    </main>
+
+    <c-bottom-cta note="支付前可随时退出；不会默认勾选年付。">
+      <button class="btn btn--primary" type="button" id="payBtn">确认支付 ¥3.00</button>
+      <a class="btn btn--ghost" href="paywall.html">返回修改</a>
+    </c-bottom-cta>
+
+    <div class="toast" id="toast" role="status" hidden>请先勾选会员服务协议</div>
+    <div class="home-bar" aria-hidden="true"></div>
+  </div>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(location.search);
+      const plan = params.get('plan') || 'monthly';
+      const plans = {
+        monthly: { name: '会员 · 月付', price: '¥3', suffix: '/月', due: '¥3.00', note: '每月自动续费，随时取消', next: '2027.01.08' },
+        yearly: { name: '会员 · 年付', price: '¥30', suffix: '/年', due: '¥30.00', note: '每年自动续费，折合 ¥2.5/月', next: '2027.12.08' },
+        trial: { name: '首月体验', price: '¥1', suffix: '首月', due: '¥1.00', note: '7 天后按 ¥3/月续费，可随时取消', next: '2026.12.15' }
+      };
+      const p = plans[plan] || plans.monthly;
+      document.getElementById('planName').textContent = p.name;
+      document.getElementById('planNote').textContent = p.note;
+      document.getElementById('planPrice').innerHTML = p.price + '<small>' + p.suffix + '</small>';
+      document.getElementById('dueNow').textContent = p.due;
+      document.getElementById('nextCharge').innerHTML = p.next + '<small>可随时在订阅管理取消</small>';
+      document.getElementById('payBtn').textContent = '确认支付 ' + p.due;
+
+      const toast = document.getElementById('toast');
+      let timer;
+      function showToast(text) {
+        toast.textContent = text;
+        toast.hidden = false;
+        clearTimeout(timer);
+        timer = setTimeout(function () { toast.hidden = true; }, 1800);
+      }
+      document.getElementById('payBtn').addEventListener('click', function () {
+        if (!document.getElementById('agree').checked) {
+          showToast('请先勾选会员服务协议');
+          return;
+        }
+        location.href = 'payment-success.html?plan=' + encodeURIComponent(plan);
+      });
+    })();
+  </script>
+</body>
+</html>

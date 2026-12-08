@@ -19,6 +19,7 @@ export class Nav {
   static readonly RECORDS: string = 'RecordsPage';
   static readonly RECORD_DETAIL: string = 'RecordDetailPage';
   static readonly MINE: string = 'MinePage';
+  static readonly MEMBER: string = 'MemberPage';
   static readonly LEADERBOARD: string = 'LeaderboardPage';
   static readonly NOTIFICATIONS: string = 'NotificationsPage';
   static readonly PRIVACY: string = 'PrivacyPage';

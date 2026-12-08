@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450" role="img" aria-label="城市夜间灯光轨迹图">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a0f0b"/>
+      <stop offset="0.55" stop-color="#0d1410"/>
+      <stop offset="1" stop-color="#08100e"/>
+    </linearGradient>
+    <radialGradient id="warm" cx="0.62" cy="0.38" r="0.58">
+      <stop offset="0" stop-color="#7a3d1e" stop-opacity="0.5"/>
+      <stop offset="0.55" stop-color="#3b2417" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#0a0f0b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cool" cx="0.18" cy="0.68" r="0.55">
+      <stop offset="0" stop-color="#1b4a41" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#0a0f0b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx="0.5" cy="0.48" r="0.72">
+      <stop offset="0.45" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.62"/>
+    </radialGradient>
+    <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
+      <path d="M 50 0 L 0 0 0 50" fill="none" stroke="#d8e5d4" stroke-width="0.5" opacity="0.055"/>
+    </pattern>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="3.4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="glowStrong" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <rect width="800" height="450" fill="url(#warm)"/>
+  <rect width="800" height="450" fill="url(#cool)"/>
+  <rect width="800" height="450" fill="url(#grid)"/>
+
+  <!-- 地形等高线 -->
+  <g fill="none" stroke="#315041" stroke-width="0.8" opacity="0.42">
+    <path d="M-30 74 C 90 28 165 116 274 88 S 430 14 556 70 S 720 120 840 62"/>
+    <path d="M-30 112 C 100 64 180 152 300 120 S 462 48 590 104 S 734 156 840 96"/>
+    <path d="M-30 150 C 112 102 196 188 322 152 S 486 82 614 138 S 746 192 840 132"/>
+    <path d="M-30 192 C 120 144 208 226 340 190 S 506 120 636 176 S 756 230 840 170"/>
+    <path d="M-30 238 C 128 190 216 268 352 232 S 520 164 652 218 S 766 272 840 214"/>
+    <path d="M-30 286 C 136 238 228 312 368 276 S 536 208 668 260 S 776 314 840 258"/>
+    <path d="M-30 334 C 148 286 240 356 384 320 S 552 254 684 304 S 786 356 840 304"/>
+    <path d="M-30 382 C 160 334 252 400 400 364 S 568 300 700 348 S 796 398 840 350"/>
+    <path d="M-30 430 C 174 382 264 444 416 408 S 584 346 716 392 S 806 440 840 396"/>
+  </g>
+
+  <!-- 穿城水系 -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M 596 -30 C 540 70 664 132 566 208 C 486 270 516 344 424 480" stroke="#0b2427" stroke-width="42" opacity="0.88"/>
+    <path d="M 596 -30 C 540 70 664 132 566 208 C 486 270 516 344 424 480" stroke="#234747" stroke-width="1.4" opacity="0.44"/>
+  </g>
+
+  <!-- 城市灯光点 -->
+  <g fill="#f6c98a" filter="url(#glow)">
+    <circle cx="486" cy="170" r="2.4" opacity="0.9"/>
+    <circle cx="505" cy="154" r="1.5" opacity="0.6"/>
+    <circle cx="521" cy="176" r="2.0" opacity="0.76"/>
+    <circle cx="541" cy="160" r="1.2" opacity="0.5"/>
+    <circle cx="556" cy="188" r="2.3" opacity="0.84"/>
+    <circle cx="574" cy="170" r="1.4" opacity="0.56"/>
+    <circle cx="590" cy="198" r="1.9" opacity="0.68"/>
+    <circle cx="606" cy="178" r="1.2" opacity="0.45"/>
+    <circle cx="626" cy="206" r="2.6" opacity="0.86"/>
+    <circle cx="646" cy="186" r="1.5" opacity="0.54"/>
+    <circle cx="662" cy="214" r="1.8" opacity="0.62"/>
+    <circle cx="680" cy="196" r="1.2" opacity="0.42"/>
+    <circle cx="698" cy="222" r="2.0" opacity="0.6"/>
+    <circle cx="716" cy="204" r="1.4" opacity="0.46"/>
+    <circle cx="738" cy="230" r="1.7" opacity="0.52"/>
+    <circle cx="516" cy="214" r="1.6" opacity="0.58"/>
+    <circle cx="538" cy="230" r="2.1" opacity="0.7"/>
+    <circle cx="562" cy="246" r="1.2" opacity="0.45"/>
+    <circle cx="586" cy="236" r="1.8" opacity="0.58"/>
+    <circle cx="610" cy="254" r="1.4" opacity="0.46"/>
+    <circle cx="634" cy="244" r="2.2" opacity="0.65"/>
+    <circle cx="660" cy="262" r="1.1" opacity="0.38"/>
+    <circle cx="684" cy="252" r="1.6" opacity="0.5"/>
+    <circle cx="446" cy="240" r="1.4" opacity="0.52"/>
+    <circle cx="462" cy="264" r="1.8" opacity="0.55"/>
+    <circle cx="432" cy="286" r="1.1" opacity="0.36"/>
+    <circle cx="488" cy="292" r="1.3" opacity="0.4"/>
+    <circle cx="700" cy="300" r="1.7" opacity="0.46"/>
+    <circle cx="742" cy="282" r="1.1" opacity="0.34"/>
+    <circle cx="330" cy="180" r="1.3" opacity="0.34"/>
+    <circle cx="292" cy="210" r="1.0" opacity="0.28"/>
+    <circle cx="208" cy="250" r="1.2" opacity="0.26"/>
+    <circle cx="160" cy="306" r="1.0" opacity="0.24"/>
+  </g>
+
+  <!-- 轨迹 -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M120 336 L176 302 L228 318 L278 262 L338 280 L392 224 L450 240 L502 184 L560 200 L618 144 L688 154 L742 112"
+          stroke="#f28a4b" stroke-width="5" opacity="0.24" filter="url(#glowStrong)"/>
+    <path d="M120 336 L176 302 L228 318 L278 262 L338 280 L392 224 L450 240 L502 184 L560 200 L618 144 L688 154 L742 112"
+          stroke="#f28a4b" stroke-width="2.4" opacity="0.94"/>
+    <path d="M120 336 L176 302 L228 318 L278 262 L338 280 L392 224 L450 240 L502 184 L560 200 L618 144 L688 154 L742 112"
+          stroke="#ffe0bd" stroke-width="0.8" opacity="0.6"/>
+  </g>
+
+  <!-- 途经节点 -->
+  <g filter="url(#glow)">
+    <circle cx="120" cy="336" r="5" fill="#10120f" stroke="#f28a4b" stroke-width="2"/>
+    <circle cx="278" cy="262" r="4" fill="#10120f" stroke="#f28a4b" stroke-width="2"/>
+    <circle cx="450" cy="240" r="4" fill="#10120f" stroke="#f28a4b" stroke-width="2"/>
+    <circle cx="618" cy="144" r="4" fill="#10120f" stroke="#f28a4b" stroke-width="2"/>
+    <circle cx="742" cy="112" r="8" fill="#f6c98a" opacity="0.92"/>
+    <circle cx="742" cy="112" r="14" fill="none" stroke="#f6c98a" stroke-width="1" opacity="0.38"/>
+    <circle cx="742" cy="112" r="22" fill="none" stroke="#f6c98a" stroke-width="0.8" opacity="0.16"/>
+  </g>
+
+  <!-- 坐标刻线与暗角 -->
+  <g stroke="#f2ebdd" stroke-width="0.7" opacity="0.2">
+    <path d="M 34 34 L 34 48 M 34 34 L 48 34"/>
+    <path d="M 766 34 L 766 48 M 766 34 L 752 34"/>
+    <path d="M 34 416 L 34 402 M 34 416 L 48 416"/>
+    <path d="M 766 416 L 766 402 M 766 416 L 752 416"/>
+  </g>
+  <rect width="800" height="450" fill="url(#vignette)"/>
+</svg>

@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="dsh-design" content="app">
+  <title>墨水 · 圈地运动</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <style>
+    .ink-hero { position: relative; padding: 18px 0 20px; }
+    .ink-balance { display: flex; align-items: flex-end; gap: 8px; margin-top: 16px; }
+    .ink-balance strong { font-family: var(--font-display); font-size: 34px; line-height: 1.2; font-weight: 500; letter-spacing: -0.045em; color: var(--color-accent); font-variant-numeric: tabular-nums; }
+    .ink-balance span { padding-bottom: 7px; font-size: var(--text-sm); color: var(--color-muted); }
+    .ink-expiry { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 6px 10px; border-radius: var(--radius-full); background: rgba(227, 176, 92, 0.1); color: #d8c39f; font-size: var(--text-xs); }
+    .ink-expiry .icon { width: 14px; height: 14px; color: var(--color-warning); }
+    .ink-note { margin-top: 13px; max-width: 310px; }
+    .redeem-list { padding: 2px 16px; }
+    .redeem-item { display: flex; align-items: center; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--color-line-subtle); color: inherit; text-decoration: none; }
+    .redeem-item:last-child { border-bottom: 0; }
+    .redeem-item__icon { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: var(--radius-md); background: var(--color-surface-2); color: var(--color-accent); }
+    .redeem-item__icon--primary { color: var(--color-primary); background: var(--color-primary-soft); }
+    .redeem-item__body { flex: 1; min-width: 0; }
+    .redeem-item__title { font-size: var(--text-sm); font-weight: 600; }
+    .redeem-item__meta { margin-top: 3px; font-size: var(--text-xs); color: var(--color-faint); }
+    .redeem-item__side { flex: none; text-align: right; }
+    .redeem-item__cost { font-family: var(--font-display); font-size: 17px; font-variant-numeric: tabular-nums; }
+    .redeem-item__cost small { font-family: var(--font-sans); font-size: 11px; color: var(--color-faint); margin-left: 1px; }
+    .redeem-item__action { display: block; margin-top: 2px; font-size: 11px; color: var(--color-accent); }
+    .redeem-item--muted .redeem-item__title { color: var(--color-muted); }
+    .redeem-item--muted .redeem-item__cost { color: var(--color-muted); }
+    .redeem-item--muted .redeem-item__cost small, .redeem-item--muted .redeem-item__action { color: var(--color-faint); }
+    .tasks { padding: 2px 0; }
+    .tasks--pad { padding: 2px 16px; }
+    .ledger-link { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 14px 0 2px; }
+    .ink-foot { margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <c-app-header title="墨水" back="member-center.html"></c-app-header>
+
+    <main class="screen screen--cta">
+      <section class="ink-hero">
+        <div class="kicker">INK · 免费版</div>
+        <div class="ink-balance"><strong>260</strong><span>墨水</span></div>
+        <div class="ink-expiry">
+          <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-clock-outline"></use></svg>
+          30 天后有 40 墨水过期
+        </div>
+        <p class="lede ink-note">墨水不是钱，不能购买、转赠、提现。它只用来换体验和额外的作品。</p>
+      </section>
+
+      <section class="section" aria-labelledby="redeem-title">
+        <div class="section-head">
+          <div>
+            <div class="section-title" id="redeem-title">能换什么</div>
+            <div class="section-sub">先换体验，再决定要不要支持</div>
+          </div>
+        </div>
+        <div class="card redeem-list">
+          <a class="redeem-item" href="redeem.html">
+            <span class="redeem-item__icon redeem-item__icon--primary"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-clock-outline"></use></svg></span>
+            <div class="redeem-item__body">
+              <div class="redeem-item__title">7 天会员体验</div>
+              <div class="redeem-item__meta">到期自动结束，不自动续费</div>
+            </div>
+            <div class="redeem-item__side">
+              <div class="redeem-item__cost">200<small>墨水</small></div>
+              <span class="redeem-item__action">去兑换</span>
+            </div>
+          </a>
+          <div class="redeem-item redeem-item--muted">
+            <span class="redeem-item__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-calendar-outline"></use></svg></span>
+            <div class="redeem-item__body">
+              <div class="redeem-item__title">1 个月会员体验</div>
+              <div class="redeem-item__meta">3.0.1 上线，每人每年 1 次</div>
+            </div>
+            <div class="redeem-item__side">
+              <div class="redeem-item__cost">800<small>墨水</small></div>
+              <div class="redeem-item__action">3.0.1</div>
+            </div>
+          </div>
+          <div class="redeem-item redeem-item--muted">
+            <span class="redeem-item__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-photo-outline"></use></svg></span>
+            <div class="redeem-item__body">
+              <div class="redeem-item__title">额外 1 张灯光图</div>
+              <div class="redeem-item__meta">成为会员后可用，不替代每月 1 张</div>
+            </div>
+            <div class="redeem-item__side">
+              <div class="redeem-item__cost">60<small>墨水</small></div>
+              <div class="redeem-item__action">会员</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="tasks-title">
+        <div class="section-head">
+          <div>
+            <div class="section-title" id="tasks-title">赚墨水</div>
+            <div class="section-sub">做你本来就会做的事</div>
+          </div>
+          <span class="pill pill--neutral">本周 +20</span>
+        </div>
+        <div class="card tasks tasks--pad">
+          <div class="task task--done">
+            <span class="task__state"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-check-outline"></use></svg></span>
+            <div class="task__body"><div class="task__title">首次结算</div><div class="task__meta">+30 墨水 · 已完成</div></div>
+            <span class="task__action">已领取</span>
+          </div>
+          <div class="task task--done">
+            <span class="task__state"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-check-outline"></use></svg></span>
+            <div class="task__body"><div class="task__title">完善资料</div><div class="task__meta">+30 墨水 · 已完成</div></div>
+            <span class="task__action">已领取</span>
+          </div>
+          <div class="task">
+            <span class="task__state"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-refresh-outline"></use></svg></span>
+            <div class="task__body"><div class="task__title">本周完成 2 次结算</div><div class="task__meta">再完成 1 次 · +20 墨水</div></div>
+            <a class="task__action" href="member-center.html">去记录</a>
+          </div>
+          <div class="task">
+            <span class="task__state"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-map-outline"></use></svg></span>
+            <div class="task__body"><div class="task__title">点亮一枚城市印章</div><div class="task__meta">+20 墨水 · 每座城市 1 次</div></div>
+            <a class="task__action" href="member-center.html">去记录</a>
+          </div>
+          <div class="task">
+            <span class="task__state"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-user-outline"></use></svg></span>
+            <div class="task__body"><div class="task__title">邀请好友完成首笔记录</div><div class="task__meta">+40 墨水 · 好友也要有首笔</div></div>
+            <a class="task__action" href="member-center.html">去邀请</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="ledger-title">
+        <div class="section-head">
+          <div>
+            <div class="section-title" id="ledger-title">墨水记录</div>
+            <div class="section-sub">每一笔都有来源</div>
+          </div>
+          <span class="tiny">按批次过期</span>
+        </div>
+        <div class="card ledger">
+          <a class="ledger-link" href="orders.html">
+            <span class="row__title">查看全部记录</span>
+            <span class="row__meta">收入、支出、过期</span>
+            <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg>
+          </a>
+        </div>
+      </section>
+
+      <p class="footnote ink-foot">墨水有效期 365 天，按获得批次计算。体验到期后回到免费版；已生成作品保留只读。</p>
+    </main>
+
+    <c-bottom-cta note="兑换后立即生效；体验到期不自动续费。">
+      <a class="btn btn--primary" href="redeem.html">200 墨水 · 换 7 天体验</a>
+      <a class="btn btn--ghost" href="member-center.html">先看看会员权益</a>
+    </c-bottom-cta>
+
+    <div class="home-bar" aria-hidden="true"></div>
+  </div>
+</body>
+</html>

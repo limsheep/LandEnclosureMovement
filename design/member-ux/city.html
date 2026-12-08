@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>城市档案 · 圈地运动</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="flows.css">
+</head>
+<body>
+  <div class="app">
+    <c-app-header title="城市档案" back="lightmap.html"></c-app-header>
+
+    <main class="screen screen--cta">
+      <section class="city-hero">
+        <div class="city-hero__top">
+          <div>
+            <div class="city-hero__kicker">CITY FILE / <span id="cityCode">SHANGHAI</span></div>
+            <h1><span id="cityName">上海</span>，<span id="cityVisits">32</span> 次。</h1>
+            <p id="cityIntro">第一次 2024.03.12，最近 2026.11.29。你不是路过，是在这里留下了形状。</p>
+          </div>
+          <div class="city-hero__seal" id="citySeal" aria-hidden="true">沪</div>
+        </div>
+        <div class="city-stats">
+          <div class="city-stat"><b id="cityCells">128</b><span>格领地</span></div>
+          <div class="city-stat"><b id="cityKm">184</b><span>公里轨迹</span></div>
+          <div class="city-stat"><b id="cityDays">36</b><span>天有记录</span></div>
+        </div>
+      </section>
+
+      <section class="flow-section">
+        <div class="section-head">
+          <div>
+            <div class="section-title">市级地图</div>
+            <div class="section-sub">点亮到区县，圈地到片区 · 只显示已结算领地</div>
+          </div>
+          <span class="flow-pill" id="mapMonth">2026.11</span>
+        </div>
+        <div class="city-map">
+          <img id="cityMapImage" src="assets/city-maps/shanghai.svg" alt="上海市级灯光地图，橙色为已圈地片区">
+          <div class="city-map__meta">
+            <span>● 已圈地 <b id="cityAreaCount">5</b> 片</span>
+            <span>区县边界只作定位</span>
+          </div>
+        </div>
+        <div class="city-area-head"><span>圈过的地</span><span>按格数排序</span></div>
+        <div class="flow-card city-area-list" id="cityAreas"></div>
+      </section>
+
+      <section class="flow-section">
+        <div class="section-head">
+          <div>
+            <div class="section-title">第一次与最近一次</div>
+            <div class="section-sub">只到城市级，不显示街道与门牌</div>
+          </div>
+        </div>
+        <div class="flow-card">
+          <div class="flow-kv"><span class="flow-kv__k">第一次点亮</span><span class="flow-kv__v" id="firstVisit">2024.03.12<small>虹桥 · 2 格</small></span></div>
+          <div class="flow-kv"><span class="flow-kv__k">最近一次</span><span class="flow-kv__v" id="lastVisit">2026.11.29<small>徐汇滨江 · 6 格</small></span></div>
+          <div class="flow-kv"><span class="flow-kv__k">最常出现</span><span class="flow-kv__v" id="topArea">徐汇滨江<small>周六下午 · 4 次</small></span></div>
+        </div>
+      </section>
+
+      <section class="flow-section">
+        <div class="section-head">
+          <div>
+            <div class="section-title">在这座城市留下的</div>
+            <div class="section-sub">最近 3 次记录</div>
+          </div>
+          <span class="flow-pill">按时间</span>
+        </div>
+        <div class="flow-card" id="cityRecords"></div>
+      </section>
+
+      <section class="flow-section">
+        <div class="section-head">
+          <div>
+            <div class="section-title">这座城市的光</div>
+            <div class="section-sub">在灯光图里，它有多亮</div>
+          </div>
+        </div>
+        <div class="flow-card">
+          <div class="flow-kv"><span class="flow-kv__k">光点大小</span><span class="flow-kv__v"><span id="cityRank">第 1 亮</span><small>按到访次数排序</small></span></div>
+          <div class="flow-kv"><span class="flow-kv__k">全国占比</span><span class="flow-kv__v"><span id="cityShare">18%</span><small>这座城市占你全部到访</small></span></div>
+          <div class="flow-kv"><span class="flow-kv__k">分享</span><span class="flow-kv__v">只带城市与统计<small>不含街道、门牌或精确坐标</small></span></div>
+        </div>
+      </section>
+
+      <p class="flow-note">城市档案由全国灯光图下钻而来；点亮城市按当月记录更新。家 / 公司 200m 不参与统计，分享图不含精确坐标。</p>
+    </main>
+
+    <c-bottom-cta note="只显示城市级；分享不含精确坐标。">
+      <a class="btn btn--primary" href="lightmap.html">回到全国灯光图</a>
+      <a class="btn btn--ghost" href="share.html?type=lightmap">分享这座城市</a>
+    </c-bottom-cta>
+
+    <div class="home-bar" aria-hidden="true"></div>
+  </div>
+
+  <script>
+    (function () {
+      const cities = {
+        '上海': { code: 'SHANGHAI', seal: '沪', visits: 32, cells: 128, km: 184, days: 36, rank: '第 1 亮', share: '18%', first: ['2024.03.12', '虹桥 · 2 格'], last: ['2026.11.29', '徐汇滨江 · 6 格'], top: ['徐汇滨江', '周六下午 · 4 次'], records: [
+          ['11.29', '从徐汇滨江走到杨浦滨江', '12.8 公里 · 新增 6 格'],
+          ['11.17', '苏州河全线，从长寿路到外白渡桥', '9.4 公里 · 新增 3 格'],
+          ['11.09', '第一次走到临港滴水湖', '28.6 公里 · 新增 12 格']
+        ] },
+        '北京': { code: 'BEIJING', seal: '京', visits: 18, cells: 96, km: 142, days: 24, rank: '第 2 亮', share: '11%', first: ['2024.09.06', '朝阳 · 3 格'], last: ['2026.10.18', '奥森 · 5 格'], top: ['奥森', '周日上午 · 3 次'], records: [
+          ['10.18', '奥森南北园一圈', '10.2 公里 · 新增 5 格'],
+          ['10.17', '从国贸走到亮马河', '6.8 公里 · 新增 2 格'],
+          ['09.22', '第一次跑到五环外', '15.4 公里 · 新增 8 格']
+        ] },
+        '杭州': { code: 'HANGZHOU', seal: '杭', visits: 14, cells: 82, km: 126, days: 19, rank: '第 3 亮', share: '8%', first: ['2024.04.20', '西湖 · 1 格'], last: ['2026.11.02', '滨江 · 4 格'], top: ['西湖', '周六清晨 · 3 次'], records: [
+          ['11.02', '滨江到钱江新城', '8.6 公里 · 新增 4 格'],
+          ['10.03', '西湖环湖，避开断桥', '12.1 公里 · 新增 2 格'],
+          ['04.20', '第一次绕西湖走完', '9.8 公里 · 新增 3 格']
+        ] },
+        '成都': { code: 'CHENGDU', seal: '蓉', visits: 9, cells: 64, km: 88, days: 12, rank: '第 4 亮', share: '5%', first: ['2024.06.15', '锦江 · 2 格'], last: ['2026.09.14', '天府新区 · 3 格'], top: ['锦江绿道', '周日下午 · 2 次'], records: [
+          ['09.14', '天府新区到兴隆湖', '11.2 公里 · 新增 3 格'],
+          ['09.13', '锦江绿道夜走', '7.6 公里 · 新增 2 格'],
+          ['06.15', '第一次沿锦江走', '5.4 公里 · 新增 2 格']
+        ] },
+        '广州': { code: 'GUANGZHOU', seal: '穗', visits: 7, cells: 51, km: 74, days: 10, rank: '第 5 亮', share: '4%', first: ['2024.11.03', '天河 · 1 格'], last: ['2026.08.24', '珠江新城 · 2 格'], top: ['珠江新城', '周六傍晚 · 2 次'], records: [
+          ['08.24', '珠江新城到广州塔', '6.2 公里 · 新增 2 格'],
+          ['08.23', '沿江路夜走', '4.8 公里 · 新增 1 格'],
+          ['11.03', '第一次在天河落脚', '3.6 公里 · 新增 1 格']
+        ] },
+        '深圳': { code: 'SHENZHEN', seal: '深', visits: 6, cells: 44, km: 68, days: 9, rank: '第 6 亮', share: '3%', first: ['2025.01.12', '南山 · 1 格'], last: ['2026.07.19', '深圳湾 · 3 格'], top: ['深圳湾', '周日清晨 · 2 次'], records: [
+          ['07.19', '深圳湾公园到人才公园', '8.4 公里 · 新增 3 格'],
+          ['07.18', '南山到蛇口', '5.6 公里 · 新增 1 格'],
+          ['01.12', '第一次在深圳湾跑步', '6.0 公里 · 新增 1 格']
+        ] },
+        '南京': { code: 'NANJING', seal: '宁', visits: 5, cells: 38, km: 56, days: 8, rank: '第 7 亮', share: '3%', first: ['2024.12.07', '玄武 · 1 格'], last: ['2026.06.21', '河西 · 2 格'], top: ['玄武湖', '周六上午 · 2 次'], records: [
+          ['06.21', '河西到莫愁湖', '6.8 公里 · 新增 2 格'],
+          ['06.20', '玄武湖半圈', '4.2 公里 · 新增 1 格'],
+          ['12.07', '第一次绕玄武湖', '5.0 公里 · 新增 1 格']
+        ] },
+        '苏州': { code: 'SUZHOU', seal: '苏', visits: 4, cells: 31, km: 48, days: 6, rank: '第 8 亮', share: '2%', first: ['2025.03.08', '园区 · 1 格'], last: ['2026.05.16', '金鸡湖 · 2 格'], top: ['金鸡湖', '周六下午 · 2 次'], records: [
+          ['05.16', '金鸡湖一圈', '7.2 公里 · 新增 2 格'],
+          ['05.15', '园区到平江路', '4.8 公里 · 新增 1 格'],
+          ['03.08', '第一次在金鸡湖走', '5.6 公里 · 新增 1 格']
+        ] },
+        '武汉': { code: 'WUHAN', seal: '汉', visits: 3, cells: 24, km: 38, days: 5, rank: '第 9 亮', share: '2%', first: ['2025.04.19', '武昌 · 1 格'], last: ['2026.04.12', '东湖 · 2 格'], top: ['东湖', '周日下午 · 1 次'], records: [
+          ['04.12', '东湖绿道一段', '8.6 公里 · 新增 2 格'],
+          ['04.11', '武昌江滩夜走', '5.2 公里 · 新增 1 格'],
+          ['04.19', '第一次到武昌', '3.8 公里 · 新增 1 格']
+        ] },
+        '西安': { code: "XI'AN", seal: '安', visits: 3, cells: 22, km: 34, days: 4, rank: '第 10 亮', share: '2%', first: ['2025.06.14', '雁塔 · 1 格'], last: ['2026.03.22', '城墙 · 2 格'], top: ['城墙', '周六傍晚 · 1 次'], records: [
+          ['03.22', '城墙南段走一圈', '7.4 公里 · 新增 2 格'],
+          ['03.21', '雁塔到大唐不夜城', '3.6 公里 · 新增 1 格'],
+          ['06.14', '第一次在城墙走', '5.0 公里 · 新增 1 格']
+        ] },
+        '重庆': { code: 'CHONGQING', seal: '渝', visits: 2, cells: 18, km: 26, days: 3, rank: '第 11 亮', share: '1%', first: ['2025.08.09', '渝中 · 1 格'], last: ['2026.02.15', '南滨路 · 2 格'], top: ['南滨路', '周日晚上 · 1 次'], records: [
+          ['02.15', '南滨路看对岸', '5.8 公里 · 新增 2 格'],
+          ['02.14', '渝中上下坡', '3.2 公里 · 新增 1 格'],
+          ['08.09', '第一次到渝中', '4.0 公里 · 新增 1 格']
+        ] },
+        '青岛': { code: 'QINGDAO', seal: '青', visits: 1, cells: 9, km: 14, days: 1, rank: '第 12 亮', share: '1%', first: ['2026.01.02', '市南 · 1 格'], last: ['2026.01.02', '栈桥 · 1 格'], top: ['栈桥', '周五下午 · 1 次'], records: [
+          ['01.02', '栈桥到八大关', '6.2 公里 · 新增 1 格'],
+          ['01.02', '第一次在青岛落脚', '2.8 公里 · 新增 1 格'],
+          ['01.02', '海边走了一段', '5.0 公里 · 新增 1 格']
+        ] }
+      };
+
+      const mapSlugs = {
+        '上海': 'shanghai', '北京': 'beijing', '杭州': 'hangzhou', '成都': 'chengdu',
+        '广州': 'guangzhou', '深圳': 'shenzhen', '南京': 'nanjing', '苏州': 'suzhou',
+        '武汉': 'wuhan', '西安': 'xian', '重庆': 'chongqing', '青岛': 'qingdao'
+      };
+
+      const areas = {
+        '上海': [
+          ['徐汇滨江', 42, '11.29'], ['杨浦滨江', 24, '10.12'], ['临港滴水湖', 26, '11.09'],
+          ['虹桥', 14, '10.26'], ['苏州河', 12, '11.17'], ['世纪公园', 10, '10.05']
+        ],
+        '北京': [
+          ['奥森', 34, '10.18'], ['国贸', 26, '10.17'], ['亮马河', 20, '10.17'], ['五环外', 16, '09.22']
+        ],
+        '杭州': [
+          ['西湖', 28, '10.03'], ['滨江', 26, '11.02'], ['钱江新城', 16, '10.03'], ['灵隐', 12, '04.20']
+        ],
+        '成都': [
+          ['锦江', 24, '09.14'], ['天府新区', 18, '09.14'], ['兴隆湖', 12, '09.13'], ['青城山', 10, '06.15']
+        ],
+        '广州': [
+          ['天河', 16, '08.23'], ['珠江新城', 18, '08.24'], ['广州塔', 10, '08.24'], ['沿江路', 7, '11.03']
+        ],
+        '深圳': [
+          ['南山', 14, '07.18'], ['深圳湾', 18, '07.19'], ['蛇口', 7, '07.18'], ['人才公园', 5, '07.19']
+        ],
+        '南京': [
+          ['玄武湖', 16, '06.21'], ['河西', 10, '06.21'], ['莫愁湖', 7, '06.20'], ['新街口', 5, '12.07']
+        ],
+        '苏州': [
+          ['园区', 10, '05.15'], ['金鸡湖', 12, '05.16'], ['平江路', 5, '05.15'], ['山塘', 4, '03.08']
+        ],
+        '武汉': [
+          ['武昌', 8, '04.11'], ['东湖', 10, '04.12'], ['江滩', 4, '04.11'], ['汉阳', 2, '04.19']
+        ],
+        '西安': [
+          ['雁塔', 8, '03.21'], ['城墙', 9, '03.22'], ['大唐不夜城', 3, '03.21'], ['曲江', 2, '06.14']
+        ],
+        '重庆': [
+          ['渝中', 8, '02.14'], ['南滨路', 7, '02.15'], ['江北', 3, '08.09']
+        ],
+        '青岛': [
+          ['市南', 3, '01.02'], ['栈桥', 3, '01.02'], ['八大关', 2, '01.02'], ['崂山', 1, '01.02']
+        ]
+      };
+
+      const params = new URLSearchParams(location.search);
+      const name = params.get('city') || '上海';
+      const c = cities[name] || cities['上海'];
+      const finalName = cities[name] ? name : '上海';
+
+      document.title = finalName + ' · 城市档案 · 圈地运动';
+      document.getElementById('cityCode').textContent = c.code;
+      document.getElementById('cityName').textContent = finalName;
+      document.getElementById('cityVisits').textContent = c.visits;
+      document.getElementById('citySeal').textContent = c.seal;
+      document.getElementById('cityCells').textContent = c.cells;
+      document.getElementById('cityKm').textContent = c.km;
+      document.getElementById('cityDays').textContent = c.days;
+      document.getElementById('cityIntro').textContent = '第一次 ' + c.first[0] + '，最近 ' + c.last[0] + '。你不是路过，是在这里留下了形状。';
+      document.getElementById('firstVisit').innerHTML = c.first[0] + '<small>' + c.first[1] + '</small>';
+      document.getElementById('lastVisit').innerHTML = c.last[0] + '<small>' + c.last[1] + '</small>';
+      document.getElementById('topArea').innerHTML = c.top[0] + '<small>' + c.top[1] + '</small>';
+      document.getElementById('cityRank').textContent = c.rank;
+      document.getElementById('cityShare').textContent = c.share;
+
+      const cityAreas = areas[finalName] || areas['上海'];
+      document.getElementById('cityMapImage').src = 'assets/city-maps/' + (mapSlugs[finalName] || 'shanghai') + '.svg';
+      document.getElementById('cityMapImage').alt = finalName + '市级灯光地图，橙色为已圈地片区';
+      document.getElementById('cityAreaCount').textContent = cityAreas.length;
+      document.getElementById('cityAreas').innerHTML = cityAreas.map(function (a, i) {
+        return '<div class="city-area"><span class="city-area__no">0' + (i + 1) + '</span><b>' + a[0] + '</b><span class="city-area__meta">' + a[1] + ' 格 · 最近 ' + a[2] + '</span></div>';
+      }).join('');
+
+      document.getElementById('cityRecords').innerHTML = c.records.map(function (r) {
+        return '<div class="city-record"><div class="city-record__date">' + r[0] + '</div><div class="city-record__body"><b>' + r[1] + '</b><span>' + r[2] + '</span></div></div>';
+      }).join('');
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>取消自动续费 · 圈地运动</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="flows.css">
+</head>
+<body>
+  <div class="app">
+    <c-app-header title="取消自动续费" back="subscription.html"></c-app-header>
+
+    <main class="screen screen--cta">
+      <section class="flow-hero">
+        <div class="kicker">CANCEL / MEMBER</div>
+        <h1 class="display">取消后，<br>作品还在。</h1>
+        <p class="lede">取消的是自动续费，不是已经生效的会员。你可以继续用到 2027.01.08，到期后不再扣款。</p>
+      </section>
+
+      <section class="flow-card cancel-card">
+        <div class="flow-kv"><span class="flow-kv__k">当前方案</span><span class="flow-kv__v">会员 · 月付 ¥3</span></div>
+        <div class="flow-kv"><span class="flow-kv__k">权益保留至</span><span class="flow-kv__v">2027.01.08<small>到期前仍可生成作品</small></span></div>
+        <div class="flow-kv"><span class="flow-kv__k">取消后</span><span class="flow-kv__v">不再自动扣款<small>可随时手动续费</small></span></div>
+      </section>
+
+      <section class="flow-section">
+        <div class="section-head">
+          <div>
+            <div class="section-title">取消后会发生什么</div>
+            <div class="section-sub">先把话说清楚</div>
+          </div>
+        </div>
+        <div class="flow-card">
+          <ul class="cancel-list">
+            <li>已生成的 12 张灯光图、48 份周报、4 份月报和 Q4 季报，保留只读 12 个月。</li>
+            <li>不能继续生成、切换风格、高清导出或打印；续费后恢复。</li>
+            <li>年度地图册不因取消收回；会员徽章保留在徽章册。</li>
+            <li>墨水余额保留，但会员专属兑换会暂停；到期后按规则过期。</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="flow-section">
+        <div class="section-head">
+          <div>
+            <div class="section-title">为什么取消</div>
+            <div class="section-sub">可不选，直接确认</div>
+          </div>
+        </div>
+        <div class="reason-row" role="group" aria-label="取消原因">
+          <button class="reason-chip" type="button" aria-pressed="false">太贵了</button>
+          <button class="reason-chip" type="button" aria-pressed="false">用得少</button>
+          <button class="reason-chip" type="button" aria-pressed="false">只想月付</button>
+          <button class="reason-chip" type="button" aria-pressed="false">其他</button>
+        </div>
+      </section>
+
+      <p class="flow-note">取消后不会立刻失去权益；到期前会再提醒一次。若想继续，可随时回到订阅管理恢复自动续费。</p>
+    </main>
+
+    <c-bottom-cta note="取消的是自动续费；权益保留至 2027.01.08。">
+      <a class="btn btn--primary" href="subscription.html?canceled=1">确认取消自动续费</a>
+      <a class="btn btn--ghost" href="subscription.html">继续保留</a>
+    </c-bottom-cta>
+
+    <div class="home-bar" aria-hidden="true"></div>
+  </div>
+
+  <script>
+    (function () {
+      document.querySelectorAll('.reason-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          const active = chip.getAttribute('aria-pressed') === 'true';
+          document.querySelectorAll('.reason-chip').forEach(function (c) {
+            c.classList.remove('is-active');
+            c.setAttribute('aria-pressed', 'false');
+          });
+          if (!active) {
+            chip.classList.add('is-active');
+            chip.setAttribute('aria-pressed', 'true');
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

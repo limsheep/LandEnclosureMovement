@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>全部作品 · 圈地运动</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="flows.css">
+</head>
+<body>
+  <div class="app">
+    <c-app-header title="全部作品" back="member-center.html"></c-app-header>
+
+    <main class="screen screen--cta">
+      <section class="flow-hero">
+        <div class="kicker">ARCHIVE / WORKS</div>
+        <h1 class="display">你走过的，<br>都在这里。</h1>
+        <p class="lede">灯光图、周报、月报、季报和年度档案。每一件都能回看、保存或分享；到期后已生成的作品保留只读。</p>
+      </section>
+
+      <div class="stats" aria-label="作品统计">
+        <div class="stat"><div class="stat__value">12</div><div class="stat__label">张灯光图</div></div>
+        <div class="stat"><div class="stat__value">48</div><div class="stat__label">份周报</div></div>
+        <div class="stat"><div class="stat__value">4</div><div class="stat__label">本月新作</div></div>
+      </div>
+
+      <section class="flow-section">
+        <div class="work-tabs" role="group" aria-label="筛选作品">
+          <button class="work-tab is-active" type="button" data-filter="all" aria-pressed="true">全部</button>
+          <button class="work-tab" type="button" data-filter="work" aria-pressed="false">作品</button>
+          <button class="work-tab" type="button" data-filter="archive" aria-pressed="false">档案</button>
+          <button class="work-tab" type="button" data-filter="identity" aria-pressed="false">身份</button>
+        </div>
+
+        <div class="work-list" id="workList">
+          <a class="work-card" href="lightmap.html" data-kind="work">
+            <span class="work-card__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-map-outline"></use></svg></span>
+            <span class="work-card__body"><b>全国城市灯光图 · 11 月</b><span>12 座城市 · 1,840 公里 · 4K 无水印</span></span>
+            <span class="work-card__side"><em>11.30 生成</em><i>已生成</i></span>
+          </a>
+
+          <a class="work-card" href="weekly.html" data-kind="work">
+            <span class="work-card__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-clock-outline"></use></svg></span>
+            <span class="work-card__body"><b>创意周报 · 第 49 周</b><span>12.01 — 12.07 · 4 次记录 · 42.6 公里</span></span>
+            <span class="work-card__side"><em>12.07 生成</em><i>已生成</i></span>
+          </a>
+
+          <a class="work-card" href="monthly.html" data-kind="work">
+            <span class="work-card__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-calendar-outline"></use></svg></span>
+            <span class="work-card__body"><b>创意月报 · 11 月</b><span>6 页 · 12 座城市 · 186.4 公里</span></span>
+            <span class="work-card__side"><em>12.01 生成</em><i>已生成</i></span>
+          </a>
+
+          <a class="work-card" href="quarterly.html" data-kind="work">
+            <span class="work-card__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-star-outline"></use></svg></span>
+            <span class="work-card__body"><b>创意季报 · Q4</b><span>12 页 · 28 座城市 · 512.8 公里</span></span>
+            <span class="work-card__side"><em>季末生成</em><i>预览版</i></span>
+          </a>
+
+          <a class="work-card" href="weekly.html" data-kind="work">
+            <span class="work-card__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-clock-outline"></use></svg></span>
+            <span class="work-card__body"><b>创意周报 · 第 48 周</b><span>11.24 — 11.30 · 3 次记录 · 28.4 公里</span></span>
+            <span class="work-card__side"><em>11.30 生成</em><i>已读</i></span>
+          </a>
+
+          <a class="work-card" href="lightmap.html" data-kind="work">
+            <span class="work-card__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-map-outline"></use></svg></span>
+            <span class="work-card__body"><b>全国城市灯光图 · 10 月</b><span>11 座城市 · 1,604 公里 · 4K 无水印</span></span>
+            <span class="work-card__side"><em>10.31 生成</em><i>已生成</i></span>
+          </a>
+
+          <a class="work-card" href="atlas.html" data-kind="archive">
+            <span class="work-card__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-shield-outline"></use></svg></span>
+            <span class="work-card__body"><b>2026 年度地图册</b><span>24 页 · 已领取 · 年付会员免费</span></span>
+            <span class="work-card__side"><em>2027.01 发放</em><i>已领取</i></span>
+          </a>
+
+          <a class="work-card" href="badges.html" data-kind="identity">
+            <span class="work-card__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-star-outline"></use></svg></span>
+            <span class="work-card__body"><b>年度会员徽章</b><span>2026 · 年度制图者 · NO. 000128</span></span>
+            <span class="work-card__side"><em>2026 年度</em><i>已获得</i></span>
+          </a>
+
+          <a class="work-card" href="monthly.html" data-kind="work">
+            <span class="work-card__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-calendar-outline"></use></svg></span>
+            <span class="work-card__body"><b>创意月报 · 10 月</b><span>6 页 · 9 座城市 · 158.2 公里</span></span>
+            <span class="work-card__side"><em>11.01 生成</em><i>已读</i></span>
+          </a>
+        </div>
+
+        <div class="work-empty" id="workEmpty" hidden>这个筛选下还没有作品。</div>
+      </section>
+
+      <p class="flow-note">作品保留规则：会员到期后，已生成作品保留只读 12 个月；不能继续生成、高清导出或切换风格，续费后恢复。年度档案每年 1 月发放，不因到期收回。</p>
+    </main>
+
+    <c-bottom-cta note="到期后已生成作品保留只读，续费后恢复生成。">
+      <a class="btn btn--primary" href="lightmap.html">生成本月灯光图</a>
+      <a class="btn btn--ghost" href="entitlements.html">查看全部权益</a>
+    </c-bottom-cta>
+
+    <div class="home-bar" aria-hidden="true"></div>
+  </div>
+
+  <script>
+    (function () {
+      const tabs = Array.from(document.querySelectorAll('.work-tab'));
+      const cards = Array.from(document.querySelectorAll('.work-card'));
+      const empty = document.getElementById('workEmpty');
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          tabs.forEach(function (t) { t.classList.remove('is-active'); t.setAttribute('aria-pressed', 'false'); });
+          tab.classList.add('is-active');
+          tab.setAttribute('aria-pressed', 'true');
+          const filter = tab.dataset.filter;
+          let shown = 0;
+          cards.forEach(function (card) {
+            const visible = filter === 'all' || card.dataset.kind === filter;
+            card.hidden = !visible;
+            if (visible) shown += 1;
+          });
+          empty.hidden = shown > 0;
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

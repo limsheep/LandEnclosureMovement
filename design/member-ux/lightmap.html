@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="dsh-design" content="app">
+  <title>城市灯光图 · 圈地运动</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="features.css">
+</head>
+<body>
+  <div class="app">
+    <c-app-header title="城市灯光图" back="member-center.html"></c-app-header>
+
+    <main class="screen screen--cta">
+      <section class="feature-hero">
+        <div class="kicker">CITY LIGHTMAP · 2026.11</div>
+        <h1 class="display">十二座城，<br>亮在同一张图上。</h1>
+        <p class="lede">从北京到广州，你把 128 个格子点亮成十二个光点。这不是热力图，是你在全国留下的形状。</p>
+        <div class="feature-meta">
+          <span class="pill pill--primary"><span class="pill-dot"></span>已生成 1/1</span>
+          <span class="mono">2026.11.01—11.30</span>
+        </div>
+      </section>
+
+      <figure class="feature-art">
+        <div class="lightmap lightmap--poster">
+          <img src="assets/china-lightmap.svg" alt="中国城市灯光图：北京、上海、杭州、成都、广州、深圳、南京、苏州、武汉、西安、重庆、青岛 12 座城市被点亮">
+          <div class="lightmap__top">
+            <span class="lightmap__badge">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-photo-outline"></use></svg>
+              本月 · 全国
+            </span>
+            <span class="lightmap__badge">4K</span>
+          </div>
+          <div class="lightmap__meta">12 座城市 · 1,840 公里</div>
+          <div class="lightmap__city">中国</div>
+        </div>
+      </figure>
+
+      <p class="tiny" style="margin-top:10px">生成于 12.01 04:12 · 光点大小 = 到访次数 · 仅到城市级</p>
+
+      <div class="stats" style="margin-top:16px" aria-label="本月灯光图数据">
+        <div class="stat"><div class="stat__value">12</div><div class="stat__label">座城市</div></div>
+        <div class="stat"><div class="stat__value">1,840</div><div class="stat__label">公里轨迹</div></div>
+        <div class="stat"><div class="stat__value">128</div><div class="stat__label">格领地</div></div>
+      </div>
+
+      <section class="section" aria-labelledby="cities-title">
+        <div class="section-head">
+          <div>
+            <div class="section-title" id="cities-title">点亮了哪些城市</div>
+            <div class="section-sub">12 座 · 按到访次数排序 · 点城市看市级地图</div>
+          </div>
+          <span class="pill pill--neutral">全国</span>
+        </div>
+        <div class="city-grid" aria-label="已点亮城市">
+          <a class="city-pill" href="city.html?city=上海"><span>上海</span><b>32</b></a>
+          <a class="city-pill" href="city.html?city=北京"><span>北京</span><b>18</b></a>
+          <a class="city-pill" href="city.html?city=杭州"><span>杭州</span><b>14</b></a>
+          <a class="city-pill" href="city.html?city=成都"><span>成都</span><b>9</b></a>
+          <a class="city-pill" href="city.html?city=广州"><span>广州</span><b>7</b></a>
+          <a class="city-pill" href="city.html?city=深圳"><span>深圳</span><b>6</b></a>
+          <a class="city-pill" href="city.html?city=南京"><span>南京</span><b>5</b></a>
+          <a class="city-pill" href="city.html?city=苏州"><span>苏州</span><b>4</b></a>
+          <a class="city-pill" href="city.html?city=武汉"><span>武汉</span><b>3</b></a>
+          <a class="city-pill" href="city.html?city=西安"><span>西安</span><b>3</b></a>
+          <a class="city-pill" href="city.html?city=重庆"><span>重庆</span><b>2</b></a>
+          <a class="city-pill" href="city.html?city=青岛"><span>青岛</span><b>1</b></a>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="style-title">
+        <div class="section-head">
+          <div>
+            <div class="section-title" id="style-title">换一种光</div>
+            <div class="section-sub">6 套风格 · 只改观感，不改数据</div>
+          </div>
+          <span class="pill pill--neutral">会员</span>
+        </div>
+        <div class="style-rail" role="group" aria-label="灯光图风格">
+          <button class="style-chip" type="button" aria-pressed="true">
+            <span class="style-chip__art"><img src="assets/china-lightmap.svg" alt=""></span>
+            夜光
+          </button>
+          <button class="style-chip style-chip--film" type="button" aria-pressed="false">
+            <span class="style-chip__art"><img src="assets/china-lightmap.svg" alt=""></span>
+            胶片
+          </button>
+          <button class="style-chip style-chip--contour" type="button" aria-pressed="false">
+            <span class="style-chip__art"><img src="assets/china-lightmap.svg" alt=""></span>
+            等高线
+          </button>
+          <button class="style-chip style-chip--cyber" type="button" aria-pressed="false">
+            <span class="style-chip__art"><img src="assets/china-lightmap.svg" alt=""></span>
+            赛博
+          </button>
+          <button class="style-chip style-chip--paper" type="button" aria-pressed="false">
+            <span class="style-chip__art"><img src="assets/china-lightmap.svg" alt=""></span>
+            纸本
+          </button>
+          <button class="style-chip style-chip--season" type="button" aria-pressed="false">
+            <span class="style-chip__art"><img src="assets/china-lightmap.svg" alt=""></span>
+            季节
+          </button>
+        </div>
+        <p class="tiny" style="margin-top:2px">切换风格会重新渲染，约 30 秒；每月首次生成免费。</p>
+      </section>
+
+      <section class="section" aria-labelledby="inside-title">
+        <div class="section-head">
+          <div>
+            <div class="section-title" id="inside-title">这张图里有什么</div>
+            <div class="section-sub">全部来自你的记录，不让模型编地图</div>
+          </div>
+        </div>
+        <div class="card feature-card--flush">
+          <div class="fx-info-row">
+            <span class="fx-info-row__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-map-outline"></use></svg></span>
+            <div class="fx-info-row__body">
+              <div class="fx-info-row__title">城市光点</div>
+              <div class="fx-info-row__meta">12 座城市，光点大小按到访次数；上海 32 次最亮，青岛只去过 1 次。</div>
+            </div>
+          </div>
+          <div class="fx-info-row">
+            <span class="fx-info-row__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-compass-outline"></use></svg></span>
+            <div class="fx-info-row__body">
+              <div class="fx-info-row__title">路径光带</div>
+              <div class="fx-info-row__meta">1,840 公里，最远一次北京到广州；只连城市，不画街道。</div>
+            </div>
+          </div>
+          <div class="fx-info-row">
+            <span class="fx-info-row__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-star-outline"></use></svg></span>
+            <div class="fx-info-row__body">
+              <div class="fx-info-row__title">城市地标</div>
+              <div class="fx-info-row__meta">全国图只到城市级；市级页只到区县/片区聚合，不显示街道、门牌和精确坐标。</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="notice notice--warning feature-note" role="note">
+        <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-lock-outline"></use></svg>
+        <div>全国图只显示城市级；市级页只显示区县/片区聚合，不显示街道、门牌和精确坐标。家与公司不参与；分享图不含精确坐标。</div>
+      </div>
+
+      <a class="row card card--flat row--padded" style="margin-top:14px" href="ink-wallet.html">
+        <span class="row__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-droplet-outline"></use></svg></span>
+        <span class="row__body">
+          <span class="row__title">额外生成一张</span>
+          <span class="row__meta">60 墨水/张 · 会员每月最多 5 张</span>
+        </span>
+        <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg>
+      </a>
+
+      <p class="footnote">灯光图每月 1 号生成上个月；全国城市按当月记录点亮。渲染失败会自动重试 2 次，仍失败则回退城市光点模板，不扣配额。</p>
+    </main>
+
+    <c-bottom-cta note="分享图只到城市级，不含精确坐标。">
+      <a class="btn btn--primary" href="assets/china-lightmap.svg" download>下载 4K</a>
+      <a class="btn btn--ghost" href="share.html?type=lightmap">分享这张图</a>
+    </c-bottom-cta>
+
+    <div class="home-bar" aria-hidden="true"></div>
+  </div>
+</body>
+</html>

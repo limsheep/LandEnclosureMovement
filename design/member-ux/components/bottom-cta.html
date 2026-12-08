@@ -1,0 +1,21 @@
+<div class="bottom-cta">
+  <slot></slot>
+  <p class="bottom-cta__note" data-if="note">{{note}}</p>
+</div>
+<style>
+  .bottom-cta {
+    position: relative;
+    z-index: 20;
+    margin: 26px -20px 0;
+    padding: 16px 20px 36px;
+    background: linear-gradient(180deg, rgba(16, 18, 15, 0), rgba(16, 18, 15, 0.94) 26%, #10120f 60%);
+  }
+  .bottom-cta .bottom-cta__note {
+    margin-top: 9px;
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--color-faint);
+  }
+  .bottom-cta .btn + .btn { margin-top: 9px; }
+</style>

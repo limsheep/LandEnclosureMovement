@@ -1,0 +1,20 @@
+{
+  "screens": {
+    "member-center.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    },
+    "entitlements.html": {
+      "original": {
+        "kind": "app",
+        "size": "390x844"
+      }
+    }
+  },
+  "devices": [
+    "390x844"
+  ],
+  "format": "dsh-design-studio/page-settings@1"
+}

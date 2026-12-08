@@ -684,6 +684,24 @@ export class ApiClient {
     }
   }
 
+  /** H5 会员中心桥使用：返回服务端原始 JSON，不在原生侧重做一遍模型。 */
+  async memberGet(path: string): Promise<string> {
+    try {
+      return await this.request(http.RequestMethod.GET, path, '');
+    } catch (error) {
+      throw this.fail(error, 'memberGet');
+    }
+  }
+
+  /** H5 会员中心桥使用：POST 原始 JSON。 */
+  async memberPost(path: string, body: string): Promise<string> {
+    try {
+      return await this.request(http.RequestMethod.POST, path, body);
+    } catch (error) {
+      throw this.fail(error, 'memberPost');
+    }
+  }
+
   /** 统一的 HTTP 出口：拼地址、带鉴权、超时、错误码转换、释放资源。 */
   private async request(method: http.RequestMethod, path: string, body: string): Promise<string> {
     const url = AppConfig.API_BASE + path;

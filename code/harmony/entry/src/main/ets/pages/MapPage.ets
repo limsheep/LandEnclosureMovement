@@ -1478,7 +1478,7 @@ export struct MapPage {
       }
     }
     .alignItems(HorizontalAlign.Start)
-    .position({ x: 16, y: 64 })
+    .position({ x: 16, y: 200 })
   }
 
   @Builder

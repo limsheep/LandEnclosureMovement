@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="dsh-design" content="app">
+  <title>支持者会员 · 圈地运动</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <style>
+    .paywall-hero { padding: 20px 0 22px; }
+    .paywall-hero .display { margin-top: 14px; max-width: 340px; }
+    .paywall-hero .lede { margin-top: 12px; max-width: 320px; }
+    .proof { margin-top: 4px; }
+    .proof .lightmap { aspect-ratio: 16 / 8.6; }
+    .proof-caption { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 9px; }
+    .proof-caption__left { font-size: var(--text-xs); color: var(--color-muted); }
+    .plans { margin-top: 22px; }
+    .plan { min-height: 108px; }
+    .first-month {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border: 1px solid rgba(227, 108, 61, 0.24);
+      border-radius: var(--radius-lg);
+      background: rgba(227, 108, 61, 0.07);
+    }
+    .first-month__title { font-size: var(--text-sm); font-weight: 600; }
+    .first-month__meta { margin-top: 2px; font-size: var(--text-xs); color: var(--color-muted); }
+    .first-month .text-link { flex: none; color: var(--color-primary); }
+    .benefit-list { padding: 4px 18px; }
+    .benefit-list .benefit { padding: 12px 0; }
+    .benefit-list .benefit__icon { width: 32px; height: 32px; }
+    .benefit-list .benefit__title { font-size: var(--text-sm); }
+    .terms { margin-top: 20px; }
+    .terms p { font-size: var(--text-xs); color: var(--color-faint); line-height: 1.7; }
+    .terms p + p { margin-top: 7px; }
+    .paywall-note { margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <c-app-header title="支持者会员" back="member-center.html"></c-app-header>
+
+    <main class="screen screen--cta">
+      <section class="paywall-hero">
+        <div class="kicker">MONTHLY · YEARLY</div>
+        <h1 class="display">把走过的城市，<br>做成你的作品。</h1>
+        <p class="lede">每月 1 张 4K 全国城市灯光图、4 份创意周报，和一份只属于你的年度档案。记录不额外收费。</p>
+      </section>
+
+      <section class="proof" aria-label="会员作品示例">
+        <div class="lightmap lightmap--flat">
+          <img src="assets/china-lightmap.svg" alt="全国城市灯光图示例，12 座城市被点亮">
+          <div class="lightmap__top">
+            <span class="lightmap__badge">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-map-outline"></use></svg>
+              会员作品 · 全国
+            </span>
+            <span class="lightmap__badge">示例</span>
+          </div>
+          <div class="lightmap__meta">中国 · 12 城</div>
+        </div>
+        <div class="proof-caption">
+          <span class="proof-caption__left">你走过的路，会变成这样一张图。</span>
+          <a class="text-link" href="entitlements.html">看全部示例
+            <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg>
+          </a>
+        </div>
+      </section>
+
+      <div class="plans" role="group" aria-label="选择支持方式">
+        <button class="plan" type="button" data-plan="monthly" aria-pressed="true">
+          <span class="plan__name">按月支持</span>
+          <span class="plan__price">¥3<small>/ 月</small></span>
+          <span class="plan__note">可随时取消</span>
+          <span class="plan__check"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-check-outline"></use></svg></span>
+        </button>
+        <button class="plan" type="button" data-plan="yearly" aria-pressed="false">
+          <span class="plan__flag">省 ¥6</span>
+          <span class="plan__name">按年支持</span>
+          <span class="plan__price">¥30<small>/ 年</small></span>
+          <span class="plan__note">相当于 ¥2.5 / 月</span>
+          <span class="plan__check"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-check-outline"></use></svg></span>
+        </button>
+      </div>
+
+      <div class="first-month">
+        <div>
+          <div class="first-month__title">首次支持 · 首月 ¥1</div>
+          <div class="first-month__meta">次月起 ¥3/月，可随时取消</div>
+        </div>
+        <a class="text-link" href="checkout.html?plan=trial">用 ¥1 体验
+          <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg>
+        </a>
+      </div>
+
+      <section class="section" aria-labelledby="paywall-benefits">
+        <div class="section-head">
+          <div>
+            <div class="section-title" id="paywall-benefits">会员包含</div>
+            <div class="section-sub">9 项权益，围绕同一件事</div>
+          </div>
+          <a class="text-link" href="entitlements.html">全部 9 项
+            <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg>
+          </a>
+        </div>
+        <div class="card benefit-list">
+          <div class="benefit">
+            <span class="benefit__icon benefit__icon--primary"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-map-outline"></use></svg></span>
+            <div class="benefit__body">
+              <div class="benefit__title">每月 1 张 4K 城市灯光图</div>
+              <div class="benefit__desc">去水印，可下载；记录的城市越多，图越完整。</div>
+            </div>
+          </div>
+          <div class="benefit">
+            <span class="benefit__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-receipt-outline"></use></svg></span>
+            <div class="benefit__body">
+              <div class="benefit__title">每周 1 份创意周报</div>
+              <div class="benefit__desc">周一生成，把这个星期的轨迹写成一段故事。</div>
+            </div>
+          </div>
+          <div class="benefit">
+            <span class="benefit__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-calendar-outline"></use></svg></span>
+            <div class="benefit__body">
+              <div class="benefit__title">月报、季报、年度档案</div>
+              <div class="benefit__desc">把零散的记录，收成可以回看的作品。</div>
+            </div>
+          </div>
+          <div class="benefit">
+            <span class="benefit__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-compass-outline"></use></svg></span>
+            <div class="benefit__body">
+              <div class="benefit__title">6 套风格、优先队列、年度徽章</div>
+              <div class="benefit__desc">优先队列不承诺时长；高峰期仍可能等待。</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="terms">
+        <p>体验会员到期自动结束，不自动续费。付费订阅是否自动续费以商店结算页为准，可在订阅管理取消。</p>
+        <p>虚拟服务退款规则以用户协议为准；已生成的数字作品不支持退款。</p>
+      </div>
+    </main>
+
+    <c-bottom-cta note="会员到期后作品保留只读；续费即可继续生成。">
+      <a class="btn btn--primary" id="payCta" href="checkout.html?plan=monthly">¥3 支持一个月</a>
+      <a class="btn btn--quiet" href="subscription.html">已有订阅？管理订阅</a>
+    </c-bottom-cta>
+
+    <div class="home-bar" aria-hidden="true"></div>
+  </div>
+
+  <script>
+    (function () {
+      const plans = Array.from(document.querySelectorAll('.plan'));
+      const cta = document.getElementById('payCta');
+      plans.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          plans.forEach(function (b) {
+            b.classList.remove('is-selected');
+            b.setAttribute('aria-pressed', 'false');
+          });
+          btn.classList.add('is-selected');
+          btn.setAttribute('aria-pressed', 'true');
+          const plan = btn.dataset.plan;
+          cta.href = 'checkout.html?plan=' + plan;
+          cta.textContent = plan === 'yearly' ? '¥30 支持一年' : '¥3 支持一个月';
+        });
+      });
+      const wanted = new URLSearchParams(location.search).get('plan');
+      const initial = plans.find(function (b) { return b.dataset.plan === wanted; });
+      if (initial) initial.click();
+    })();
+  </script>
+</body>
+</html>

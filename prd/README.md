@@ -9,7 +9,13 @@
 | **v2.2「精工」** | PRD/UX 已评审（根目录当前版）；App 2.2.0 已发布（A 档） | [PRD.md](./PRD.md) · [UX.md](./UX.md) · [开发计划](../2.2-PLAN.md) · [发布说明](./releases/2.2.0.md) | App 2.2.0（2002000） |
 | v2.1「手感」 | 已归档 | [versions/v2.1/](./versions/v2.1/) | App 2.1.0 |
 | v2.0「制图局」 | 已归档 | [versions/v2.0/](./versions/v2.0/) | App 1.x / 2.0.0 |
-| v3.0 商业模型 v0.2 | 草案，待评审 | [drafts/3.0/BUSINESS.md](./drafts/3.0/BUSINESS.md) | 尚未进入 3.0 PRD/UX |
+| v3.0 商业模型 v0.4 | 已评审；会员/积分待评审 | [drafts/3.0/BUSINESS.md](./drafts/3.0/BUSINESS.md) | 尚未进入 3.0 PRD/UX |
+| v3.0 会员/积分 v0.5 | 草案，待评审 | [drafts/3.0/MEMBER-POINTS.md](./drafts/3.0/MEMBER-POINTS.md) | 会员特性、墨水积分、兑换体验会员 |
+| v3.0 会员 H5Pro v0.1 | 草案，待评审 | [drafts/3.0/MEMBER-H5PRO.md](./drafts/3.0/MEMBER-H5PRO.md) | 会员 UI 跨端交付架构 |
+| v3.0 会员 UX v0.1 | 草案，待评审 | [drafts/3.0/MEMBER-UX.md](./drafts/3.0/MEMBER-UX.md) | 8 类基础页 + 6 类作品页 FR/UX/状态/文案 |
+| v3.0 会员 UX 高保真 | 原型，待评审 | [design/member-ux/](../design/member-ux/member-center.html) | 21 类会员页 390×844 深色高保真，含支付/分享/作品/城市/印刷/取消闭环；城市灯光图支持下钻市级地图 |
+| v3.0 实现状态 | 开发中 | [drafts/3.0/IMPLEMENTATION-STATUS.md](./drafts/3.0/IMPLEMENTATION-STATUS.md) | 服务端/鸿蒙/Android 实现进度、产物与外部阻塞 |
+| v3.0 战报 H5Pro v0.1 | 草案，待评审 | [drafts/3.0/BATTLE-H5PRO.md](./drafts/3.0/BATTLE-H5PRO.md) · [design/battle-report/](../design/battle-report/battle-report.html) | 战报/分享卡 H5Pro + SIGNAL/BLUEPRINT 高保真 |
 | v0.9（v1 规范） | 已归档 | [versions/v0.9/](./versions/v0.9/) | App 1.0.x |
 
 ## 目录约定
@@ -37,14 +43,22 @@ prd/
 │       ├── UX.md
 │       ├── README.md
 │       └── meta.json
-├── drafts/                   未评审的下一版本草案
+├── drafts/                   下一版本草案（未定稿）
 │   └── 3.0/
-│       ├── BUSINESS.md       v0.2 当前：低价会员 + 打赏
-│       └── BUSINESS-v0.1.md  v0.1 历史：Plus/Pro
+│       ├── BUSINESS.md       v0.4 当前：¥3 支持者会员 + 打赏 + 增值服务
+│       ├── MEMBER-POINTS.md  v0.5 草案：会员特性细化 + 墨水积分闭环
+│       ├── MEMBER-H5PRO.md   v0.1 草案：会员 UI H5Pro 跨端架构
+│       ├── MEMBER-UX.md      v0.1 草案：8 类基础页 + 6 类作品页 PRD/UX
+│       ├── BATTLE-H5PRO.md   v0.1 草案：战报页/分享卡 H5Pro 重构
+│       ├── BUSINESS-v0.3.md  v0.3 历史：¥5 会员 + 增值服务
+│       ├── BUSINESS-v0.2.md  v0.2 历史：¥3 + 打赏
+│       ├── BUSINESS-v0.1.md  v0.1 历史：Plus/Pro
+│       └── roi-tables.md     ROI 计算表（脚本生成）
 ├── releases/                 已发布/候选版本的对外说明
 │   └── 2.2.0.md              2.2.0 发布候选：更新、已知问题、回滚
 └── tools/
-    └── archive-version.mjs   归档脚本
+    ├── archive-version.mjs   归档脚本
+    └── roi-3.0.mjs           3.0 ROI 计算脚本
 ```
 
 ## 版本规则
@@ -100,7 +114,7 @@ node prd\tools\archive-version.mjs 0.9 --from-git 611de03 --status "已评审（
 | v0.9 | 2026-12-02 | 已评审（历史） | v1：三层领地、结算、覆盖、榜单 | [v0.9](./versions/v0.9/) |
 | v2.0 | 2026-12-03 | 已评审 | 制图局：仪式、领地人格、赛季、战报 | [v2.0](./versions/v2.0/) |
 | v2.1 | 2026-12-05 | 已评审 | 手感：三材质、12 项交互、外观设置 | [v2.1](./versions/v2.1/) |
-| v3.0 | 2026-12-04 | 草案 | 低价会员 + 打赏（v0.2） | [BUSINESS.md](./drafts/3.0/BUSINESS.md) |
+| v3.0 | 2026-12-08 | 草案 | ¥3 支持者会员 + 打赏 + 灯光图/周月季报（v0.4）；会员特性/墨水积分 v0.5；会员 UI H5Pro 跨端 v0.1；会员页面 PRD/UX v0.1；会员特性高保真 21 页；战报 H5Pro/SIGNAL/BLUEPRINT v0.1 | [BUSINESS.md](./drafts/3.0/BUSINESS.md) · [MEMBER-POINTS.md](./drafts/3.0/MEMBER-POINTS.md) · [MEMBER-H5PRO.md](./drafts/3.0/MEMBER-H5PRO.md) · [MEMBER-UX.md](./drafts/3.0/MEMBER-UX.md) · [BATTLE-H5PRO.md](./drafts/3.0/BATTLE-H5PRO.md) |
 
 ## 归档检查清单
 

@@ -116,6 +116,9 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+
+    // 3.0 会员 H5 与鸿蒙共用一套源码，构建时直接作为 Android assets。
+    sourceSets.getByName("main").assets.srcDir(file("../../h5/member"))
 }
 
 dependencies {

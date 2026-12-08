@@ -1,0 +1,129 @@
+/* 设计变量：圈地运动 3.1 · 鸿蒙端侧
+   风格：极简白（图纸精度）——大留白、细线、黑白为主，朱砂只给主操作，
+   领地墨绿只做面积与边界的低饱和填充。 */
+
+:root {
+  /* 颜色：按角色定义 */
+  --color-bg: oklch(97.4% 0.004 95);            /* 纸白 #F7F6F2 */
+  --color-surface: oklch(100% 0 0);             /* 卡片、浮层 */
+  --color-surface-2: oklch(95.6% 0.004 95);     /* 次一级表面、分段底槽 */
+  --color-text: oklch(20% 0.008 260);           /* 墨 #17181A */
+  --color-muted: oklch(50% 0.01 260);           /* 次要文字 #63666B */
+  --color-line: oklch(89.5% 0.005 95);          /* 细线 #E4E2DC */
+  --color-ink: oklch(27% 0.03 168);             /* 领地墨绿 #1E2E29 */
+  --color-primary: oklch(52% 0.16 30);          /* 朱砂：唯一主操作 #B9362A */
+  --color-primary-ink: oklch(99% 0 0);
+  --color-accent: oklch(45% 0.09 168);          /* 步行/骑行等数据点缀 */
+  --color-success: oklch(52% 0.11 155);
+  --color-warning: oklch(66% 0.13 75);
+  --color-warning-ink: oklch(48% 0.11 70);   /* 琥珀底上的字，保证 4.5:1 */
+  --color-danger: oklch(52% 0.18 28);
+  --color-primary-soft: color-mix(in oklch, var(--color-primary) 9%, transparent);
+  --color-ink-soft: color-mix(in oklch, var(--color-ink) 8%, transparent);
+  --color-line-subtle: oklch(30% 0.01 260 / 0.07);
+  --color-run-dot: oklch(52% 0.16 30);
+  --color-ride-dot: oklch(45% 0.09 168);
+
+  /* 字体 */
+  --font-sans: "HarmonyOS Sans SC", "PingFang SC", "MiSans", "Microsoft YaHei", system-ui, sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* 字号阶梯（1.25） */
+  --text-xs: 11px;      /* 标签、注脚（配 0.16em 字距） */
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 18px;
+  --text-xl: 22px;
+  --text-2xl: 28px;
+  --text-3xl: 40px;     /* 地图页面积总数 */
+  --text-4xl: 52px;
+
+  /* 间距（4 / 8 的倍数） */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* 圆角 */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 26px;
+  --radius-full: 999px;
+
+  /* 阴影：极淡，靠留白和细线分层 */
+  --shadow-sm: 0 1px 2px oklch(30% 0.01 260 / 0.05), 0 2px 8px oklch(30% 0.01 260 / 0.05);
+  --shadow-md: 0 2px 6px oklch(30% 0.01 260 / 0.06), 0 14px 34px -10px oklch(30% 0.01 260 / 0.14);
+  --shadow-lg: 0 2px 8px oklch(30% 0.01 260 / 0.07), 0 28px 60px -14px oklch(30% 0.01 260 / 0.20);
+  --highlight: inset 0 1px 0 oklch(100% 0 0 / 0.6);
+
+  /* 动效三档 */
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --dur-sheet: 320ms;
+  --ease: cubic-bezier(.2, .7, .3, 1);
+  --ease-sheet: cubic-bezier(.2, .9, .2, 1);
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 1ms; --dur: 1ms; --dur-sheet: 1ms; }
+}
+/* 地图示意底图：浅色为纸面街区，深色为墨绿夜图 */
+:root {
+  --map-base: oklch(91.5% 0.008 95);
+  --map-block: oklch(88.6% 0.008 95);
+  --map-building: oklch(85.2% 0.008 95);
+  --map-park: oklch(89% 0.022 140);
+  --map-water: oklch(88.4% 0.024 210);
+  --map-road-casing: oklch(86.6% 0.008 95);
+  --map-road: oklch(99% 0.002 95);
+  --map-street: oklch(58% 0.008 95);
+  --map-territory: oklch(27% 0.03 168);
+  --map-territory-opacity: .13;
+  --map-start-halo: oklch(100% 0 0);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: oklch(16.5% 0.012 165);
+    --color-surface: oklch(20.5% 0.014 165);
+    --color-surface-2: oklch(24% 0.014 165);
+    --color-text: oklch(94% 0.006 120);
+    --color-muted: oklch(72% 0.012 150);
+    --color-line: oklch(31% 0.012 165);
+    --color-line-subtle: oklch(100% 0 0 / .06);
+    --color-ink: oklch(74% 0.055 165);
+    --color-primary: oklch(60% 0.15 30);
+    --color-primary-ink: oklch(17% 0.014 30);
+    --color-accent: oklch(72% 0.06 165);
+    --color-success: oklch(68% 0.10 155);
+    --color-warning: oklch(74% 0.12 75);
+    --color-warning-ink: oklch(82% 0.10 80);
+    --color-danger: oklch(68% 0.15 28);
+    --color-run-dot: oklch(71% 0.14 32);
+    --color-ride-dot: oklch(72% 0.06 165);
+
+    --shadow-sm: 0 1px 2px oklch(0% 0 0 / .35), 0 2px 8px oklch(0% 0 0 / .30);
+    --shadow-md: 0 2px 6px oklch(0% 0 0 / .40), 0 14px 34px -10px oklch(0% 0 0 / .55);
+    --shadow-lg: 0 2px 8px oklch(0% 0 0 / .45), 0 28px 60px -14px oklch(0% 0 0 / .60);
+    --highlight: inset 0 1px 0 oklch(100% 0 0 / .05);
+
+    --map-base: oklch(23% 0.012 165);
+    --map-block: oklch(26.5% 0.012 165);
+    --map-building: oklch(29.5% 0.012 165);
+    --map-park: oklch(30% 0.03 150);
+    --map-water: oklch(28% 0.03 220);
+    --map-road-casing: oklch(19.5% 0.01 165);
+    --map-road: oklch(34% 0.01 165);
+    --map-street: oklch(70% 0.012 150);
+    --map-territory: oklch(78% 0.06 165);
+    --map-territory-opacity: .16;
+    --map-start-halo: oklch(22% 0.012 165);
+  }
+}

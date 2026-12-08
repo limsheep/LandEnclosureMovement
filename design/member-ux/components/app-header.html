@@ -1,0 +1,28 @@
+<header class="app-header">
+  <div class="statusbar" aria-hidden="true">
+    <span class="sb-time">9:41</span>
+    <span class="sb-icons">
+      <span class="sb-signal"><i></i><i></i><i></i><i></i></span>
+      <span class="sb-wifi"></span>
+      <span class="sb-battery"><i></i></span>
+    </span>
+  </div>
+  <div class="navbar">
+    <a class="nav-back" href="{{back | }}" data-back data-if="back" aria-label="返回">
+      <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-arrow-left-outline"></use></svg>
+    </a>
+    <span class="nav-back" data-if="!back" aria-hidden="true"></span>
+    <div class="nav-title">{{title}}</div>
+    <a class="nav-help" href="orders.html#help" aria-label="帮助">?</a>
+  </div>
+</header>
+<style>
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-line-subtle);
+  }
+  .app-header .nav-title { padding: 0 4px; }
+</style>

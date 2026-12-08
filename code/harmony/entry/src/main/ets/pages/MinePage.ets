@@ -547,6 +547,10 @@ export struct MinePage {
 
   /** 列表项的点击分发。用 key 而不是传函数，避免 @Builder 参数类型的兼容问题。 */
   private onEntryTap(key: string): void {
+    if (key === 'member') {
+      Nav.push(Nav.MEMBER);
+      return;
+    }
     if (key === 'leaderboard') {
       this.openLeaderboardDefault();
       return;
@@ -711,6 +715,10 @@ export struct MinePage {
 
             this.sectionLabel('我的记录')
             Column() {
+              this.entryRow('member', '会员与作品', false, false)
+              Divider()
+                .color(this.tokens().line)
+                .strokeWidth(1)
               this.entryRow('leaderboard', '排行榜', false, false)
               Divider()
                 .color(this.tokens().line)

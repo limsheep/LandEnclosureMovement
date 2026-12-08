@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="dsh-design" content="app">
+  <title>订单与帮助 · 圈地运动</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <style>
+    .orders-hero { padding: 18px 0 16px; }
+    .orders-hero .display { margin-top: 12px; }
+    .orders-hero .lede { margin-top: 9px; }
+    .order { display: flex; align-items: flex-start; gap: 12px; padding: 15px 16px; }
+    .order + .order { border-top: 1px solid var(--color-line-subtle); }
+    .order__icon { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: var(--radius-md); background: var(--color-surface-2); color: var(--color-muted); }
+    .order__body { flex: 1; min-width: 0; }
+    .order__title { font-size: var(--text-sm); font-weight: 600; }
+    .order__meta { margin-top: 3px; font-size: 11px; color: var(--color-faint); }
+    .order__side { flex: none; text-align: right; }
+    .order__amount { font-family: var(--font-display); font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .order__status { margin-top: 4px; font-size: 10px; color: var(--color-accent); }
+    .order__status--muted { color: var(--color-faint); }
+    .faq { padding: 2px 16px; }
+    .faq details { border-bottom: 1px solid var(--color-line-subtle); }
+    .faq details:last-child { border-bottom: 0; }
+    .faq summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 11px 0; cursor: pointer; list-style: none; font-size: var(--text-sm); }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary .icon { flex: none; color: var(--color-faint); transition: transform 160ms var(--ease-out); }
+    .faq details[open] summary .icon { transform: rotate(90deg); }
+    .faq__body { padding: 0 0 14px; font-size: var(--text-xs); color: var(--color-muted); line-height: 1.7; }
+    .help-card { margin-top: 18px; padding: 16px; }
+    .help-card__title { font-size: var(--text-sm); font-weight: 600; }
+    .help-card__body { margin-top: 6px; font-size: var(--text-xs); color: var(--color-muted); line-height: 1.65; }
+    .help-card .btn { margin-top: 14px; }
+    .orders-foot { margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <c-app-header title="订单与帮助" back="member-center.html"></c-app-header>
+
+    <main class="screen">
+      <section class="orders-hero">
+        <div class="kicker">ORDERS &amp; HELP</div>
+        <h1 class="display display--sm">每一笔，<br>都写得清楚。</h1>
+        <p class="lede">付款记录、退款与常见问题。找不到答案时，可以直接联系支持。</p>
+      </section>
+
+      <div class="notice" id="printNotice" hidden style="margin-bottom:14px">
+        印刷订单已提交。3–5 个工作日内发货；可在下方付款记录里查看状态。
+      </div>
+
+      <section class="section" aria-labelledby="orders-title">
+        <div class="section-head">
+          <div>
+            <div class="section-title" id="orders-title">付款记录</div>
+            <div class="section-sub">近 3 笔 · 单位 CNY</div>
+          </div>
+          <span class="pill pill--neutral">自动续费</span>
+        </div>
+        <div class="card">
+          <div class="order">
+            <span class="order__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-credit-card-outline"></use></svg></span>
+            <div class="order__body">
+              <div class="order__title">会员 · 月付</div>
+              <div class="order__meta">2026.12.08 09:41 · 华为 IAP</div>
+            </div>
+            <div class="order__side">
+              <div class="order__amount">¥3.00</div>
+              <div class="order__status">已支付</div>
+            </div>
+          </div>
+          <div class="order">
+            <span class="order__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-credit-card-outline"></use></svg></span>
+            <div class="order__body">
+              <div class="order__title">会员 · 首月体验</div>
+              <div class="order__meta">2026.11.08 10:12 · 华为 IAP</div>
+            </div>
+            <div class="order__side">
+              <div class="order__amount">¥1.00</div>
+              <div class="order__status">已支付</div>
+            </div>
+          </div>
+          <div class="order">
+            <span class="order__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-photo-outline"></use></svg></span>
+            <div class="order__body">
+              <div class="order__title">4K 灯光图 · 墨水兑换</div>
+              <div class="order__meta">2026.11.21 18:03 · 200 墨水</div>
+            </div>
+            <div class="order__side">
+              <div class="order__amount">—</div>
+              <div class="order__status order__status--muted">已兑换</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" aria-label="恢复购买">
+        <a class="row" href="subscription.html">
+          <span class="row__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-refresh-outline"></use></svg></span>
+          <span class="row__body">
+            <span class="row__title">恢复购买</span>
+            <span class="row__meta">换机或重装后，用同一账号找回会员权益</span>
+          </span>
+          <svg class="icon row__chevron" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg>
+        </a>
+      </section>
+
+      <section class="section" id="help" aria-labelledby="faq-title">
+        <div class="section-head">
+          <div>
+            <div class="section-title" id="faq-title">常见问题</div>
+            <div class="section-sub">付款、取消、恢复与墨水</div>
+          </div>
+        </div>
+        <div class="card faq">
+          <details>
+            <summary>会员包含什么？<svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></summary>
+            <div class="faq__body">9 项权益：每月 1 张 4K 灯光图、4 份周报、1 份月报、1 份季报、年度档案、历史对比、全部主题、生成优先、专属标识。记录、查看与基础分享免费。</div>
+          </details>
+          <details>
+            <summary>¥3/月与 ¥30/年有什么区别？<svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></summary>
+            <div class="faq__body">月付 ¥3/月，年付 ¥30/年，相当于 ¥2.5/月。年付不默认勾选，两种方式权益一致，都自动续费，可随时取消。</div>
+          </details>
+          <details>
+            <summary>首月 ¥1 之后怎么收费？<svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></summary>
+            <div class="faq__body">首月 ¥1 是首次订阅优惠，第 2 个月起按所选方案续费：月付 ¥3/月，年付 ¥30/年。首月 ¥1 与 200 墨水体验互斥。</div>
+          </details>
+          <details>
+            <summary>怎么取消？到期前还能用吗？<svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></summary>
+            <div class="faq__body">在订阅管理页发起取消，或到华为应用市场 > 订阅中关闭自动续费。取消后当前周期内权益不变，到期后回到免费版。</div>
+          </details>
+          <details>
+            <summary>墨水怎么获得？会过期吗？<svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></summary>
+            <div class="faq__body">记录、首次探索城市、连续记录、邀请好友可以获得墨水；会员每日登录也会发放。墨水按批次 180 天后过期，不能购买、转让或提现。</div>
+          </details>
+          <details>
+            <summary>200 墨水体验与首月 ¥1 能同时用吗？<svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></summary>
+            <div class="faq__body">不能。两者都是新用户体验，二选一；同一账号只能享受一次首月 ¥1 或一次 200 墨水体验。</div>
+          </details>
+          <details>
+            <summary>为什么灯光图 / 周报还没生成？<svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></summary>
+            <div class="faq__body">灯光图需要至少 7 天记录；周报在每周一生成，月报在每月 1 日，季报在季末。生成失败会自动重试，不扣墨水。</div>
+          </details>
+          <details>
+            <summary>换手机后怎么恢复购买？<svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg></summary>
+            <div class="faq__body">用同一账号登录，在订阅管理页点“恢复购买”，或到应用市场恢复。权益以服务端订单为准，换机不会丢失。</div>
+          </details>
+        </div>
+      </section>
+
+      <section class="card help-card" aria-labelledby="help-title">
+        <div class="help-card__title" id="help-title">还是没有答案？</div>
+        <div class="help-card__body">把订单号或截图发给支持，我们会在 1 个工作日内回复。涉及退款时，以应用市场规则为准。</div>
+        <a class="btn btn--soft" href="mailto:support@example.com">联系支持</a>
+      </section>
+
+      <p class="footnote orders-foot">订单状态以服务端为准；本页为高保真设计稿，不产生真实扣款。</p>
+    </main>
+
+    <div class="home-bar" aria-hidden="true"></div>
+  </div>
+
+  <script>
+    (function () {
+      if (new URLSearchParams(location.search).get('print') === '1') {
+        document.getElementById('printNotice').hidden = false;
+      }
+    })();
+  </script>
+</body>
+</html>

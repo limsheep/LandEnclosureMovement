@@ -25,6 +25,19 @@ import { buildCityWeekly } from './city-weekly.js';
 import { buildBounties } from './bounties.js';
 import { buildOpponents } from './opponents.js';
 import {
+  activatePaid,
+  cancelSubscription,
+  claimInkTask,
+  entitlementView,
+  inkView,
+  listOrders,
+  memberRecord,
+  memberView,
+  parseIdempotencyKey,
+  redeemInk,
+  resumeSubscription
+} from './membership.js';
+import {
   cityForUserPg, layerSummariesPg, leaderboardCityPg, leaderboardNationalPg, listLedgerPg, listNotificationsPg, listSessionsPg,
   passportPg, seasonLeaderboardPg,
   listTerritoriesPg, pgReadEnabled, sessionDetailPg, unreadNotificationCountPg
@@ -307,6 +320,17 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
   app.set('trust proxy', true);
   app.disable('x-powered-by');
   app.use(express.json({ limit: '16mb' }));
+  // H5Pro / Android WebView 直接调用 API 时需要 CORS；接口用 Bearer token，不依赖 cookie。
+  app.use((req, res, next) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization,Content-Type,Idempotency-Key');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
 
   const router = express.Router();
 
@@ -682,6 +706,74 @@ export function createApp({ store, allowDevAuth = false, now = () => new Date(),
       layers,
       city
     });
+  }));
+
+  router.get('/member', asyncHandler(async (req, res) => {
+    const { changed } = memberRecord(store.db, req.user.id);
+    if (changed) {
+      await store.save();
+    }
+    res.json(memberView(store.db, req.user.id));
+  }));
+
+  // 仅本地联调：在没有华为 IAP 商品配置时模拟支付成功，验证权益闭环。
+  router.post('/member/dev/activate', asyncHandler(async (req, res) => {
+    if (!allowDevAuth) {
+      throw notFound('开发支付未开启');
+    }
+    const body = req.body ?? {};
+    const plan = body.plan === 'yearly' ? 'yearly' : 'monthly';
+    const promo = body.plan === 'promo';
+    activatePaid(store.db, req.user.id, {
+      plan,
+      source: 'dev',
+      amountFen: promo ? 100 : (plan === 'yearly' ? 3000 : 300),
+      promo
+    });
+    await store.save();
+    res.json(memberView(store.db, req.user.id));
+  }));
+
+  router.get('/member/orders', (req, res) => {
+    res.json({ orders: listOrders(store.db, req.user.id) });
+  });
+
+  router.get('/member/ink', (req, res) => {
+    res.json({ ink: inkView(store.db, req.user.id) });
+  });
+
+  router.post('/member/ink/claim', asyncHandler(async (req, res) => {
+    const body = req.body ?? {};
+    const idempotencyKey = parseIdempotencyKey(body.idempotencyKey);
+    const result = claimInkTask(store.db, req.user.id, {
+      taskKey: body.taskKey,
+      idempotencyKey
+    });
+    await store.save();
+    res.json(result);
+  }));
+
+  router.post('/member/ink/redeem', asyncHandler(async (req, res) => {
+    const body = req.body ?? {};
+    const idempotencyKey = parseIdempotencyKey(body.idempotencyKey);
+    const result = redeemInk(store.db, req.user.id, {
+      sku: body.sku,
+      idempotencyKey
+    });
+    await store.save();
+    res.json(result);
+  }));
+
+  router.post('/member/subscription/cancel', asyncHandler(async (req, res) => {
+    const member = cancelSubscription(store.db, req.user.id);
+    await store.save();
+    res.json({ entitlement: entitlementView(store.db, req.user.id), member });
+  }));
+
+  router.post('/member/subscription/resume', asyncHandler(async (req, res) => {
+    const member = resumeSubscription(store.db, req.user.id);
+    await store.save();
+    res.json({ entitlement: entitlementView(store.db, req.user.id), member });
   }));
 
   const updateNickname = asyncHandler(async (req, res) => {

@@ -25,6 +25,7 @@ import { ChangesPage } from './ChangesPage';
 import { LostPage } from './LostPage';
 import { CraftBenchPage } from './CraftBenchPage';
 import { VisualFixturePage } from './VisualFixturePage';
+import { MemberPage } from './MemberPage';
 import { ThemeService } from '../services/ThemeService';
 
 /**
@@ -148,6 +149,8 @@ struct Index {
       CraftBenchPage()
     } else if (name === Nav.VISUAL_FIXTURE) {
       VisualFixturePage()
+    } else if (name === Nav.MEMBER) {
+      MemberPage()
     }
   }
 

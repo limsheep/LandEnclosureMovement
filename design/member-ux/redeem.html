@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="dsh-design" content="app">
+  <title>兑换 7 天体验 · 圈地运动</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <style>
+    .redeem-hero { padding: 18px 0 18px; }
+    .redeem-hero .display { margin-top: 12px; }
+    .redeem-hero .lede { margin-top: 10px; }
+    .product { margin-top: 8px; padding: 16px; }
+    .product__top { display: flex; align-items: flex-start; gap: 12px; }
+    .product__icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: var(--radius-md); background: var(--color-primary-soft); color: var(--color-primary); }
+    .product__body { flex: 1; min-width: 0; }
+    .product__title { font-size: var(--text-sm); font-weight: 600; }
+    .product__meta { margin-top: 3px; font-size: var(--text-xs); color: var(--color-faint); }
+    .product__cost { flex: none; text-align: right; }
+    .product__cost strong { display: block; font-family: var(--font-display); font-size: 28px; line-height: 1.2; font-weight: 500; }
+    .product__cost span { display: block; margin-top: 4px; font-size: 11px; color: var(--color-faint); }
+    .receipt { margin-top: 10px; padding: 2px 16px; }
+    .receipt__head { display: flex; align-items: center; justify-content: space-between; padding: 12px 0 8px; border-bottom: 1px solid var(--color-line-subtle); }
+    .receipt__head-title { font-size: var(--text-xs); color: var(--color-muted); }
+    .receipt__no { font-family: var(--font-mono); font-size: 11px; color: var(--color-faint); }
+    .receipt-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--color-line-subtle); }
+    .receipt-row:last-child { border-bottom: 0; }
+    .receipt-row__label { font-size: var(--text-xs); color: var(--color-faint); }
+    .receipt-row__value { font-size: var(--text-sm); text-align: right; font-variant-numeric: tabular-nums; }
+    .receipt-row__value .after { color: var(--color-accent); font-family: var(--font-display); font-size: 22px; font-weight: 500; }
+    .receipt-row__value small { font-size: 11px; color: var(--color-faint); margin-left: 2px; }
+    .notice--mutual { margin-top: 12px; }
+    .confirm { margin-top: 22px; padding: 16px; }
+    .confirm__title { font-size: var(--text-sm); font-weight: 600; }
+    .confirm__row { display: flex; align-items: baseline; justify-content: space-between; margin-top: 12px; }
+    .confirm__row span { font-size: var(--text-xs); color: var(--color-faint); }
+    .confirm__row strong { font-family: var(--font-display); font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .confirm__note { margin-top: 12px; font-size: var(--text-xs); color: var(--color-faint); line-height: 1.6; }
+    .confirm__foot { margin-top: 14px; text-align: center; }
+    .confirm__foot .text-link { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+    .redeem-foot { margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <c-app-header title="兑换体验" back="ink-wallet.html"></c-app-header>
+
+    <main class="screen">
+      <section class="redeem-hero">
+        <div class="kicker">REDEEM · 200 INK</div>
+        <h1 class="display display--sm">用 200 墨水，<br>换成 7 天体验。</h1>
+        <p class="lede">体验期内，灯光图、周报、月报与会员一致。到期自动结束，不自动续费。</p>
+      </section>
+
+      <section class="card product" aria-labelledby="product-title">
+        <div class="product__top">
+          <span class="product__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-droplet-outline"></use></svg></span>
+          <div class="product__body">
+            <div class="product__title" id="product-title">7 天会员体验</div>
+            <div class="product__meta">不自动续费 · 每年最多 3 次</div>
+          </div>
+          <div class="product__cost">
+            <strong>200</strong>
+            <span>墨水</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="card receipt">
+        <div class="receipt__head">
+          <span class="receipt__head-title">兑换确认</span>
+          <span class="receipt__no">NO. 20261208-07</span>
+        </div>
+        <div class="receipt-row">
+          <span class="receipt-row__label">当前余额</span>
+          <span class="receipt-row__value">260 <small>墨水</small></span>
+        </div>
+        <div class="receipt-row">
+          <span class="receipt-row__label">本次扣除</span>
+          <span class="receipt-row__value">−200 <small>墨水</small></span>
+        </div>
+        <div class="receipt-row">
+          <span class="receipt-row__label">兑换后余额</span>
+          <span class="receipt-row__value"><span class="after">60</span> <small>墨水</small></span>
+        </div>
+        <div class="receipt-row">
+          <span class="receipt-row__label">体验有效期</span>
+          <span class="receipt-row__value">12.08 — 12.15</span>
+        </div>
+        <div class="receipt-row">
+          <span class="receipt-row__label">会员状态</span>
+          <span class="receipt-row__value">体验中 · 7 天</span>
+        </div>
+        <div class="receipt-row">
+          <span class="receipt-row__label">到期后</span>
+          <span class="receipt-row__value">回到免费版，不扣款</span>
+        </div>
+      </div>
+
+      <div class="notice notice--warning notice--mutual" role="note">
+        <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-info-circle-outline"></use></svg>
+        <div>体验与首月 ¥1 互斥。如果你已经用过首月 ¥1，这次不能兑换；已用过体验的账号也不能重复兑换。</div>
+      </div>
+
+      <section class="card confirm" aria-labelledby="confirm-title">
+        <div class="confirm__title" id="confirm-title">确认兑换</div>
+        <div class="confirm__row"><span>扣除</span><strong>200 墨水</strong></div>
+        <div class="confirm__row"><span>获得</span><strong>7 天会员体验</strong></div>
+        <div class="confirm__row"><span>有效期</span><strong>12.08 — 12.15</strong></div>
+        <p class="confirm__note">确认后立即生效，已兑换不可退回；体验会员不自动续费。若兑换失败，余额不会扣减。</p>
+        <a class="btn btn--primary" href="member-center.html">确认兑换 · 200 墨水</a>
+        <div class="confirm__foot"><a class="text-link" href="ink-wallet.html">再想想</a></div>
+      </section>
+
+      <p class="footnote redeem-foot">体验期结束后回到免费版；已生成作品保留只读。墨水按批次过期，兑换不延长有效期。</p>
+    </main>
+
+    <div class="home-bar" aria-hidden="true"></div>
+  </div>
+</body>
+</html>

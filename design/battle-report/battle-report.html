@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="dsh-design" content="app">
+  <title>战报 · 圈地运动</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="battle.css">
+</head>
+<body>
+  <div class="b-app">
+    <div class="b-status" aria-hidden="true">
+      <span>9:41</span>
+      <span class="b-status__icons">
+        <span class="b-signal"><i></i><i></i><i></i><i></i></span>
+        <span class="b-wifi"></span>
+        <span class="b-battery"><i></i></span>
+      </span>
+    </div>
+
+    <header class="b-nav">
+      <button class="b-nav__back" type="button" aria-label="返回">
+        <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-arrow-left-outline"></use></svg>
+      </button>
+      <div class="b-nav__title">战报</div>
+      <button class="b-nav__more" type="button" aria-label="更多">···</button>
+    </header>
+
+    <main class="b-page">
+      <div class="b-meta">
+        <span class="b-kicker">SIGNAL / FIELD REPORT</span>
+        <span>2026.12.08 09:41</span>
+      </div>
+      <h1 class="b-page-title">这一块，<br>归你了。</h1>
+      <p class="b-page-lede">晨跑 8.4 公里，在徐汇滨江收口。数字来自结算记录，不是估算。</p>
+
+      <div class="b-style-row">
+        <span class="b-style-label">卡片风格</span>
+        <div class="b-chips" role="group" aria-label="战报卡风格">
+          <button class="b-chip is-active" type="button" aria-pressed="true">SIGNAL</button>
+          <a class="b-chip" href="battle-blueprint.html">BLUEPRINT</a>
+        </div>
+      </div>
+
+      <article class="b-card" id="battleCard" aria-label="领地战报卡">
+        <div class="b-grid" aria-hidden="true"></div>
+        <div class="b-scan" aria-hidden="true"></div>
+        <div class="b-noise" aria-hidden="true"></div>
+        <div class="b-ghost" aria-hidden="true">42</div>
+        <i class="b-corner b-corner--tl" aria-hidden="true"></i>
+        <i class="b-corner b-corner--tr" aria-hidden="true"></i>
+        <i class="b-corner b-corner--bl" aria-hidden="true"></i>
+        <i class="b-corner b-corner--br" aria-hidden="true"></i>
+
+        <div class="b-top">
+          <div class="b-brand">圈地运动<span>TERRITORY DIVISION</span></div>
+          <div class="b-serial">T-0042-7A<span>FIELD REPORT · 042</span></div>
+        </div>
+
+        <div class="b-headline">
+          <div class="b-sport"><i></i> RUN / SEALED</div>
+          <div class="b-area">0.42<span>km²</span></div>
+          <div class="b-area-sub">420,000 m² · AREA SECURED</div>
+        </div>
+
+        <div class="b-map">
+          <svg class="b-territory" viewBox="0 0 320 142" preserveAspectRatio="none" aria-label="领地轮廓">
+            <defs>
+              <linearGradient id="terrFill" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#c8ff4d" stop-opacity="0.28"/>
+                <stop offset="0.55" stop-color="#c8ff4d" stop-opacity="0.12"/>
+                <stop offset="1" stop-color="#6fe7d8" stop-opacity="0.08"/>
+              </linearGradient>
+              <filter id="terrGlow" x="-40%" y="-40%" width="180%" height="180%">
+                <feGaussianBlur stdDeviation="2.2" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <g stroke="#c8ff4d" stroke-width="0.5" opacity="0.28">
+              <path d="M0 24H320M0 48H320M0 72H320M0 96H320M0 120H320"/>
+              <path d="M32 0V142M64 0V142M96 0V142M128 0V142M160 0V142M192 0V142M224 0V142M256 0V142M288 0V142"/>
+            </g>
+            <path class="b-route" d="M34 118 L58 96 L54 74 L78 62 L104 70 L126 54 L154 62 L174 44 L204 58 L226 82 L218 106 L190 120 L160 110 L128 122 L96 112 L66 126" fill="none" stroke="#c8ff4d" stroke-width="1.1" opacity="0.5"/>
+            <path d="M54 104 L38 78 L52 50 L88 38 L124 50 L146 40 L184 52 L204 82 L190 112 L156 126 L118 116 L84 126 Z" fill="url(#terrFill)" stroke="#c8ff4d" stroke-width="1.8" filter="url(#terrGlow)"/>
+            <path d="M54 104 L38 78 L52 50 L88 38 L124 50 L146 40 L184 52 L204 82 L190 112 L156 126 L118 116 L84 126 Z" fill="none" stroke="#c8ff4d" stroke-width="0.7" stroke-dasharray="3 4" opacity="0.9"/>
+            <g fill="#c8ff4d">
+              <circle cx="54" cy="104" r="2.2"/><circle cx="146" cy="40" r="2.2"/><circle cx="204" cy="82" r="2.2"/>
+            </g>
+            <g stroke="#c8ff4d" stroke-width="0.8" opacity="0.65">
+              <path d="M120 66V78M114 72H126"/>
+            </g>
+          </svg>
+          <div class="b-map-meta">N 31.2° / E 121.4°</div>
+          <div class="b-lock"><i></i> TERRITORY LOCKED</div>
+        </div>
+
+        <div class="b-title-row">
+          <div>
+            <div class="b-name">徐汇滨江</div>
+            <div class="b-owner">林 · 7A2F · 12.08 落印</div>
+          </div>
+          <div class="b-emblem">图</div>
+        </div>
+
+        <div class="b-stats">
+          <div class="b-stat"><span>收口</span><strong>12</strong></div>
+          <div class="b-stat"><span>持有</span><strong>37 天</strong></div>
+          <div class="b-stat"><span>周长</span><strong>8.4 km</strong></div>
+        </div>
+
+        <div class="b-bottom">
+          <div class="b-tagline">每一块地，都有出处。</div>
+          <div class="b-barcode" aria-hidden="true"></div>
+        </div>
+        <div class="b-footer"><span>制图局 / TERRITORY DIVISION</span><span>NO. 0042-7A</span></div>
+      </article>
+
+      <div class="b-controls">
+        <div class="b-control">
+          <span><span class="b-control__label">圈内地图</span><span class="b-control__meta">用真实地图裁进领地轮廓</span></span>
+          <button class="b-switch" type="button" role="switch" aria-checked="true" aria-label="圈内地图"></button>
+        </div>
+        <div class="b-control">
+          <span><span class="b-control__label">显示昵称 / 短号</span><span class="b-control__meta">关闭后显示「匿名跑者」</span></span>
+          <button class="b-switch" type="button" role="switch" aria-checked="true" aria-label="显示昵称和短号"></button>
+        </div>
+      </div>
+
+      <div class="b-actions">
+        <button class="b-btn b-btn--ghost" type="button">
+          <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-download-outline"></use></svg>
+          保存到相册
+        </button>
+        <a class="b-btn b-btn--signal" href="battle-share.html">
+          分享战报
+          <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg>
+        </a>
+      </div>
+      <p class="b-note">战报只包含领地轮廓与面积，不含轨迹点或精确位置。数字取自服务端结算记录。</p>
+    </main>
+  </div>
+</body>
+</html>

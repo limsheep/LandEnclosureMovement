@@ -1,0 +1,80 @@
+/* 制图局会员 · 设计变量
+   方向：深色档案 / 夜间城市灯光 / 编辑感衬线标题
+   说明：会员身份不靠金色或黑卡，靠内容、徽章与留白。 */
+:root {
+  color-scheme: dark;
+
+  /* 颜色：深墨绿黑 + 暖纸白 + 陶土橙 + 墨水青 */
+  --color-bg: #10120f;
+  --color-surface: #191c17;
+  --color-surface-2: #22261f;
+  --color-surface-3: #2a2f26;
+  --color-text: #f2ebdd;
+  --color-muted: #a8a393;
+  --color-faint: #928e7f;
+  --color-line: #30352b;
+  --color-line-subtle: rgba(242, 235, 221, 0.08);
+  --color-primary: #e36c3d;
+  --color-primary-ink: #1c0e07;
+  --color-primary-soft: rgba(227, 108, 61, 0.14);
+  --color-accent: #7db8a6;
+  --color-accent-soft: rgba(125, 184, 166, 0.12);
+  --color-success: #8fbf8a;
+  --color-warning: #e3b05c;
+  --color-danger: #e07a6a;
+
+  /* 字体：标题用宋体做“档案/制图局”气质，正文用系统黑体 */
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", system-ui, sans-serif;
+  --font-display: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", serif;
+  --font-mono: "SF Mono", "Roboto Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  /* 字号阶梯 */
+  --text-xs: 11px;
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 17px;
+  --text-xl: 22px;
+  --text-2xl: 28px;
+  --text-3xl: 34px;
+  --text-4xl: 44px;
+
+  /* 间距：4 / 8 的倍数 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* 圆角 */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
+  --radius-full: 999px;
+
+  /* 阴影：深色背景靠表面色分层的补充，不靠重阴影 */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.24), 0 2px 8px rgba(0, 0, 0, 0.18);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.28);
+  --shadow-lg: 0 2px 8px rgba(0, 0, 0, 0.22), 0 28px 64px -16px rgba(0, 0, 0, 0.62);
+  --highlight: inset 0 1px 0 rgba(242, 235, 221, 0.06);
+
+  /* 动效 */
+  --dur-fast: 120ms;
+  --dur: 200ms;
+  --dur-sheet: 320ms;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --ease-sheet: cubic-bezier(.32, .72, 0, 1);
+  --ease-spring: cubic-bezier(.34, 1.4, .64, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur: 0ms;
+    --dur-sheet: 0ms;
+  }
+}

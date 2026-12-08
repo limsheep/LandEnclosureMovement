@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>支持成功 · 圈地运动</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="flows.css">
+</head>
+<body>
+  <div class="app">
+    <c-app-header title="支持成功"></c-app-header>
+
+    <main class="screen screen--cta">
+      <section style="padding:18px 0 6px">
+        <div class="success-seal" aria-hidden="true">会</div>
+        <h1 class="success-title">会员已生效</h1>
+        <p class="success-sub" id="successSub">你的支持已到账。本月灯光图、周报和月报会继续生成。</p>
+      </section>
+
+      <section class="flow-card">
+        <div class="flow-kv"><span class="flow-kv__k">当前方案</span><span class="flow-kv__v" id="successPlan">会员 · 月付</span></div>
+        <div class="flow-kv"><span class="flow-kv__k">有效期</span><span class="flow-kv__v" id="successPeriod">2026.12.08 — 2027.01.08<small>到期前会提醒，不会静默扣款</small></span></div>
+        <div class="flow-kv"><span class="flow-kv__k">下次续费</span><span class="flow-kv__v" id="successNext">2027.01.08<small>可随时取消自动续费</small></span></div>
+        <div class="flow-kv"><span class="flow-kv__k">订单号</span><span class="flow-kv__v">20261208-0712</span></div>
+      </section>
+
+      <section class="flow-section">
+        <div class="section-head">
+          <div>
+            <div class="section-title">接下来</div>
+            <div class="section-sub">不用一次做完</div>
+          </div>
+        </div>
+        <div class="flow-card">
+          <div class="flow-kv"><span class="flow-kv__k">本月灯光图</span><span class="flow-kv__v">已可生成<small>每月 1 张，1 号生成上月</small></span></div>
+          <div class="flow-kv"><span class="flow-kv__k">周报</span><span class="flow-kv__v">每周一 08:00<small>第 49 周已生成</small></span></div>
+          <div class="flow-kv"><span class="flow-kv__k">年度档案</span><span class="flow-kv__v">2027.01 发放<small>年付会员自动获得</small></span></div>
+        </div>
+      </section>
+
+      <p class="flow-note">如果会员未生效，先在本页下拉刷新；仍未生效，在「订单与帮助」里点「恢复购买」。已生成作品在会员到期后保留只读 12 个月。</p>
+    </main>
+
+    <c-bottom-cta note="会员已生效；可随时在订阅管理取消自动续费。">
+      <a class="btn btn--primary" href="member-center.html">进入会员中心</a>
+      <a class="btn btn--ghost" href="entitlements.html">查看全部权益</a>
+    </c-bottom-cta>
+
+    <div class="home-bar" aria-hidden="true"></div>
+  </div>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(location.search);
+      const plan = params.get('plan') || 'monthly';
+      const plans = {
+        monthly: { name: '会员 · 月付', period: '2026.12.08 — 2027.01.08', next: '2027.01.08', sub: '你的支持已到账。本月灯光图、周报和月报会继续生成。' },
+        yearly: { name: '会员 · 年付', period: '2026.12.08 — 2027.12.08', next: '2027.12.08', sub: '你的支持已到账。接下来一年，作品会按月长出来。' },
+        trial: { name: '首月体验', period: '2026.12.08 — 2026.12.15', next: '2026.12.15', sub: '首月体验已生效。7 天后按 ¥3/月续费，可随时取消。' }
+      };
+      const p = plans[plan] || plans.monthly;
+      document.getElementById('successPlan').textContent = p.name;
+      document.getElementById('successPeriod').innerHTML = p.period + '<small>到期前会提醒，不会静默扣款</small>';
+      document.getElementById('successNext').innerHTML = p.next + '<small>可随时取消自动续费</small>';
+      document.getElementById('successSub').textContent = p.sub;
+    })();
+  </script>
+</body>
+</html>

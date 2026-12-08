@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="dsh-design" content="app">
+  <title>订阅管理 · 圈地运动</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="flows.css">
+  <style>
+    .sub-hero { padding: 18px 0 18px; }
+    .sub-hero .display { margin-top: 12px; }
+    .sub-hero .lede { margin-top: 8px; }
+    .sub-current { padding: 18px; }
+    .sub-current__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .sub-current__label { font-size: 11px; letter-spacing: 0.14em; color: var(--color-primary); }
+    .sub-current__title { margin-top: 7px; font-family: var(--font-display); font-size: 22px; font-weight: 500; }
+    .sub-current__meta { margin-top: 4px; font-size: var(--text-xs); color: var(--color-faint); }
+    .sub-current__price { text-align: right; }
+    .sub-current__price strong { display: block; font-family: var(--font-display); font-size: 28px; line-height: 1.2; font-weight: 500; }
+    .sub-current__price span { display: block; margin-top: 4px; font-size: 11px; color: var(--color-faint); }
+    .sub-dates { margin-top: 17px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: 14px; border-top: 1px solid var(--color-line-subtle); }
+    .sub-date span { display: block; font-size: 11px; color: var(--color-faint); }
+    .sub-date strong { display: block; margin-top: 3px; font-size: var(--text-sm); font-weight: 500; font-variant-numeric: tabular-nums; }
+    .plan-choice { display: flex; align-items: center; gap: 12px; padding: 14px 16px; }
+    .plan-choice__body { flex: 1; min-width: 0; }
+    .plan-choice__title { font-size: var(--text-sm); font-weight: 600; }
+    .plan-choice__meta { margin-top: 2px; font-size: var(--text-xs); color: var(--color-faint); }
+    .plan-choice__side { flex: none; }
+    .manage-list { padding: 2px 16px; }
+    .manage-list .row { padding-left: 0; padding-right: 0; min-height: 58px; }
+    .manage-list .row + .row::before { left: 48px; }
+    .manage-list .row__icon { width: 34px; height: 34px; }
+    .cancel-zone { margin-top: 22px; }
+    .cancel-title { margin-bottom: 9px; }
+    .cancel-zone .btn { color: var(--color-muted); border-color: var(--color-line-subtle); }
+    .cancel-note { margin-top: 9px; text-align: center; }
+    .sub-foot { margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <c-app-header title="订阅管理" back="member-center.html"></c-app-header>
+
+    <main class="screen">
+      <section class="sub-hero">
+        <div class="kicker">SUBSCRIPTION</div>
+        <h1 class="display display--sm">你的支持，<br>正在生效。</h1>
+        <p class="lede">这里管理付款方式、续费与恢复购买。取消不会立刻失去权益。</p>
+      </section>
+
+      <div class="notice" id="cancelNotice" hidden style="margin-bottom:14px">
+        已取消自动续费。权益保留至 2027.01.08，到期后不再扣款；可随时恢复。
+      </div>
+
+      <section class="card sub-current" aria-labelledby="sub-current-title">
+        <div class="sub-current__top">
+          <div>
+            <div class="sub-current__label">当前订阅</div>
+            <div class="sub-current__title" id="sub-current-title">会员 · 月付</div>
+            <div class="sub-current__meta">华为 IAP · 自动续费</div>
+          </div>
+          <div class="sub-current__price">
+            <strong>¥3</strong>
+            <span>/ 月</span>
+          </div>
+        </div>
+        <div class="sub-dates">
+          <div class="sub-date"><span>当前周期</span><strong>12.08 — 01.08</strong></div>
+          <div class="sub-date"><span>下次续费</span><strong>2027.01.08</strong></div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="change-plan-title">
+        <div class="section-head">
+          <div>
+            <div class="section-title" id="change-plan-title">切换方案</div>
+            <div class="section-sub">年付不默认勾选，随时可切</div>
+          </div>
+          <span class="pill pill--neutral">年付省 ¥6</span>
+        </div>
+        <div class="card plan-choice">
+          <span class="row__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-calendar-outline"></use></svg></span>
+          <div class="plan-choice__body">
+            <div class="plan-choice__title">切换到年付 · ¥30/年</div>
+            <div class="plan-choice__meta">相当于 ¥2.5/月；下次续费时生效</div>
+          </div>
+          <div class="plan-choice__side"><a class="btn btn--soft btn--sm" href="paywall.html?plan=yearly">切换</a></div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="manage-title">
+        <div class="section-head">
+          <div>
+            <div class="section-title" id="manage-title">管理</div>
+            <div class="section-sub">付款、恢复与订单</div>
+          </div>
+        </div>
+        <div class="card manage-list">
+          <a class="row" href="orders.html">
+            <span class="row__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-credit-card-outline"></use></svg></span>
+            <span class="row__body"><span class="row__title">付款方式</span><span class="row__meta">在华为应用市场修改付款方式</span></span>
+            <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg>
+          </a>
+          <button class="row" type="button" id="restoreBtn">
+            <span class="row__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-refresh-outline"></use></svg></span>
+            <span class="row__body"><span class="row__title">恢复购买</span><span class="row__meta">换机或重装后，找回会员权益</span></span>
+            <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg>
+          </button>
+          <a class="row" href="orders.html">
+            <span class="row__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-receipt-outline"></use></svg></span>
+            <span class="row__body"><span class="row__title">订单与付款记录</span><span class="row__meta">查看金额、时间与状态</span></span>
+            <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg>
+          </a>
+          <a class="row" href="orders.html#help">
+            <span class="row__icon"><svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-info-circle-outline"></use></svg></span>
+            <span class="row__body"><span class="row__title">帮助与条款</span><span class="row__meta">退款、取消、恢复购买</span></span>
+            <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg>
+          </a>
+        </div>
+      </section>
+
+      <section class="cancel-zone" aria-labelledby="cancel-title">
+        <div class="section-title cancel-title" id="cancel-title">取消订阅</div>
+        <a class="btn btn--ghost" href="cancel.html">取消自动续费</a>
+        <p class="tiny cancel-note">取消后到期前权益不变；到期后回到免费版，作品保留只读。体验会员不自动续费。</p>
+      </section>
+
+      <p class="footnote sub-foot">本页只展示服务端同步后的状态。若商店取消失败，请到应用市场处理。</p>
+    </main>
+
+    <div class="toast" id="restoreToast" role="status" hidden>已向应用商店查询购买记录，恢复成功后会更新会员状态。</div>
+    <div class="home-bar" aria-hidden="true"></div>
+  </div>
+
+  <script>
+    (function () {
+      if (new URLSearchParams(location.search).get('canceled') === '1') {
+        const notice = document.getElementById('cancelNotice');
+        notice.hidden = false;
+        const meta = document.querySelector('.sub-current__meta');
+        if (meta) meta.textContent = '华为 IAP · 已取消自动续费';
+      }
+      const restore = document.getElementById('restoreBtn');
+      const toast = document.getElementById('restoreToast');
+      let timer;
+      restore.addEventListener('click', function () {
+        toast.hidden = false;
+        clearTimeout(timer);
+        timer = setTimeout(function () { toast.hidden = true; }, 2400);
+      });
+    })();
+  </script>
+</body>
+</html>

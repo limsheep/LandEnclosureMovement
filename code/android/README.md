@@ -1,4 +1,4 @@
-﻿# 圈地运动 · Android 版
+# 圈地运动 · Android 版
 
 鸿蒙（ArkTS）客户端的 Android 原生重制版：Kotlin + Jetpack Compose，复用同一套 `/v1` 服务端契约（`code/API.md`），数据层、收口判定、轨迹上传与结算流程与鸿蒙版一一对应，地图为自绘 Canvas + OSM 栅格瓦片。
 
@@ -7,6 +7,12 @@
 - minSdk 26 / targetSdk 35
 - 产物：`code/android/dist/landenclosure-2.2.1-android.1-release.apk`（签名、默认线上服务端）
   与 `code/android/dist/landenclosure-2.2.1-android.1-debug.apk`（调试包，默认线上服务端）
+
+## 3.0 会员 H5
+
+会员相关界面与鸿蒙共用 `code/h5/member/`，Android 侧通过 `MemberWebScreen` 加载 `file:///android_asset/index.html`。Gradle 已把该目录加入 `assets`，H5 用 URL 上的 `token` + `api` 直接调 `/v1/member`，不需要额外 JS bridge；服务端已为 WebView 开启 CORS。
+
+入口：`我的 → 会员与作品`。正式包仍需接华为 IAP 收银台；当前 `purchase.start` 在 Android 上返回 `IAP_UNAVAILABLE`，不会假扣款。
 
 ## 构建
 

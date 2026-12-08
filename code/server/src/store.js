@@ -27,7 +27,13 @@ const DEFAULT_DB = () => ({
   seasonRewardClaims: [],
   bountyAwards: [],
   changes: [],
-  feedback: []
+  feedback: [],
+  memberships: {},
+  inkLots: [],
+  inkClaims: [],
+  inkLedger: [],
+  memberOrders: [],
+  memberEvents: []
 });
 
 const SHORT_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -169,7 +175,14 @@ export function createStore({ filePath = null, avatarDir = null, pgPrimary = nul
           ? parsed.seasonRewardClaims : [],
         bountyAwards: Array.isArray(parsed.bountyAwards) ? parsed.bountyAwards : [],
         changes: Array.isArray(parsed.changes) ? parsed.changes : [],
-        feedback: Array.isArray(parsed.feedback) ? parsed.feedback : []
+        feedback: Array.isArray(parsed.feedback) ? parsed.feedback : [],
+        memberships: parsed.memberships && typeof parsed.memberships === 'object'
+          ? parsed.memberships : {},
+        inkLots: Array.isArray(parsed.inkLots) ? parsed.inkLots : [],
+        inkClaims: Array.isArray(parsed.inkClaims) ? parsed.inkClaims : [],
+        inkLedger: Array.isArray(parsed.inkLedger) ? parsed.inkLedger : [],
+        memberOrders: Array.isArray(parsed.memberOrders) ? parsed.memberOrders : [],
+        memberEvents: Array.isArray(parsed.memberEvents) ? parsed.memberEvents : []
       };
       // 旧快照可能没有 finish 字段，补默认值。
       for (const session of Object.values(db.sessions)) {

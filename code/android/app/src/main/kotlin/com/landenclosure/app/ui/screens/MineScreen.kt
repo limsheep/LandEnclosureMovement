@@ -77,6 +77,7 @@ fun MineScreen(
     onOpenRecords: () -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenLeaderboard: () -> Unit,
+    onOpenMember: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenPassport: () -> Unit,
     onOpenSeason: () -> Unit,
@@ -265,6 +266,7 @@ fun MineScreen(
             SectionTitle("领地与荣誉")
             GlassCard {
                 SettingRow(title = "运动记录", icon = Icons.Rounded.History, onClick = onOpenRecords)
+                SettingRow(title = "会员与作品", icon = Icons.Rounded.MilitaryTech, onClick = onOpenMember)
                 SettingRow(title = "总排行榜", icon = Icons.Rounded.EmojiEvents, onClick = onOpenLeaderboard)
                 SettingRow(
                     title = "通知",

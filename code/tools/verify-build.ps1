@@ -21,7 +21,16 @@ $utf8 = New-Object System.Text.UTF8Encoding($false)
 
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $project = Join-Path (Split-Path -Parent $here) "harmony"
+$h5Member = Join-Path (Split-Path -Parent $here) "h5\member"
+$rawMember = Join-Path $project "entry\src\main\resources\rawfile\member"
 $temp = Join-Path $env:TEMP ("le-build-" + [guid]::NewGuid().ToString("N").Substring(0, 8))
+
+if (Test-Path $h5Member) {
+  Write-Host "同步会员 H5 到 rawfile"
+  New-Item -ItemType Directory -Force -Path $rawMember | Out-Null
+  Remove-Item (Join-Path $rawMember "*") -Recurse -Force -ErrorAction SilentlyContinue
+  Copy-Item (Join-Path $h5Member "*") $rawMember -Recurse -Force
+}
 
 function Read-Utf8([string]$path) {
   return [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
@@ -68,9 +77,13 @@ if (Test-Path $log) {
     Select-Object -Last 5 | ForEach-Object { Write-Host $_.Line.Trim() }
 }
 if ($exit -eq 0 -and $hap -ne $null) {
-  Write-Host ("构建通过，未签名 HAP: " + $hap.FullName + " (" + $hap.Length + " bytes)") -ForegroundColor Green
+  $artifactDir = Join-Path $project "entry\build\default\outputs\default"
+  New-Item -ItemType Directory -Force -Path $artifactDir | Out-Null
+  $artifact = Join-Path $artifactDir $hap.Name
+  Copy-Item $hap.FullName $artifact -Force
+  Write-Host ("BUILD OK: " + $artifact + " (" + $hap.Length + " bytes)") -ForegroundColor Green
 } else {
-  Write-Host ("构建失败，日志: " + $log) -ForegroundColor Red
+  Write-Host ("BUILD FAILED, log: " + $log) -ForegroundColor Red
 }
 
 if (-not $KeepTemp) {

@@ -1,0 +1,149 @@
+/* H5 战报页的交互态；视觉主体仍来自 battle.css（与 design 稿同源） */
+
+[hidden] { display: none !important; }
+
+.b-map { overflow: hidden; }
+.b-map__photo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-position: center;
+  background-size: cover;
+  opacity: 0.46;
+  filter: saturate(0.55) contrast(1.05);
+}
+.b-map__photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(7, 10, 8, 0.12), rgba(7, 10, 8, 0.52));
+}
+.b-map .b-territory { position: relative; z-index: 1; }
+.b-map-meta, .b-lock { z-index: 2; }
+
+/* 测绘图版条：只出现在 BLUEPRINT */
+.b-blueprint-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 auto 8px;
+  max-width: 360px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--faint);
+}
+.b-blueprint-strip strong { color: var(--text); font-weight: 600; }
+
+/* 加载/错误层 */
+.b-state {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 28px;
+  background: rgba(7, 10, 8, 0.86);
+  backdrop-filter: blur(4px);
+  text-align: center;
+}
+.b-state__inner { max-width: 260px; }
+.b-state__title { font-family: var(--font-display); font-size: 22px; line-height: 1.25; }
+.b-state__text { margin-top: 8px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+.b-state__actions { display: flex; gap: 8px; justify-content: center; margin-top: 16px; }
+.b-state__actions .b-btn { min-height: 44px; padding: 0 14px; font-size: 12px; }
+.b-spinner {
+  width: 26px;
+  height: 26px;
+  margin: 0 auto 12px;
+  border: 1px solid var(--line-strong);
+  border-top-color: var(--signal);
+  border-radius: 50%;
+  animation: b-spin 800ms linear infinite;
+}
+@keyframes b-spin { to { transform: rotate(360deg); } }
+
+/* 导出中冻结动效，避免截到半帧 */
+.b-card.is-exporting .b-scan,
+.b-card.is-exporting .b-lock i,
+.b-card.is-exporting .b-route,
+.b-story.is-exporting .b-scan,
+.b-story.is-exporting .b-lock i { animation: none !important; }
+.b-card.is-exporting,
+.b-story.is-exporting { cursor: progress; }
+
+/* 页面级提示 */
+.b-toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 100;
+  max-width: calc(100vw - 32px);
+  padding: 10px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-full);
+  background: #141a13;
+  color: var(--text);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
+  font-size: 12px;
+  line-height: 1.4;
+  transform: translate(-50%, 12px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+.b-toast.is-open { opacity: 1; transform: translate(-50%, 0); }
+.b-toast[data-tone="error"] { border-color: rgba(255, 120, 107, 0.55); color: #ffd8d3; }
+
+/* 分享格式：3:4 / 9:16 / 1:1 */
+.b-story[data-format="3:4"] { aspect-ratio: 3 / 4; max-width: 300px; }
+.b-story[data-format="1:1"] { aspect-ratio: 1 / 1; max-width: 320px; padding: 14px; }
+.b-story[data-format="1:1"] .b-story__title { margin-top: 14px; font-size: 22px; }
+.b-story[data-format="1:1"] .b-story__area { margin-top: 4px; font-size: 34px; }
+.b-story[data-format="1:1"] .b-story__map { height: 96px; margin-top: 4px; }
+.b-story[data-format="1:1"] .b-story__name { margin-top: 8px; font-size: 18px; }
+.b-story[data-format="1:1"] .b-story__stats { margin-top: 6px; padding-top: 6px; }
+.b-story[data-format="3:4"] .b-story__map { height: 132px; }
+.b-story[data-format="3:4"] .b-story__title { margin-top: 20px; }
+
+/* 分享页动作 */
+.b-share-actions { margin-top: 18px; }
+.b-share-note { margin-top: 10px; text-align: center; font-size: 10px; color: var(--faint); line-height: 1.6; }
+.b-share-back { margin-top: 10px; }
+
+.b-map-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--faint);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  z-index: 2;
+}
+
+.b-serial b { font-weight: 600; }
+.b-area b,
+.b-story__area b { font: inherit; font-weight: inherit; letter-spacing: inherit; }
+
+/* 1:1 / 3:4 是紧凑版：保留面积、名称、战报号与三项统计，隐藏页脚条 */
+.b-story[data-format="3:4"] { max-width: 320px; }
+.b-story[data-format="3:4"] .b-story__footer,
+.b-story[data-format="1:1"] .b-story__footer { display: none; }
+.b-story[data-format="3:4"] .b-story__title { margin-top: 16px; font-size: 24px; }
+.b-story[data-format="3:4"] .b-story__area { font-size: 38px; }
+.b-story[data-format="3:4"] .b-story__map { height: 110px; }
+.b-story[data-format="1:1"] .b-story__title { margin-top: 12px; font-size: 20px; }
+.b-story[data-format="1:1"] .b-story__area { font-size: 30px; }
+.b-story[data-format="1:1"] .b-story__map { height: 64px; }
+.b-story[data-format="1:1"] .b-story__name { margin-top: 8px; font-size: 17px; }
+
+/* 小屏 */
+@media (max-width: 360px) {
+  .b-page { padding-left: 12px; padding-right: 12px; }
+  .b-blueprint-strip { max-width: 100%; }
+}
