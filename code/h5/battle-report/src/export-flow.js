@@ -67,10 +67,8 @@ export async function exportBattle({
     background
   };
 
-  // 原生容器截图需要节点可见；浏览器兜底需要真实 DOM 参与 foreignObject。
-  if (!bridge.isNative) {
-    options.node = node;
-  }
+  // 2.5 起战报在 Web 容器内直接生成图片；原生桥只负责保存/分享。
+  options.node = node;
 
   node.classList.add('is-exporting');
   let lastError;

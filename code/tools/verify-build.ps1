@@ -23,6 +23,8 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $project = Join-Path (Split-Path -Parent $here) "harmony"
 $h5Member = Join-Path (Split-Path -Parent $here) "h5\member"
 $rawMember = Join-Path $project "entry\src\main\resources\rawfile\member"
+$h5Battle = Join-Path (Split-Path -Parent $here) "h5\battle-report"
+$rawBattle = Join-Path $project "entry\src\main\resources\rawfile\battle-report"
 $temp = Join-Path $env:TEMP ("le-build-" + [guid]::NewGuid().ToString("N").Substring(0, 8))
 
 if (Test-Path $h5Member) {
@@ -30,6 +32,13 @@ if (Test-Path $h5Member) {
   New-Item -ItemType Directory -Force -Path $rawMember | Out-Null
   Remove-Item (Join-Path $rawMember "*") -Recurse -Force -ErrorAction SilentlyContinue
   Copy-Item (Join-Path $h5Member "*") $rawMember -Recurse -Force
+}
+
+if (Test-Path $h5Battle) {
+  Write-Host "同步战报 H5 到 rawfile"
+  New-Item -ItemType Directory -Force -Path $rawBattle | Out-Null
+  Remove-Item (Join-Path $rawBattle "*") -Recurse -Force -ErrorAction SilentlyContinue
+  Copy-Item (Join-Path $h5Battle "*") $rawBattle -Recurse -Force
 }
 
 function Read-Utf8([string]$path) {

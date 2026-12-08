@@ -1,6 +1,8 @@
 const { Bridge, BridgeError: BridgeErr } = window.H5Bridge;
 
 const app = document.getElementById('app');
+const PAYMENT_ENABLED = false; // 2.5：只做页面与免费版权限，支付在 3.0 接微信后开放
+
 const state = {
   data: null,
   loading: true,
@@ -242,6 +244,7 @@ function paywallView(data) {
         <div class="kicker">MONTHLY · YEARLY</div>
         <h1 class="display paywall__title">把走过的城市，<br>做成你的作品。</h1>
         <p>每月 1 张 4K 城市灯光图、4 份创意周报，和一份只属于你的年度档案。记录不额外收费。</p>
+        <div class="notice" style="margin-top:14px">2.5 体验版只开放页面浏览，作品仍按免费版权限；支付将在 3.0 接入微信支付后开放。</div>
       </section>
 
       ${mapCard(false)}
@@ -292,8 +295,8 @@ function paywallView(data) {
       <p class="tiny faint" style="margin-top:18px">自动续费由应用市场管理；取消后权益保留到当期结束。虚拟服务生效后不支持无理由退款。</p>
     </main>
     ${bottom(
-      `<button class="button" data-action="buy">${e.isMember ? '当前已是会员' : `确认支持 ${monthly ? '¥3/月' : '¥30/年'}`}</button>`,
-      '支付由原生收银台完成，H5 不接触支付凭证。'
+      `<button class="button" data-action="buy">${e.isMember ? '当前已是会员' : (PAYMENT_ENABLED ? `确认支持 ${monthly ? '¥3/月' : '¥30/年'}` : '3.0 开放支持')}</button>`,
+      '2.5 暂不收费；3.0 接入微信支付后由原生收银台完成。'
     )}
   `;
 }
@@ -820,6 +823,10 @@ app.addEventListener('click', async (event) => {
     return;
   }
   if (action === 'buy') {
+    if (!PAYMENT_ENABLED) {
+      toast('2.5 体验版暂不收费，3.0 接入微信支付后开放');
+      return;
+    }
     if (state.data.entitlement.isMember) {
       go('#/subscription');
       return;

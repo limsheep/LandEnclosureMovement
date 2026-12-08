@@ -1,9 +1,17 @@
 {
-  "versionName": "2.4.0",
-  "versionCode": 2004000,
-  "buildNumber": 59,
-  "updatedAt": "2026-12-07T16:06:46.462Z",
+  "versionName": "2.5.0",
+  "versionCode": 2005000,
+  "buildNumber": 60,
+  "updatedAt": "2026-12-08T18:33:40.596Z",
   "changelog": [
+    {
+      "version": "2.5.0",
+      "versionCode": 2005000,
+      "date": "2026-12-09",
+      "notes": [
+        "2.5 体验版：战报 Web 容器、会员页面浏览、支付占位"
+      ]
+    },
     {
       "version": "2.4.0",
       "versionCode": 2004000,

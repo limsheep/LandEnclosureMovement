@@ -1,0 +1,62 @@
+/* 战报 · H5Pro 新版设计变量
+   方向：夜间测绘 / 信号锁定 / 城市地籍档案
+   关键词：酸性信号绿、扫描线、等高线、印章、编号 */
+:root {
+  color-scheme: dark;
+
+  --bg: #070a08;
+  --surface: #0c1210;
+  --surface-2: #121a15;
+  --surface-3: #18221b;
+  --text: #eaf3e7;
+  --muted: #93a18f;
+  --faint: #718070;
+  --line: #243027;
+  --line-strong: #354538;
+  --signal: #c8ff4d;
+  --signal-soft: rgba(200, 255, 77, 0.14);
+  --signal-ink: #0b1406;
+  --amber: #ffb25c;
+  --amber-soft: rgba(255, 178, 92, 0.12);
+  --cyan: #6fe7d8;
+  --cyan-soft: rgba(111, 231, 216, 0.12);
+  --danger: #ff786b;
+  --paper: #e9f0e4;
+  --paper-ink: #0a1510;
+  --paper-line: #b8c7b4;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", system-ui, sans-serif;
+  --font-display: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", serif;
+  --font-mono: "SF Mono", "Roboto Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  --text-xs: 11px;
+  --text-sm: 13px;
+  --text-md: 15px;
+  --text-lg: 17px;
+  --text-xl: 22px;
+  --text-2xl: 28px;
+  --text-3xl: 34px;
+  --text-4xl: 44px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
+  --radius-full: 999px;
+
+  --dur-fast: 120ms;
+  --dur: 220ms;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur: 0ms; }
+}

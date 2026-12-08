@@ -214,10 +214,76 @@ function downloadDataUrl(dataUrl, filename) {
   anchor.remove();
 }
 
+/**
+ * 鸿蒙 javaScriptProxy 的扁平桥：方法直接返回 JSON 字符串。
+ * 不依赖 window.BattleBridge.battle.get 这种嵌套对象（Proxy 只暴露顶层方法）。
+ */
+class FlatNativeBridge {
+  constructor(native) {
+    this.native = native;
+    this.isNative = true;
+    this.mode = 'native-flat';
+  }
+
+  async ready() {
+    return { platform: 'harmony', containerVersion: '2.5.0' };
+  }
+
+  async getBattle(territoryId) {
+    const raw = this.native.getBattle(territoryId || '');
+    const value = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!value) {
+      throw new BridgeError('BATTLE_EMPTY', '战报数据为空');
+    }
+    return value;
+  }
+
+  async getMap() {
+    return null;
+  }
+
+  async export(options) {
+    if (!options?.node) {
+      throw new BridgeError('EXPORT_EMPTY', '导出节点为空');
+    }
+    return { dataUrl: await nodeToPng(options.node, options) };
+  }
+
+  async saveImage(dataUrl) {
+    const anchor = document.createElement('a');
+    anchor.href = dataUrl;
+    anchor.download = '战报.png';
+    anchor.click();
+    return { ok: true };
+  }
+
+  async shareImage(dataUrl) {
+    return this.saveImage(dataUrl);
+  }
+
+  async openNative(route) {
+    if (route === 'back' && typeof this.native.back === 'function') {
+      this.native.back();
+    }
+    return { ok: true };
+  }
+
+  track(event, props = {}) {
+    try {
+      this.native.track?.(event, JSON.stringify(props));
+    } catch {
+      // 埋点失败不阻断主流程
+    }
+  }
+}
+
 export function createBridge() {
   // 设计预览/自动化：强制 mock，避免被工作台注入的容器 Bridge 干扰。
   if (new URLSearchParams(location.search).has('mock')) {
     return new BrowserBridge({ mock: true });
+  }
+  if (typeof window.BattleBridge?.getBattle === 'function') {
+    return new FlatNativeBridge(window.BattleBridge);
   }
   if (window.BattleBridge?.battle?.get) {
     return new NativeBridge(window.BattleBridge);
