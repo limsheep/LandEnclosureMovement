@@ -99,7 +99,6 @@ export class MemberBridge {
   }
 
   private localMember(): string {
-    Logger.info(TAG, '2.5 local member');
     const now: number = Date.now();
     const day: number = 86400000;
     const started: string = new Date(now).toISOString();
