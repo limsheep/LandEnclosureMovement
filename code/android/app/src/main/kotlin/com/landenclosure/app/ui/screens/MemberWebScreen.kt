@@ -2,6 +2,11 @@ package com.landenclosure.app.ui.screens
 
 import android.annotation.SuppressLint
 import android.net.Uri
+import android.util.Log
+import android.webkit.ConsoleMessage
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
@@ -42,7 +47,17 @@ fun MemberWebScreen(appSettings: SettingsStore, onBack: () -> Unit) {
                 this.settings.javaScriptEnabled = true
                 this.settings.domStorageEnabled = true
                 this.settings.allowFileAccess = true
-                webViewClient = WebViewClient()
+                webViewClient = object : WebViewClient() {
+                    override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                        Log.e("MemberWeb", "resource error ${request.url}: ${error.description}")
+                    }
+                }
+                webChromeClient = object : WebChromeClient() {
+                    override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                        Log.d("MemberWeb", "${message.messageLevel()} ${message.message()} @${message.lineNumber()}")
+                        return true
+                    }
+                }
                 loadUrl(memberUrl(appSettings))
                 webView = this
             }

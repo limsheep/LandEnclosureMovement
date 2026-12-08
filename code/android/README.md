@@ -1,12 +1,12 @@
-# 圈地运动 · Android 版
+﻿# 圈地运动 · Android 版
 
 鸿蒙（ArkTS）客户端的 Android 原生重制版：Kotlin + Jetpack Compose，复用同一套 `/v1` 服务端契约（`code/API.md`），数据层、收口判定、轨迹上传与结算流程与鸿蒙版一一对应，地图为自绘 Canvas + OSM 栅格瓦片。
 
 - 包名：`com.landenclosure.android`（AGC 里 `com.landenclosure.app` 已被鸿蒙应用占用，Android 单独用 `.android` 后缀）
-- 版本：`2.2.1-android.1`（versionCode 2002101，新增华为账号登录；华为配置见 [HUAWEI-LOGIN.md](HUAWEI-LOGIN.md)）
+- 版本：`2.5.0`（versionCode 2005000，新增华为账号登录；华为配置见 [HUAWEI-LOGIN.md](HUAWEI-LOGIN.md)）
 - minSdk 26 / targetSdk 35
-- 产物：`code/android/dist/landenclosure-2.2.1-android.1-release.apk`（签名、默认线上服务端）
-  与 `code/android/dist/landenclosure-2.2.1-android.1-debug.apk`（调试包，默认线上服务端）
+- 产物：`code/android/dist/landenclosure-2.5.0-release.apk`（签名、默认线上服务端）
+  与 `code/android/dist/landenclosure-2.5.0-debug.apk`（调试包，默认线上服务端）
 
 ## 3.0 会员 H5
 
@@ -164,7 +164,7 @@ code/android/app/src/main/kotlin/com/landenclosure/app/
 6. 依次打开：我的、运动记录（空态）、设置/通知/排行榜/护照/赛季/反馈等页面
 7. 真机（HONOR MAA-AN00，Android 16）安装 `2.2.0-android.2`，地图/登录/意见反馈提交成功，服务端 `db.json` 落库
 8. 华为账号登录：登录页主按钮与错误提示已验证（模拟器无 HMS Core；荣耀真机待 AGC 配置后走完整授权）
-9. `2.2.1-android.1` release 签名包安装启动正常，`apksigner` 校验 v2 签名通过；release 包直连线上 HTTPS 服务端，尝试开发登录被服务端正确拒绝（证明 TLS 与 `cleartextTrafficPermitted=false` 配置正常，见 `dist/release-03-prod-login.png`）
+9. `2.5.0` release 签名包安装启动正常，`apksigner` 校验 v2 签名通过；release 包直连线上 HTTPS 服务端，尝试开发登录被服务端正确拒绝（证明 TLS 与 `cleartextTrafficPermitted=false` 配置正常，见 `dist/release-03-prod-login.png`）
 10. 线上跨端互通（脚本 `E:\jdk\interop.mjs` / `interop2.mjs`，2026-12-07）：账号 A 走 `/sessions` + 53 点 + `/finish` 落印 22450.52 m²；账号 B 用 `/territories` 看到 A 的领地（几何 `MultiPolygon`、坐标 `[lng,lat]`）、读详情、在 `/changes` 看到落印；全国榜 A 第 2、城市榜（杭州）A 第 1；`/feedback` 带 1 张 PNG 提交成功，后台 `/admin/feedback/{id}/image/0` 取回 200/89B PNG。测试账号与反馈随后已 `DELETE /me` 清理，线上 `ALLOW_DEV_AUTH` 复位为 `0`（`/v1/auth/dev` → 404「开发登录未开启」）。
 11. 反馈截图：安卓端最多 3 张、长边 1280、JPEG q80，与鸿蒙 `FeedbackPage.ets` 的处理一致；表单实测出现「截图（可选，最多 3 张）」与「截图会压到长边 1280 再上传」（小米 15，见 `dist/xiaomi-16-form.png`）。
 

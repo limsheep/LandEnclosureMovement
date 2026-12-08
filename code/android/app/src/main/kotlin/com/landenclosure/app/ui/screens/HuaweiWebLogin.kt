@@ -84,7 +84,7 @@ fun HuaweiWebLoginDialog(
                         WebView(context).apply {
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
-                            settings.userAgentString = settings.userAgentString + " LandEnclosureAndroid/2.2.1"
+                            settings.userAgentString = settings.userAgentString + " LandEnclosureAndroid/${com.landenclosure.app.BuildConfig.VERSION_NAME}"
                             webViewClient = object : WebViewClient() {
                                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                                     loading = true
