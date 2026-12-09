@@ -66,7 +66,7 @@ fun MemberWebScreen(appSettings: SettingsStore, onBack: () -> Unit) {
 }
 
 private fun memberUrl(appSettings: SettingsStore): String {
-    val token = Uri.encode(appSettings.token)
-    val api = Uri.encode(appSettings.baseUrl)
-    return "file:///android_asset/index.html?state=active&token=$token&api=$api"
+    // 2.5 会员策略与鸿蒙一致：先不做会员校验，默认人人会员。
+    // 3.0 微信登录/微信支付上线后，再恢复 token + api 的服务端权益校验。
+    return "file:///android_asset/index.html?state=active&v=2.5"
 }
