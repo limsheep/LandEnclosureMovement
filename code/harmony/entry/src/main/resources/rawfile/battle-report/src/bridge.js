@@ -30,17 +30,50 @@ function withTimeout(promise, timeoutMs, code) {
 }
 
 function callMethod(target, method, params, timeoutMs) {
-  const fn = method.split('.').reduce((object, key) => object?.[key], target);
+  const flat = {
+    'battle.get': 'getBattle',
+    'battle.map': 'getMap',
+    'capture.export': 'capturePage',
+    'save.image': 'saveImage',
+    'share.image': 'shareImage'
+  };
+  let payload = params;
+  let fn = method.split('.').reduce((object, key) => object?.[key], target);
+  if (typeof fn !== 'function' && flat[method]) {
+    fn = target?.[flat[method]];
+    if (typeof fn === 'function') {
+      if (method === 'battle.get' || method === 'battle.map') {
+        payload = params?.territoryId;
+      } else if (method === 'capture.export') {
+        payload = '';
+      }
+    }
+  }
   if (typeof fn !== 'function') {
     return Promise.reject(new BridgeError('BRIDGE_METHOD_MISSING', `Missing ${method}`));
   }
+  const normalize = (result) => {
+    if (typeof result !== 'string') {
+      return result;
+    }
+    if (method === 'capture.export') {
+      return { dataUrl: result };
+    }
+    if (method === 'battle.get' || method === 'battle.map') {
+      try {
+        return JSON.parse(result);
+      } catch {
+        return result;
+      }
+    }
+    return result;
+  };
   try {
-    return withTimeout(Promise.resolve(fn.call(target, params)), timeoutMs, 'BRIDGE_TIMEOUT');
+    return withTimeout(Promise.resolve(fn.call(target, payload)).then(normalize), timeoutMs, 'BRIDGE_TIMEOUT');
   } catch (error) {
     return Promise.reject(new BridgeError('BRIDGE_CALL_FAILED', error?.message, error));
   }
 }
-
 class NativeBridge {
   constructor(native) {
     this.native = native;
@@ -75,6 +108,22 @@ class NativeBridge {
   }
 
   async export(options) {
+    // Web 容器截不了自己的像素（componentSnapshot 对 Web 只拿到空图），
+    // 所以优先在页面里用 nodeToPng 生成，原生 capturePage 只兜底没有节点的情况。
+    if (options?.node) {
+      const dataUrl = await nodeToPng(options.node, {
+        cssWidth: options.cssWidth,
+        cssHeight: options.cssHeight,
+        exportWidth: options.width,
+        exportHeight: options.height,
+        scale: options.scale ?? 3,
+        background: options.background ?? '#070a08'
+      });
+      if (!dataUrl) {
+        throw new BridgeError('EXPORT_EMPTY', '导出结果为空');
+      }
+      return { dataUrl };
+    }
     const result = await callMethod(this.native, 'capturePage', options, 12000);
     if (!result?.dataUrl) {
       throw new BridgeError('EXPORT_EMPTY', '导出结果为空');

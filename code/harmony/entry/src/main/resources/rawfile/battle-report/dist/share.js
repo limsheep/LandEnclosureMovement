@@ -9,7 +9,7 @@
       __defProp(target, name, { get: all[name], enumerable: true });
   };
 
-  // code/h5/battle-report/src/mock-battle.js
+  // code/harmony/entry/src/main/resources/rawfile/battle-report/src/mock-battle.js
   var mock_battle_exports = {};
   __export(mock_battle_exports, {
     getMockBattle: () => getMockBattle
@@ -20,11 +20,11 @@
   function getMockBattle(territoryId2 = "T-0042-7A") {
     return {
       id: territoryId2,
-      name: "\u5F90\u6C47\u6EE8\u6C5F",
-      emblem: "\u56FE",
+      name: "徐汇滨江",
+      emblem: "图",
       sport: "run",
       owner: {
-        nickname: "\u6797",
+        nickname: "林",
         shortCode: "7A2F"
       },
       areaM2: 42e4,
@@ -48,24 +48,23 @@
     };
   }
   var init_mock_battle = __esm({
-    "code/h5/battle-report/src/mock-battle.js"() {
+    "code/harmony/entry/src/main/resources/rawfile/battle-report/src/mock-battle.js"() {
     }
   });
 
-  // code/h5/battle-report/src/bridge.js
+  // code/harmony/entry/src/main/resources/rawfile/battle-report/src/bridge.js
   init_mock_battle();
 
-  // code/h5/battle-report/src/capture.js
+  // code/harmony/entry/src/main/resources/rawfile/battle-report/src/capture.js
   var STYLE_LINK_SELECTOR = 'link[rel="stylesheet"]';
   async function waitForExportReady(root) {
-    var _a, _b;
-    if ((_a = document.fonts) == null ? void 0 : _a.ready) {
+    if (document.fonts?.ready) {
       await Promise.race([
         document.fonts.ready,
         new Promise((resolve) => setTimeout(resolve, 1200))
       ]);
     }
-    const images = [...(_b = root == null ? void 0 : root.querySelectorAll("img")) != null ? _b : []];
+    const images = [...root?.querySelectorAll("img") ?? []];
     const waitImages = Promise.all(images.map((image) => {
       if (image.complete) {
         return Promise.resolve();
@@ -88,7 +87,7 @@
       try {
         const response = await fetch(link.href, { signal: controller.signal });
         return response.ok ? await response.text() : "";
-      } catch (e) {
+      } catch {
         return "";
       } finally {
         clearTimeout(timer);
@@ -191,7 +190,7 @@
     }
   }
 
-  // code/h5/battle-report/src/bridge.js
+  // code/harmony/entry/src/main/resources/rawfile/battle-report/src/bridge.js
   var BridgeError = class extends Error {
     constructor(code, message, cause) {
       super(message || code);
@@ -212,14 +211,48 @@
     ]);
   }
   function callMethod(target, method, params2, timeoutMs) {
-    const fn = method.split(".").reduce((object, key) => object == null ? void 0 : object[key], target);
+    const flat = {
+      "battle.get": "getBattle",
+      "battle.map": "getMap",
+      "capture.export": "capturePage",
+      "save.image": "saveImage",
+      "share.image": "shareImage"
+    };
+    let payload = params2;
+    let fn = method.split(".").reduce((object, key) => object?.[key], target);
+    if (typeof fn !== "function" && flat[method]) {
+      fn = target?.[flat[method]];
+      if (typeof fn === "function") {
+        if (method === "battle.get" || method === "battle.map") {
+          payload = params2?.territoryId;
+        } else if (method === "capture.export") {
+          payload = "";
+        }
+      }
+    }
     if (typeof fn !== "function") {
       return Promise.reject(new BridgeError("BRIDGE_METHOD_MISSING", `Missing ${method}`));
     }
+    const normalize = (result) => {
+      if (typeof result !== "string") {
+        return result;
+      }
+      if (method === "capture.export") {
+        return { dataUrl: result };
+      }
+      if (method === "battle.get" || method === "battle.map") {
+        try {
+          return JSON.parse(result);
+        } catch {
+          return result;
+        }
+      }
+      return result;
+    };
     try {
-      return withTimeout(Promise.resolve(fn.call(target, params2)), timeoutMs, "BRIDGE_TIMEOUT");
+      return withTimeout(Promise.resolve(fn.call(target, payload)).then(normalize), timeoutMs, "BRIDGE_TIMEOUT");
     } catch (error) {
-      return Promise.reject(new BridgeError("BRIDGE_CALL_FAILED", error == null ? void 0 : error.message, error));
+      return Promise.reject(new BridgeError("BRIDGE_CALL_FAILED", error?.message, error));
     }
   }
   var NativeBridge = class {
@@ -237,7 +270,7 @@
     async getBattle(territoryId2) {
       const result = await callMethod(this.native, "battle.get", { territoryId: territoryId2 }, 8e3);
       if (!result) {
-        throw new BridgeError("BATTLE_EMPTY", "\u6218\u62A5\u6570\u636E\u4E3A\u7A7A");
+        throw new BridgeError("BATTLE_EMPTY", "战报数据为空");
       }
       return result;
     }
@@ -252,10 +285,23 @@
       }
     }
     async export(options) {
-      const raw = await callMethod(this.native, "capturePage", "", 12e3);
-      const result = typeof raw === 'string' ? { dataUrl: raw } : raw;
-      if (!(result == null ? void 0 : result.dataUrl)) {
-        throw new BridgeError("EXPORT_EMPTY", "\u5BFC\u51FA\u7ED3\u679C\u4E3A\u7A7A");
+      if (options?.node) {
+        const dataUrl = await nodeToPng(options.node, {
+          cssWidth: options.cssWidth,
+          cssHeight: options.cssHeight,
+          exportWidth: options.width,
+          exportHeight: options.height,
+          scale: options.scale ?? 3,
+          background: options.background ?? "#070a08"
+        });
+        if (!dataUrl) {
+          throw new BridgeError("EXPORT_EMPTY", "导出结果为空");
+        }
+        return { dataUrl };
+      }
+      const result = await callMethod(this.native, "capturePage", options, 12e3);
+      if (!result?.dataUrl) {
+        throw new BridgeError("EXPORT_EMPTY", "导出结果为空");
       }
       return result;
     }
@@ -269,20 +315,16 @@
       return callMethod(this.native, "openNative", { route }, 5e3);
     }
     track(event, props = {}) {
-      var _a, _b;
       try {
-        (_b = (_a = this.native).track) == null ? void 0 : _b.call(_a, event, props);
-      } catch (e) {
+        this.native.track?.(event, props);
+      } catch {
       }
     }
   };
   var H5ProBridge = class extends NativeBridge {
     constructor(h5pro) {
       super({
-        ready: () => {
-          var _a;
-          return (_a = h5pro.invoke) == null ? void 0 : _a.call(h5pro, "ready", {});
-        },
+        ready: () => h5pro.invoke?.("ready", {}),
         battle: {
           get: ({ territoryId: territoryId2 }) => h5pro.invoke("battle.get", { territoryId: territoryId2 }),
           map: ({ territoryId: territoryId2 }) => h5pro.invoke("battle.map", { territoryId: territoryId2 })
@@ -304,11 +346,10 @@
   };
   var BrowserBridge = class {
     constructor({ mock = true } = {}) {
-      var _a;
       this.isNative = false;
       this.mock = mock;
       this.mode = mock ? "mock" : "browser";
-      this.token = (_a = window.__BATTLE_TOKEN__) != null ? _a : null;
+      this.token = window.__BATTLE_TOKEN__ ?? null;
     }
     async ready() {
       return {
@@ -328,7 +369,7 @@
       if (!response.ok) {
         throw new BridgeError(
           response.status === 404 ? "BATTLE_NOT_FOUND" : "BATTLE_LOAD_FAILED",
-          `\u6218\u62A5\u52A0\u8F7D\u5931\u8D25\uFF1A${response.status}`
+          `战报加载失败：${response.status}`
         );
       }
       return response.json();
@@ -337,8 +378,8 @@
       return null;
     }
     async export(options) {
-      if (!(options == null ? void 0 : options.node)) {
-        throw new BridgeError("EXPORT_NODE_MISSING", "\u6D4F\u89C8\u5668\u5BFC\u51FA\u7F3A\u5C11\u5361\u9762\u8282\u70B9");
+      if (!options?.node) {
+        throw new BridgeError("EXPORT_NODE_MISSING", "浏览器导出缺少卡面节点");
       }
       const dataUrl = await nodeToPng(options.node, {
         cssWidth: options.cssWidth,
@@ -355,11 +396,10 @@
       return { saved: true, mode: "download" };
     }
     async shareImage(dataUrl, text) {
-      var _a;
       const blob = await (await fetch(dataUrl)).blob();
       const file = new File([blob], `battle-${Date.now()}.png`, { type: "image/png" });
-      if ((_a = navigator.canShare) == null ? void 0 : _a.call(navigator, { files: [file] })) {
-        await navigator.share({ files: [file], text, title: "\u5708\u5730\u8FD0\u52A8 \xB7 \u6218\u62A5" });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], text, title: "圈地运动 · 战报" });
         return { shared: true };
       }
       downloadDataUrl(dataUrl, `battle-${Date.now()}.png`);
@@ -394,7 +434,7 @@
       const raw = this.native.getBattle(territoryId2 || "");
       const value = typeof raw === "string" ? JSON.parse(raw) : raw;
       if (!value) {
-        throw new BridgeError("BATTLE_EMPTY", "\u6218\u62A5\u6570\u636E\u4E3A\u7A7A");
+        throw new BridgeError("BATTLE_EMPTY", "战报数据为空");
       }
       return value;
     }
@@ -406,8 +446,8 @@
       if (typeof this.native.capturePage === "function") {
         return { dataUrl: await this.native.capturePage() };
       }
-      if (!(options == null ? void 0 : options.node)) {
-        throw new BridgeError("EXPORT_EMPTY", "\u5BFC\u51FA\u8282\u70B9\u4E3A\u7A7A");
+      if (!options?.node) {
+        throw new BridgeError("EXPORT_EMPTY", "导出节点为空");
       }
       return { dataUrl: await nodeToPng(options.node, options) };
     }
@@ -426,31 +466,29 @@
       return { ok: true };
     }
     track(event, props = {}) {
-      var _a, _b;
       try {
-        (_b = (_a = this.native).track) == null ? void 0 : _b.call(_a, event, JSON.stringify(props));
-      } catch (e) {
+        this.native.track?.(event, JSON.stringify(props));
+      } catch {
       }
     }
   };
   function createBridge() {
-    var _a, _b, _c, _d;
     if (new URLSearchParams(location.search).has("mock")) {
       return new BrowserBridge({ mock: true });
     }
-    if (typeof ((_a = window.BattleBridge) == null ? void 0 : _a.getBattle) === "function") {
+    if (typeof window.BattleBridge?.getBattle === "function") {
       return new FlatNativeBridge(window.BattleBridge);
     }
-    if ((_c = (_b = window.BattleBridge) == null ? void 0 : _b.battle) == null ? void 0 : _c.get) {
+    if (window.BattleBridge?.battle?.get) {
       return new NativeBridge(window.BattleBridge);
     }
-    if (typeof ((_d = window.H5Pro) == null ? void 0 : _d.invoke) === "function") {
+    if (typeof window.H5Pro?.invoke === "function") {
       return new H5ProBridge(window.H5Pro);
     }
     return new BrowserBridge({ mock: true });
   }
 
-  // code/h5/battle-report/src/export-flow.js
+  // code/harmony/entry/src/main/resources/rawfile/battle-report/src/export-flow.js
   var FORMATS = {
     "3:4": {
       cssWidth: 360,
@@ -487,10 +525,10 @@
   }) {
     const spec = FORMATS[format];
     if (!spec) {
-      throw Object.assign(new Error(`\u4E0D\u652F\u6301\u5BFC\u51FA\u6BD4\u4F8B\uFF1A${format}`), { code: "EXPORT_FORMAT_UNSUPPORTED" });
+      throw Object.assign(new Error(`不支持导出比例：${format}`), { code: "EXPORT_FORMAT_UNSUPPORTED" });
     }
     if (!node) {
-      throw Object.assign(new Error("\u7F3A\u5C11\u5361\u9762\u8282\u70B9"), { code: "EXPORT_NODE_MISSING" });
+      throw Object.assign(new Error("缺少卡面节点"), { code: "EXPORT_NODE_MISSING" });
     }
     const rect = node.getBoundingClientRect();
     const options = {
@@ -518,8 +556,8 @@
           await waitForExportReady(node);
           await delay(32);
           const result = await bridge2.export(options);
-          if (!(result == null ? void 0 : result.dataUrl)) {
-            throw Object.assign(new Error("\u5BFC\u51FA\u7ED3\u679C\u4E3A\u7A7A"), { code: "EXPORT_EMPTY" });
+          if (!result?.dataUrl) {
+            throw Object.assign(new Error("导出结果为空"), { code: "EXPORT_EMPTY" });
           }
           return result;
         } catch (error) {
@@ -535,11 +573,11 @@
     }
   }
 
-  // code/h5/battle-report/src/battle-model.js
+  // code/harmony/entry/src/main/resources/rawfile/battle-report/src/battle-model.js
   var EARTH_RADIUS_M = 63710088e-1;
   function hashSerial(territoryId2) {
     let hash = 2166136261;
-    const text = String(territoryId2 != null ? territoryId2 : "");
+    const text = String(territoryId2 ?? "");
     for (let index = 0; index < text.length; index += 1) {
       hash ^= text.charCodeAt(index);
       hash = Math.imul(hash, 16777619);
@@ -550,7 +588,7 @@
     return String(serial).padStart(3, "0");
   }
   function deriveSerial(territoryId2) {
-    const text = String(territoryId2 != null ? territoryId2 : "");
+    const text = String(territoryId2 ?? "");
     const match = text.match(/-(\d{2,4})(?:-|$)/);
     if (match) {
       const value = Number(match[1]) % 997;
@@ -572,7 +610,7 @@
       let best = [];
       let bestArea = -1;
       for (const polygon of source.coordinates) {
-        const ring = pickOuterRing(polygon == null ? void 0 : polygon[0]);
+        const ring = pickOuterRing(polygon?.[0]);
         if (ring.length < 3) {
           continue;
         }
@@ -624,7 +662,7 @@
   }
   function formatPerimeter(perimeterM) {
     if (!Number.isFinite(perimeterM) || perimeterM <= 0) {
-      return "\u2014";
+      return "—";
     }
     return perimeterM >= 1e3 ? `${(perimeterM / 1e3).toFixed(1)} km` : `${Math.round(perimeterM)} m`;
   }
@@ -638,17 +676,16 @@
   function formatDate(acquiredAt) {
     const date = new Date(acquiredAt);
     if (Number.isNaN(date.getTime())) {
-      return "\u2014";
+      return "—";
     }
     return `${String(date.getMonth() + 1).padStart(2, "0")}.${String(date.getDate()).padStart(2, "0")}`;
   }
   function sportName(sport) {
-    var _a;
-    return (_a = { run: "\u8DD1\u6B65", ride: "\u9A91\u884C", walk: "\u6B65\u884C" }[sport]) != null ? _a : "\u8FD0\u52A8";
+    return { run: "跑步", ride: "骑行", walk: "步行" }[sport] ?? "运动";
   }
   function approximateCoordinate(ring) {
     if (!Array.isArray(ring) || ring.length === 0) {
-      return "\u2014";
+      return "—";
     }
     const sum = ring.reduce(
       (acc, [lng2, lat2]) => ({ lng: acc.lng + lng2, lat: acc.lat + lat2 }),
@@ -656,15 +693,14 @@
     );
     const lat = sum.lat / ring.length;
     const lng = sum.lng / ring.length;
-    return `${lat.toFixed(1)}\xB0 N / ${lng.toFixed(1)}\xB0 E`;
+    return `${lat.toFixed(1)}° N / ${lng.toFixed(1)}° E`;
   }
   function normalizePoint(point) {
-    var _a;
     if (Array.isArray(point) && point.length >= 2) {
       return [Number(point[0]), Number(point[1])];
     }
     if (point && typeof point === "object") {
-      return [Number((_a = point.lng) != null ? _a : point.lon), Number(point.lat)];
+      return [Number(point.lng ?? point.lon), Number(point.lat)];
     }
     return null;
   }
@@ -721,34 +757,33 @@
     return { d, points: projected, dots, center };
   }
   function normalizeBattle(raw, now = /* @__PURE__ */ new Date()) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
-    const territory = (_b = (_a = raw == null ? void 0 : raw.territory) != null ? _a : raw) != null ? _b : {};
+    const territory = raw?.territory ?? raw ?? {};
     const ring = normalizeRing(
-      (_d = (_c = territory.ring) != null ? _c : territory.outerRing) != null ? _d : pickOuterRing(territory.geometry)
+      territory.ring ?? territory.outerRing ?? pickOuterRing(territory.geometry)
     );
-    const id = String((_f = (_e = territory.id) != null ? _e : territory.territoryId) != null ? _f : "unknown");
-    const owner = (_g = territory.owner) != null ? _g : {};
+    const id = String(territory.id ?? territory.territoryId ?? "unknown");
+    const owner = territory.owner ?? {};
     const sport = ["run", "ride", "walk"].includes(territory.sport) ? territory.sport : "run";
-    const areaM2 = Number((_h = territory.areaM2) != null ? _h : 0);
-    const acquiredAt = (_i = territory.acquiredAt) != null ? _i : (/* @__PURE__ */ new Date()).toISOString();
+    const areaM2 = Number(territory.areaM2 ?? 0);
+    const acquiredAt = territory.acquiredAt ?? (/* @__PURE__ */ new Date()).toISOString();
     const serial = padSerial(deriveSerial(id));
-    const shortCode = String((_j = owner.shortCode) != null ? _j : "").trim();
+    const shortCode = String(owner.shortCode ?? "").trim();
     const code = `T-${serial.padStart(4, "0")}-${shortCode.slice(0, 2).toUpperCase() || "NG"}`;
     return {
       id,
-      name: String(territory.name || "\u672A\u547D\u540D\u9886\u5730"),
-      emblem: String(territory.emblem || "\u56FE"),
+      name: String(territory.name || "未命名领地"),
+      emblem: String(territory.emblem || "图"),
       sport,
       sportName: sportName(sport),
       owner: {
-        nickname: String(owner.nickname || "\u533F\u540D\u8DD1\u8005"),
+        nickname: String(owner.nickname || "匿名跑者"),
         shortCode
       },
       areaM2,
       areaKm2: formatAreaKm2(areaM2),
       areaExact: formatAreaExact(areaM2),
       acquiredAt,
-      revision: Number((_k = territory.revision) != null ? _k : 1),
+      revision: Number(territory.revision ?? 1),
       heldDays: formatHeldDays(acquiredAt, now),
       dateText: formatDate(acquiredAt),
       ring,
@@ -759,15 +794,14 @@
       code,
       ghost: serial.slice(-2),
       hasRing: ring.length >= 3,
-      hasMapImage: Boolean((_l = territory.map) == null ? void 0 : _l.imageUrl),
-      mapImageUrl: (_n = (_m = territory.map) == null ? void 0 : _m.imageUrl) != null ? _n : null
+      hasMapImage: Boolean(territory.map?.imageUrl),
+      mapImageUrl: territory.map?.imageUrl ?? null
     };
   }
 
-  // code/h5/battle-report/src/ui.js
+  // code/harmony/entry/src/main/resources/rawfile/battle-report/src/ui.js
   function byId(id, root = document) {
-    var _a, _b;
-    const node = (_b = (_a = root.getElementById) == null ? void 0 : _a.call(root, id)) != null ? _b : root.querySelector(`#${id}`);
+    const node = root.getElementById?.(id) ?? root.querySelector(`#${id}`);
     if (!node) {
       throw new Error(`UI_NODE_MISSING: #${id}`);
     }
@@ -775,7 +809,7 @@
   }
   function setText(node, value) {
     if (node) {
-      node.textContent = value != null ? value : "";
+      node.textContent = value ?? "";
     }
   }
   var toastTimer = 0;
@@ -792,7 +826,7 @@
       node.classList.remove("is-open");
     }, duration);
   }
-  function setButtonBusy(button, busy, busyLabel = "\u5904\u7406\u4E2D\u2026") {
+  function setButtonBusy(button, busy, busyLabel = "处理中…") {
     if (!button) {
       return;
     }
@@ -814,7 +848,7 @@
     return location.protocol === "file:" || new URLSearchParams(location.search).has("mock");
   }
 
-  // code/h5/battle-report/src/share.js
+  // code/harmony/entry/src/main/resources/rawfile/battle-report/src/share.js
   var bridge = createBridge();
   var params = new URLSearchParams(location.search);
   var territoryId = params.get("id") || params.get("territoryId") || void 0;
@@ -829,7 +863,7 @@
   };
   function renderFormat() {
     card.dataset.format = state.format;
-    setText(byId("shareMeta"), `${FORMATS[state.format].label} \xB7 ${FORMATS[state.format].width}\xD7${FORMATS[state.format].height}`);
+    setText(byId("shareMeta"), `${FORMATS[state.format].label} · ${FORMATS[state.format].width}×${FORMATS[state.format].height}`);
     for (const chip of document.querySelectorAll("[data-format]")) {
       const active = chip.dataset.format === state.format;
       chip.classList.toggle("is-active", active);
@@ -881,12 +915,12 @@
     card.setAttribute("aria-busy", "false");
     const date = formatDate(battle.acquiredAt);
     setText(byId("sCode"), battle.code);
-    byId("sTitle").innerHTML = "\u8FD9\u4E00\u5757\uFF0C<br>\u5F52\u4F60\u4E86\u3002";
+    byId("sTitle").innerHTML = "这一块，<br>归你了。";
     setText(byId("sArea"), battle.areaKm2);
     setText(byId("sName"), battle.name);
-    setText(byId("sOwner"), `${battle.owner.nickname} \xB7 ${battle.owner.shortCode || "\u2014"} \xB7 ${date} \u843D\u5370`);
+    setText(byId("sOwner"), `${battle.owner.nickname} · ${battle.owner.shortCode || "—"} · ${date} 落印`);
     setText(byId("sStatClosures"), String(battle.revision));
-    setText(byId("sStatHeld"), `${battle.heldDays} \u5929`);
+    setText(byId("sStatHeld"), `${battle.heldDays} 天`);
     setText(byId("sStatPerimeter"), battle.perimeterText);
     setText(byId("sGhost"), battle.ghost);
     renderMap(battle);
@@ -899,7 +933,7 @@
     if (!state.battle) {
       return;
     }
-    setButtonBusy(saveBtn, true, "\u6B63\u5728\u5BFC\u51FA\u2026");
+    setButtonBusy(saveBtn, true, "正在导出…");
     try {
       const result = await exportBattle({
         bridge,
@@ -909,10 +943,10 @@
         scale: 3
       });
       await bridge.saveImage(result.dataUrl);
-      toast("\u5206\u4EAB\u56FE\u5DF2\u4FDD\u5B58");
+      toast("分享图已保存");
       bridge.track("battle_share_save", { format: state.format, territoryId: state.battle.id });
-    } catch (e) {
-      toast("\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5", { tone: "error" });
+    } catch {
+      toast("保存失败，请重试", { tone: "error" });
     } finally {
       setButtonBusy(saveBtn, false);
     }
@@ -921,7 +955,7 @@
     if (!state.battle) {
       return;
     }
-    setButtonBusy(shareBtn, true, "\u6B63\u5728\u51C6\u5907\u2026");
+    setButtonBusy(shareBtn, true, "正在准备…");
     try {
       const result = await exportBattle({
         bridge,
@@ -932,14 +966,14 @@
       });
       await bridge.shareImage(
         result.dataUrl,
-        `\u6211\u5728${state.battle.name}\u6536\u4E86\u4E00\u5757 ${state.battle.areaKm2} km\xB2 \u7684\u5730\u3002\u6BCF\u4E00\u5757\u5730\uFF0C\u90FD\u6709\u51FA\u5904\u3002`
+        `我在${state.battle.name}收了一块 ${state.battle.areaKm2} km² 的地。每一块地，都有出处。`
       );
       bridge.track("battle_share", { format: state.format, territoryId: state.battle.id });
     } catch (error) {
-      if ((error == null ? void 0 : error.name) === "AbortError") {
+      if (error?.name === "AbortError") {
         return;
       }
-      toast("\u5206\u4EAB\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5", { tone: "error" });
+      toast("分享失败，请重试", { tone: "error" });
     } finally {
       setButtonBusy(shareBtn, false);
     }
@@ -957,7 +991,7 @@
         render();
         return;
       }
-      toast("\u6218\u62A5\u6CA1\u6253\u5F00\uFF0C\u8BF7\u8FD4\u56DE\u91CD\u8BD5", { tone: "error" });
+      toast("战报没打开，请返回重试", { tone: "error" });
     }
   }
   function bind() {
@@ -986,7 +1020,7 @@
   boot().catch((error) => {
     const node = document.getElementById("toast");
     if (node) {
-      node.textContent = `\u9875\u9762\u811A\u672C\u51FA\u9519\uFF1A${(error == null ? void 0 : error.message) || error}`;
+      node.textContent = `页面脚本出错：${error?.message || error}`;
       node.dataset.tone = "error";
       node.classList.add("is-open");
     }

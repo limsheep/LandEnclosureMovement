@@ -553,7 +553,10 @@ export struct MinePage {
       return;
     }
     if (key === 'records') {
-      Nav.push(Nav.RECORDS);
+      // 记录页是首页的第二个 Tab，不能压栈：RecordsPage 不是 NavDestination，
+      // 压栈只会得到一个空白页面。
+      AppStorage.setOrCreate<number>('homeTabIndex', 1);
+      Nav.clearToRoot();
       return;
     }
     if (key === 'leaderboard') {

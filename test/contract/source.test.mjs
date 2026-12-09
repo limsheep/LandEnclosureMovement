@@ -166,6 +166,7 @@ test('EXP-A11Y-05 200% 字号下页头、行与弹层可增高且不透明', () 
 test('EXP-NAV-01 所有 Nav 目标都注册了页面，导航常量与文件名一致', () => {
   const nav = readEts('services/Nav.ets');
   const index = readEts('pages/Index.ets');
+  const mine = readEts('pages/MinePage.ets');
   const expected = [
     ['WORKOUT', 'WorkoutPage'],
     ['SETTLEMENT', 'SettlementPage'],
@@ -181,11 +182,13 @@ test('EXP-NAV-01 所有 Nav 目标都注册了页面，导航常量与文件名�
     assert.ok(index.includes(`import { ${page} }`), `Index 未导入 ${page}`);
     assert.ok(fs.existsSync(path.join(RESOURCES_DIR, '..', 'ets', 'pages', `${page}.ets`)), `缺少 ${page}.ets`);
   }
-  // 我的页的「运动记录」要下钻到记录页，所以 RECORDS 必须是可压栈目标；
-  // 「我的」本身仍是 Tab 内容，不压栈。
+  // 记录页是首页的第二个 Tab，不是 NavDestination：压栈只会得到一个空白页。
+  // 「我的」里的「运动记录」因此切 Tab，而不是 push。
   assert.ok(nav.includes("static readonly RECORDS: string = 'RecordsPage'"), 'Nav.RECORDS');
-  assert.ok(index.includes('name === Nav.RECORDS'), 'Index 未注册 RecordsPage');
-  assert.ok(index.includes('import { RecordsPage }'), 'Index 未导入 RecordsPage');
+  assert.ok(mine.includes("AppStorage.setOrCreate<number>('homeTabIndex', 1)"),
+    '我的页「运动记录」应切到记录 Tab');
+  assert.ok(mine.includes('Nav.clearToRoot()'), '切 Tab 前先回到根页面');
+  assert.ok(!index.includes('RecordsPage()'), 'RecordsPage 不能直接在 destinations 里渲染');
   assert.ok(!index.includes('Nav.MINE'));
 });
 

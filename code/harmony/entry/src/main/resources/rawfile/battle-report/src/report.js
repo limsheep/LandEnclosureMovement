@@ -227,6 +227,7 @@ async function save() {
     return;
   }
   setButtonBusy(saveBtn, true, '正在导出…');
+  console.log('[battle] save click');
   try {
     const result = await exportBattle({
       bridge,
@@ -235,11 +236,14 @@ async function save() {
       format: '3:4',
       scale: 3
     });
+    console.log('[battle] export ok', result.dataUrl.length);
     await bridge.saveImage(result.dataUrl);
+    console.log('[battle] save ok');
     toast('已保存到相册');
     bridge.track('battle_save', { format: '3:4', territoryId: state.battle.id });
   } catch (error) {
-    toast(error?.code === 'EXPORT_NODE_MISSING' ? '卡面还没准备好' : '保存失败，请重试', { tone: 'error' });
+    const reason = [error?.code, error?.message].filter(Boolean).join(' ') || '未知错误';
+    toast('保存失败：' + reason, { tone: 'error' });
   } finally {
     setButtonBusy(saveBtn, false);
   }

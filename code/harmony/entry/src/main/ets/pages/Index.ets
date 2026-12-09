@@ -6,7 +6,6 @@ import { HomePage } from './HomePage';
 import { WorkoutPage } from './WorkoutPage';
 import { SettlementPage } from './SettlementPage';
 import { RecordDetailPage } from './RecordDetailPage';
-import { RecordsPage } from './RecordsPage';
 import { LeaderboardPage } from './LeaderboardPage';
 import { NotificationsPage } from './NotificationsPage';
 import { PrivacyPage } from './PrivacyPage';
@@ -118,8 +117,6 @@ struct Index {
       SettlementPage()
     } else if (name === Nav.RECORD_DETAIL) {
       RecordDetailPage()
-    } else if (name === Nav.RECORDS) {
-      RecordsPage()
     } else if (name === Nav.LEADERBOARD) {
       LeaderboardPage()
     } else if (name === Nav.NOTIFICATIONS) {
