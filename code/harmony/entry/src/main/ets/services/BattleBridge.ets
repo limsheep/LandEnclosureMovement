@@ -4,6 +4,7 @@ import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { systemShare } from '@kit.ShareKit';
 import { util } from '@kit.ArkTS';
 import { image } from '@kit.ImageKit';
+import { componentSnapshot } from '@kit.ArkUI';
 import { BattleMapStore } from './BattleMapStore';
 import { Nav } from './Nav';
 import { Logger } from '../utils/Logger';
@@ -28,6 +29,13 @@ export class BattleBridge {
     return this.battleJson;
   }
 
+  async capturePage(): Promise<string> {
+    const snapshot = await componentSnapshot.get('battleWeb');
+    const packer = image.createImagePacker();
+    const buffer: ArrayBuffer = await packer.packing(snapshot, { format: 'image/png', quality: 100 });
+    const base64: string = new util.Base64Helper().encodeToStringSync(new Uint8Array(buffer));
+    return 'data:image/png;base64,' + base64;
+  }
   async getMap(id: string): Promise<string> {
     const capture = BattleMapStore.read();
     if (capture === null || capture.image === null) {

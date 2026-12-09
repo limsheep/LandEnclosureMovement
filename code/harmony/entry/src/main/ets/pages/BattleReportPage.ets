@@ -72,14 +72,15 @@ export struct BattleReportPage {
             src: $rawfile('battle-report/index.html'),
             controller: this.controller
           })
-            .javaScriptAccess(true)
+            .id('battleWeb')
+          .javaScriptAccess(true)
             .domStorageAccess(true)
             .fileAccess(true)
             .javaScriptProxy({
               object: this.bridge,
               name: 'BattleBridge',
-              methodList: ['getBattle', 'getMap', 'back', 'track', 'saveImage', 'shareImage'],
-              asyncMethodList: ['getMap', 'saveImage', 'shareImage'],
+              methodList: ['getBattle', 'getMap', 'capturePage', 'back', 'track', 'saveImage', 'shareImage'],
+              asyncMethodList: ['getMap', 'capturePage', 'saveImage', 'shareImage'],
               controller: this.controller
             })
             .onConsole((event: OnConsoleEvent) => {

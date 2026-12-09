@@ -245,6 +245,23 @@ async function save() {
   }
 }
 
+async function share() {
+  setButtonBusy(shareLink, true, '正在准备…');
+  try {
+    const result = await exportBattle({
+      bridge,
+      node: card,
+      selector: '#battleCard',
+      format: '3:4',
+      scale: 3
+    });
+    await bridge.shareImage(result.dataUrl, '我的圈地运动战报');
+  } catch (error) {
+    toast('分享失败，请重试', { tone: 'error' });
+  } finally {
+    setButtonBusy(shareLink, false);
+  }
+}
 function bind() {
   for (const chip of document.querySelectorAll('[data-style]')) {
     chip.addEventListener('click', () => {
@@ -264,6 +281,10 @@ function bind() {
   });
   byId('retryBtn').addEventListener('click', load);
   byId('saveBtn').addEventListener('click', save);
+  shareLink.addEventListener('click', (event) => {
+    event.preventDefault();
+    share();
+  });
   byId('backBtn').addEventListener('click', () => {
     if (bridge.isNative) {
       bridge.openNative('back');

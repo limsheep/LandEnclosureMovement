@@ -244,12 +244,14 @@ class FlatNativeBridge {
   }
 
   async export(options) {
+    if (typeof this.native.capturePage === 'function') {
+      return { dataUrl: await this.native.capturePage() };
+    }
     if (!options?.node) {
       throw new BridgeError('EXPORT_EMPTY', '导出节点为空');
     }
     return { dataUrl: await nodeToPng(options.node, options) };
   }
-
   async saveImage(dataUrl) {
     const result = await this.native.saveImage(dataUrl);
     return { ok: true, uri: result };
