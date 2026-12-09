@@ -126,7 +126,9 @@ export class BattleBridge {
       const parsed: BattlePayload = this.parsePayload(payload);
       const dataUrl: string = parsed.dataUrl ?? '';
       const text: string = parsed.text ?? '';
+      Logger.info(TAG, 'shareImage payload bytes=' + dataUrl.length);
       const path: string = await this.writeTempPng(dataUrl);
+      Logger.info(TAG, 'shareImage temp file ' + path);
       const record: systemShare.SharedRecord = {
         utd: 'general.png',
         uri: fileUri.getUriFromPath(path),
@@ -134,11 +136,20 @@ export class BattleBridge {
         description: text === undefined || text.length === 0 ? '战报' : text
       };
       const data = new systemShare.SharedData(record);
+      Logger.info(TAG, 'shareImage show begin');
       const controller = new systemShare.ShareController(data);
-      await controller.show(this.context!, {
-        previewMode: systemShare.SharePreviewMode.DEFAULT,
-        selectionMode: systemShare.SelectionMode.SINGLE
-      });
+      await Promise.race<void>([
+        controller.show(this.context!, {
+          previewMode: systemShare.SharePreviewMode.DEFAULT,
+          selectionMode: systemShare.SelectionMode.SINGLE
+        }),
+        new Promise<void>((_resolve, reject) => {
+          setTimeout(() => {
+            Logger.error(TAG, 'shareImage show timeout');
+            reject(new Error('SHARE_SHOW_TIMEOUT'));
+          }, 6000);
+        })
+      ]);
       Logger.info(TAG, 'shareImage ok');
       return 'ok';
     } catch (error) {
