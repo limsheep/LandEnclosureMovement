@@ -1,21 +1,23 @@
 package com.landenclosure.app.ui.screens
 
+import android.annotation.SuppressLint
+import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.Canvas
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
+import android.util.Base64
+import android.webkit.JavascriptInterface
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,39 +25,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.landenclosure.app.LandApp
-import com.landenclosure.app.data.Geo
-import com.landenclosure.app.data.GeoPoint
-import com.landenclosure.app.data.Sport
 import com.landenclosure.app.data.Territory
-import com.landenclosure.app.data.formatArea
-import com.landenclosure.app.data.formatDateTime
-import com.landenclosure.app.ui.components.BackHeader
 import com.landenclosure.app.ui.components.EmptyState
-import com.landenclosure.app.ui.components.GlassCard
-import com.landenclosure.app.ui.components.InlineBanner
 import com.landenclosure.app.ui.components.LoadingBlock
-import com.landenclosure.app.ui.components.PrimaryButton
-import com.landenclosure.app.ui.components.BannerTone
-import com.landenclosure.app.ui.components.SecondaryButton
-import com.landenclosure.app.ui.components.StatCell
 import com.landenclosure.app.ui.components.tokens
 import com.landenclosure.app.ui.components.type
-import java.time.Duration
-import java.time.Instant
-import com.landenclosure.app.ui.theme.Radius
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * 战报：把一块地的关键数字做成一页可截图的卡片，并支持系统分享。
- * 服务端接口没有变化，数字全部来自 `GET /territories/{id}`。
+ * 战报 2.5：与鸿蒙共用同一份 H5Pro 战报，Android 只提供 WebView 容器与数据/保存/分享桥。
  */
 @Composable
 fun BattleReportScreen(
@@ -63,8 +51,6 @@ fun BattleReportScreen(
     territoryId: String,
     onBack: () -> Unit
 ) {
-    val tokens = tokens()
-    val type = type()
     val context = LocalContext.current
     var territory by remember { mutableStateOf<Territory?>(null) }
     var loading by remember { mutableStateOf(true) }
@@ -80,154 +66,135 @@ fun BattleReportScreen(
         loading = false
     }
 
-    Column(
+    BackHandler(onBack = onBack)
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 20.dp)
+            .background(tokens().canvas)
+            .statusBarsPadding()
     ) {
-        BackHeader(title = "战报", onBack = onBack)
         val current = territory
         when {
-            loading -> LoadingBlock()
+            loading -> LoadingBlock(modifier = Modifier.align(Alignment.Center))
             error != null -> EmptyState(
                 title = "没能生成战报",
                 message = error.orEmpty(),
                 actionLabel = "重试",
-                onAction = { reloadKey += 1 }
+                onAction = { reloadKey += 1 },
+                modifier = Modifier.align(Alignment.Center)
             )
-            current == null -> EmptyState(title = "没有这块地", message = "它可能已经被整块划走了。")
-            else -> Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-            ) {
-                BattleCard(current)
-                Spacer(Modifier.height(16.dp))
-                InlineBanner(
-                    text = "战报数字取自服务端结算记录；截图发出去，领地码就是它的身份证。",
-                    tone = BannerTone.Info
-                )
-                Spacer(Modifier.height(16.dp))
-                PrimaryButton(
-                    text = "分享战报",
-                    onClick = {
-                        val text = buildString {
-                            appendLine("我在圈地运动拿下了 ${formatArea(current.areaM2)} 的${Sport.from(current.sport).label}领地。")
-                            appendLine("收口 ${current.revision} 次 · 落印于 ${formatDateTime(current.acquiredAt)}")
-                            appendLine("领地码 ${current.id.take(6).uppercase()}")
-                            append("来抢我，或者来抢回来。")
-                        }
-                        val intent = Intent(Intent.ACTION_SEND).apply {
-                            setType("text/plain")
-                            putExtra(Intent.EXTRA_TEXT, text)
-                        }
-                        context.startActivity(Intent.createChooser(intent, "分享战报"))
-                    }
-                )
-                Spacer(Modifier.height(10.dp))
-                SecondaryButton(text = "返回地图", onClick = onBack)
-                Spacer(Modifier.height(30.dp))
-            }
+            current == null -> EmptyState(
+                title = "没有这块地",
+                message = "它可能已经被整块划走了。",
+                actionLabel = "返回",
+                onAction = onBack,
+                modifier = Modifier.align(Alignment.Center)
+            )
+            else -> BattleWebView(context, current, onBack)
         }
     }
 }
 
+@SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun BattleCard(territory: Territory) {
-    val tokens = tokens()
-    val type = type()
-    val sportColor = tokens.sport(territory.sport)
-    val ring = territory.geometry?.polygons()?.firstOrNull()?.firstOrNull().orEmpty()
-    val heldDays = runCatching {
-        Duration.between(Instant.parse(territory.acquiredAt), Instant.now()).toDays().coerceAtLeast(0)
-    }.getOrDefault(0)
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(Radius.XXXL))
-            .background(tokens.surface)
-            .padding(20.dp)
-    ) {
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(Radius.SM))
-                    .background(sportColor)
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-            ) {
-                Text(
-                    text = Sport.from(territory.sport).label,
-                    style = type.micro,
-                    color = tokens.onSport(territory.sport),
-                    fontWeight = FontWeight.SemiBold
-                )
+private fun BattleWebView(context: Context, territory: Territory, onBack: () -> Unit) {
+    val json = remember(territory) {
+        val base = Json.parseToJsonElement(
+            Json.encodeToString(Territory.serializer(), territory)
+        ).jsonObject
+        val ring = territory.geometry?.polygons()?.firstOrNull()?.firstOrNull().orEmpty()
+        val ringJson = buildJsonArray {
+            ring.forEach { point ->
+                add(buildJsonArray {
+                    add(kotlinx.serialization.json.JsonPrimitive(point.lng))
+                    add(kotlinx.serialization.json.JsonPrimitive(point.lat))
+                })
             }
-            Spacer(Modifier.weight(1f))
-            Text(text = "领地战报", style = type.micro, color = tokens.textTertiary)
         }
-        Spacer(Modifier.height(14.dp))
-        Text(
-            text = territory.name?.takeIf { it.isNotBlank() } ?: "未命名领地",
-            style = type.h1,
-            color = tokens.text
-        )
-        Text(
-            text = "${territory.owner.nickname} · 领地码 ${territory.id.take(6).uppercase()}",
-            style = type.caption,
-            color = tokens.textSecondary
-        )
-        Spacer(Modifier.height(16.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1.6f)
-                .clip(RoundedCornerShape(Radius.XL))
-                .background(sportColor.copy(alpha = 0.10f))
-        ) {
-            if (ring.size >= 3) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val scale = minOf(
-                        size.width / (ring.maxOf { it.lng } - ring.minOf { it.lng }).coerceAtLeast(1e-6),
-                        size.height / (ring.maxOf { it.lat } - ring.minOf { it.lat }).coerceAtLeast(1e-6)
-                    ) * 0.72f
-                    val cx = (ring.maxOf { it.lng } + ring.minOf { it.lng }) / 2
-                    val cy = (ring.maxOf { it.lat } + ring.minOf { it.lat }) / 2
-                    val path = Path()
-                    ring.forEachIndexed { index, point ->
-                        val x = (size.width / 2 + (point.lng - cx) * scale).toFloat()
-                        val y = (size.height / 2 - (point.lat - cy) * scale).toFloat()
-                        if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                    }
-                    path.close()
-                    drawPath(path, sportColor.copy(alpha = 0.22f))
-                    drawPath(path, sportColor, style = Stroke(width = 3.dp.toPx()))
-                    drawCircle(color = sportColor, radius = 3.dp.toPx(), center = Offset(size.width / 2, size.height / 2))
+        JsonObject(base + ("ring" to ringJson)).toString()
+    }
+    val bridge = remember(territory) { BattleJsBridge(context, json, onBack) }
+    AndroidView(
+        modifier = Modifier.fillMaxSize(),
+        factory = { ctx ->
+            WebView(ctx).apply {
+                setBackgroundColor(0xFF10120F.toInt())
+                settings.javaScriptEnabled = true
+                settings.domStorageEnabled = true
+                settings.allowFileAccess = true
+                settings.allowContentAccess = true
+                settings.allowFileAccessFromFileURLs = true
+                settings.allowUniversalAccessFromFileURLs = true
+                settings.mediaPlaybackRequiresUserGesture = false
+                webViewClient = WebViewClient()
+                addJavascriptInterface(bridge, "BattleBridge")
+                loadUrl("file:///android_asset/battle-report/index.html?id=${Uri.encode(territory.id)}")
+            }
+        }
+    )
+}
+
+private class BattleJsBridge(
+    private val context: Context,
+    private val territoryJson: String,
+    private val onBack: () -> Unit
+) {
+    private val main = Handler(Looper.getMainLooper())
+
+    @JavascriptInterface
+    fun getBattle(id: String?): String = territoryJson
+
+    @JavascriptInterface
+    fun getMap(id: String?): String? = null
+
+    @JavascriptInterface
+    fun saveImage(dataUrl: String?): String? {
+        val uri = saveDataUrl(context, dataUrl) ?: return null
+        return uri.toString()
+    }
+
+    @JavascriptInterface
+    fun shareImage(dataUrl: String?, text: String?): Boolean {
+        val uri = saveDataUrl(context, dataUrl) ?: return false
+        main.post {
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                if (!text.isNullOrBlank()) putExtra(Intent.EXTRA_TEXT, text)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(send, "分享战报").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+        return true
+    }
+
+    @JavascriptInterface
+    fun back() {
+        main.post(onBack)
+    }
+
+    @JavascriptInterface
+    fun track(event: String?, props: String?) {
+        // 埋点不阻断主流程，服务端事件后续接入。
+    }
+
+    private fun saveDataUrl(context: Context, dataUrl: String?): Uri? {
+        val base64 = dataUrl?.substringAfter(',', "")?.takeIf { it.isNotBlank() } ?: return null
+        val bytes = runCatching { Base64.decode(base64, Base64.DEFAULT) }.getOrNull() ?: return null
+        val name = "battle-${System.currentTimeMillis()}.png"
+        return runCatching {
+            val values = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, name)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/圈地运动")
                 }
             }
-        }
-        Spacer(Modifier.height(16.dp))
-        Text(text = formatArea(territory.areaM2), style = type.display, color = tokens.text)
-        Spacer(Modifier.height(14.dp))
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatCell(value = "${territory.revision}", label = "收口次数", modifier = Modifier.weight(1f))
-            StatCell(value = "$heldDays 天", label = "已持有", modifier = Modifier.weight(1f))
-            StatCell(
-                value = if (ring.size >= 3) formatPerimeter(ring) else "—",
-                label = "边界周长",
-                modifier = Modifier.weight(1f)
-            )
-        }
+            val resolver = context.contentResolver
+            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return null
+            resolver.openOutputStream(uri)?.use { it.write(bytes) }
+            uri
+        }.getOrNull()
     }
-}
-
-private fun formatPerimeter(ring: List<GeoPoint>): String {
-    if (ring.size < 2) return "—"
-    var total = 0.0
-    for (index in ring.indices) {
-        val a = ring[index]
-        val b = ring[(index + 1) % ring.size]
-        total += Geo.distance(a.lat, a.lng, b.lat, b.lng)
-    }
-    return if (total >= 1000) String.format(java.util.Locale.CHINA, "%.1f km", total / 1000) else "${total.toInt()} m"
 }

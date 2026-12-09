@@ -121,6 +121,13 @@ android {
     sourceSets.getByName("main").assets.srcDir(file("../../h5/member"))
 }
 
+// 2.5 战报 H5 与鸿蒙共用同一套 H5Pro 战报；放到 assets/battle-report，避免和会员 H5 的根文件冲突。
+val syncBattleAssets by tasks.registering(Copy::class) {
+    from(file("../../h5/battle-report"))
+    into(layout.projectDirectory.dir("src/main/assets/battle-report"))
+}
+tasks.named("preBuild").configure { dependsOn(syncBattleAssets) }
+
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
