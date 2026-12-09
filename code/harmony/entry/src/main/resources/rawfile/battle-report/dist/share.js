@@ -93,7 +93,7 @@
         clearTimeout(timer);
       }
     }));
-    return texts.join("\n").replace(/:root/g, ".b-export-root").replace(/@import[^;]+;/g, "");
+    return texts.join("\n").replace(/:root/g, ".b-export-root").replace(/@import[^;]+;/g, "").replace(/url\((?!['"]?data:)[^)]*\)/g, "none");
   }
   function createSvg(node, {
     css,
@@ -104,6 +104,28 @@
     background
   }) {
     const clone = node.cloneNode(true);
+    clone.querySelectorAll("img").forEach((image) => {
+      const src = image.getAttribute("src") ?? "";
+      if (!src.startsWith("data:")) {
+        image.removeAttribute("src");
+        image.style.visibility = "hidden";
+      }
+    });
+    clone.querySelectorAll("image").forEach((image) => {
+      const href = image.getAttribute("href") ?? image.getAttribute("xlink:href") ?? "";
+      if (!href.startsWith("data:")) {
+        image.removeAttribute("href");
+        image.removeAttribute("xlink:href");
+      }
+    });
+    clone.querySelectorAll("use").forEach((use) => {
+      const href = use.getAttribute("href") ?? use.getAttribute("xlink:href") ?? "";
+      if (href && !href.startsWith("#")) {
+        use.removeAttribute("href");
+        use.removeAttribute("xlink:href");
+        use.style.display = "none";
+      }
+    });
     clone.removeAttribute("id");
     clone.style.width = `${cssWidth}px`;
     clone.style.height = `${cssHeight}px`;
@@ -157,8 +179,12 @@
       exportHeight,
       background
     });
-    const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
+    const bytes = new TextEncoder().encode(svg);
+    let binary = "";
+    for (let index = 0; index < bytes.length; index += 1) {
+      binary += String.fromCharCode(bytes[index]);
+    }
+    const url = `data:image/svg+xml;base64,${btoa(binary)}`;
     try {
       const image = new Image();
       image.decoding = "async";
@@ -184,9 +210,12 @@
       context.fillStyle = background;
       context.fillRect(0, 0, exportWidth, exportHeight);
       context.drawImage(image, 0, 0, exportWidth, exportHeight);
-      return canvas.toDataURL("image/png");
+      const dataUrl = canvas.toDataURL("image/png");
+      if (!dataUrl || dataUrl.length < 2e3) {
+        throw Object.assign(new Error("导出图为空，请重试"), { code: "CAPTURE_BLANK" });
+      }
+      return dataUrl;
     } finally {
-      URL.revokeObjectURL(url);
     }
   }
 
@@ -443,13 +472,24 @@
       return typeof raw === "string" ? JSON.parse(raw) : raw;
     }
     async export(options) {
+      if (options?.node) {
+        const dataUrl = await nodeToPng(options.node, {
+          cssWidth: options.cssWidth,
+          cssHeight: options.cssHeight,
+          exportWidth: options.width,
+          exportHeight: options.height,
+          scale: options.scale ?? 3,
+          background: options.background ?? "#070a08"
+        });
+        if (!dataUrl) {
+          throw new BridgeError("EXPORT_EMPTY", "导出结果为空");
+        }
+        return { dataUrl };
+      }
       if (typeof this.native.capturePage === "function") {
         return { dataUrl: await this.native.capturePage() };
       }
-      if (!options?.node) {
-        throw new BridgeError("EXPORT_EMPTY", "导出节点为空");
-      }
-      return { dataUrl: await nodeToPng(options.node, options) };
+      throw new BridgeError("EXPORT_EMPTY", "导出节点为空");
     }
     async saveImage(dataUrl) {
       const result = await this.native.saveImage(dataUrl);

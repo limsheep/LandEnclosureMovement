@@ -293,13 +293,26 @@ class FlatNativeBridge {
   }
 
   async export(options) {
+    // Web 容器截不到自己的像素：原生 capturePage 只返回空串。
+    // 有卡面节点时先在页面里用 canvas 生成，原生只兜底没有节点的情况。
+    if (options?.node) {
+      const dataUrl = await nodeToPng(options.node, {
+        cssWidth: options.cssWidth,
+        cssHeight: options.cssHeight,
+        exportWidth: options.width,
+        exportHeight: options.height,
+        scale: options.scale ?? 3,
+        background: options.background ?? '#070a08'
+      });
+      if (!dataUrl) {
+        throw new BridgeError('EXPORT_EMPTY', '导出结果为空');
+      }
+      return { dataUrl };
+    }
     if (typeof this.native.capturePage === 'function') {
       return { dataUrl: await this.native.capturePage() };
     }
-    if (!options?.node) {
-      throw new BridgeError('EXPORT_EMPTY', '导出节点为空');
-    }
-    return { dataUrl: await nodeToPng(options.node, options) };
+    throw new BridgeError('EXPORT_EMPTY', '导出节点为空');
   }
   async saveImage(dataUrl) {
     const result = await this.native.saveImage(dataUrl);

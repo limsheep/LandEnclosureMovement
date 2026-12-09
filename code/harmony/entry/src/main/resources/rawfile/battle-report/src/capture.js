@@ -47,7 +47,9 @@ async function loadStyleText() {
   }));
   return texts.join('\n')
     .replace(/:root/g, '.b-export-root')
-    .replace(/@import[^;]+;/g, '');
+    .replace(/@import[^;]+;/g, '')
+    // 外链图片/字体把 canvas 标脏，导出副本里统一去掉
+    .replace(/url\((?!['"]?data:)[^)]*\)/g, 'none');
 }
 
 function createSvg(node, {
@@ -59,6 +61,30 @@ function createSvg(node, {
   background
 }) {
   const clone = node.cloneNode(true);
+  // 外链图片会把 canvas 标脏，导出副本里只保留 data: 资源
+  clone.querySelectorAll('img').forEach((image) => {
+    const src = image.getAttribute('src') ?? '';
+    if (!src.startsWith('data:')) {
+      image.removeAttribute('src');
+      image.style.visibility = 'hidden';
+    }
+  });
+  clone.querySelectorAll('image').forEach((image) => {
+    const href = image.getAttribute('href') ?? image.getAttribute('xlink:href') ?? '';
+    if (!href.startsWith('data:')) {
+      image.removeAttribute('href');
+      image.removeAttribute('xlink:href');
+    }
+  });
+  // 外链 <use href="icons.svg#x"> 同样会标脏；只保留页内 #id 引用
+  clone.querySelectorAll('use').forEach((use) => {
+    const href = use.getAttribute('href') ?? use.getAttribute('xlink:href') ?? '';
+    if (href && !href.startsWith('#')) {
+      use.removeAttribute('href');
+      use.removeAttribute('xlink:href');
+      use.style.display = 'none';
+    }
+  });
   clone.removeAttribute('id');
   // 保留内部 SVG 的 id（渐变/滤镜引用它们），根节点只导出一次。
   clone.style.width = `${cssWidth}px`;
@@ -118,8 +144,14 @@ export async function nodeToPng(node, {
     background
   });
 
-  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
+  // file:// 下用 blob: 载入 SVG 会被判成跨源、把 canvas 标脏，
+  // 改用 data: URL（同源）才能 toDataURL。
+  const bytes = new TextEncoder().encode(svg);
+  let binary = '';
+  for (let index = 0; index < bytes.length; index += 1) {
+    binary += String.fromCharCode(bytes[index]);
+  }
+  const url = `data:image/svg+xml;base64,${btoa(binary)}`;
   try {
     const image = new Image();
     image.decoding = 'async';
@@ -145,8 +177,12 @@ export async function nodeToPng(node, {
     context.fillStyle = background;
     context.fillRect(0, 0, exportWidth, exportHeight);
     context.drawImage(image, 0, 0, exportWidth, exportHeight);
-    return canvas.toDataURL('image/png');
+    const dataUrl = canvas.toDataURL('image/png');
+    if (!dataUrl || dataUrl.length < 2000) {
+      throw Object.assign(new Error('导出图为空，请重试'), { code: 'CAPTURE_BLANK' });
+    }
+    return dataUrl;
   } finally {
-    URL.revokeObjectURL(url);
+    // data: URL 无需释放
   }
 }
