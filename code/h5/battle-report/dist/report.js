@@ -403,7 +403,7 @@
     }
     async export(options) {
       if (typeof this.native.capturePage === "function") {
-        return { dataUrl: await this.native.capturePage() };
+        return { dataUrl: await this.native.capturePage(JSON.stringify(options?.rect ?? {})) };
       }
       if (!(options == null ? void 0 : options.node)) {
         throw new BridgeError("EXPORT_EMPTY", "\u5BFC\u51FA\u8282\u70B9\u4E3A\u7A7A");
@@ -491,12 +491,14 @@
     if (!node) {
       throw Object.assign(new Error("\u7F3A\u5C11\u5361\u9762\u8282\u70B9"), { code: "EXPORT_NODE_MISSING" });
     }
+    try { node.scrollIntoView({ block: 'start' }); } catch {}
+    await new Promise((resolve) => setTimeout(resolve, 80));
     const rect = node.getBoundingClientRect();
     const options = {
       selector,
       rect: {
         x: Math.round(rect.x),
-        y: Math.round(rect.y),
+        y: Math.round(rect.y + window.scrollY),
         width: Math.round(rect.width),
         height: Math.round(rect.height)
       },
@@ -950,9 +952,9 @@
     if (!url || !state.showMap) {
       mapPhoto.hidden = true;
       mapPhoto.style.backgroundImage = "";
-      mapSwitch.disabled = !url;
-      mapSwitch.setAttribute("aria-checked", String(state.showMap && Boolean(url)));
-      mapSwitch.classList.toggle("is-on", state.showMap && Boolean(url));
+      mapSwitch.disabled = false;
+      mapSwitch.setAttribute("aria-checked", String(state.showMap));
+      mapSwitch.classList.toggle("is-on", state.showMap);
       return;
     }
     mapPhoto.hidden = false;
@@ -1031,6 +1033,7 @@
       return;
     }
     setButtonBusy(saveBtn, true, "\u6B63\u5728\u5BFC\u51FA\u2026");
+    console.log("[battle] save click");
     try {
       const result = await exportBattle({
         bridge,
@@ -1039,7 +1042,9 @@
         format: "3:4",
         scale: 3
       });
+      console.log("[battle] export ok", result.dataUrl.length);
       await bridge.saveImage(result.dataUrl);
+      console.log("[battle] save ok");
       toast("\u5DF2\u4FDD\u5B58\u5230\u76F8\u518C");
       bridge.track("battle_save", { format: "3:4", territoryId: state.battle.id });
     } catch (error) {

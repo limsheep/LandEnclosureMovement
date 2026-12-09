@@ -5,6 +5,8 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -24,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +44,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * 战报 2.5：与鸿蒙共用同一份 H5Pro 战报，Android 只提供 WebView 容器与数据/保存/分享桥。
@@ -91,7 +98,7 @@ fun BattleReportScreen(
                 onAction = onBack,
                 modifier = Modifier.align(Alignment.Center)
             )
-            else -> BattleWebView(context, current, onBack)
+            else -> key(current.id) { BattleWebView(context, current, onBack) }
         }
     }
 }
@@ -129,6 +136,7 @@ private fun BattleWebView(context: Context, territory: Territory, onBack: () -> 
                 settings.mediaPlaybackRequiresUserGesture = false
                 webViewClient = WebViewClient()
                 addJavascriptInterface(bridge, "BattleBridge")
+                bridge.webView = this
                 loadUrl("file:///android_asset/battle-report/index.html?id=${Uri.encode(territory.id)}")
             }
         }
@@ -141,12 +149,42 @@ private class BattleJsBridge(
     private val onBack: () -> Unit
 ) {
     private val main = Handler(Looper.getMainLooper())
+    var webView: WebView? = null
 
     @JavascriptInterface
     fun getBattle(id: String?): String = territoryJson
 
     @JavascriptInterface
     fun getMap(id: String?): String? = null
+
+    @JavascriptInterface
+    fun capturePage(rectJson: String?): String? {
+        val view = webView ?: return null
+        val latch = CountDownLatch(1)
+        var dataUrl: String? = null
+        view.post {
+            try {
+                val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+                view.draw(Canvas(bitmap))
+                val density = context.resources.displayMetrics.density
+                val rect = runCatching { JSONObject(rectJson.orEmpty()) }.getOrNull()
+                val x = ((rect?.optDouble("x", 0.0) ?: 0.0) * density).toInt().coerceIn(0, bitmap.width - 1)
+                val y = ((rect?.optDouble("y", 0.0) ?: 0.0) * density).toInt().coerceIn(0, bitmap.height - 1)
+                val w = ((rect?.optDouble("width", view.width.toDouble() / density) ?: (view.width.toDouble() / density)) * density).toInt().coerceAtLeast(1)
+                val h = ((rect?.optDouble("height", view.height.toDouble() / density) ?: (view.height.toDouble() / density)) * density).toInt().coerceAtLeast(1)
+                val crop = Bitmap.createBitmap(bitmap, x, y, w.coerceAtMost(bitmap.width - x), h.coerceAtMost(bitmap.height - y))
+                val out = ByteArrayOutputStream()
+                crop.compress(Bitmap.CompressFormat.PNG, 100, out)
+                dataUrl = "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                if (crop !== bitmap) crop.recycle()
+                bitmap.recycle()
+            } finally {
+                latch.countDown()
+            }
+        }
+        latch.await(4, TimeUnit.SECONDS)
+        return dataUrl
+    }
 
     @JavascriptInterface
     fun saveImage(dataUrl: String?): String? {

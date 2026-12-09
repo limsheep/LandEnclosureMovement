@@ -49,12 +49,14 @@ export async function exportBattle({
     throw Object.assign(new Error('缺少卡面节点'), { code: 'EXPORT_NODE_MISSING' });
   }
 
+  try { node.scrollIntoView({ block: 'start' }); } catch {}
+  await delay(80);
   const rect = node.getBoundingClientRect();
   const options = {
     selector,
     rect: {
       x: Math.round(rect.x),
-      y: Math.round(rect.y),
+      y: Math.round(rect.y + window.scrollY),
       width: Math.round(rect.width),
       height: Math.round(rect.height)
     },
