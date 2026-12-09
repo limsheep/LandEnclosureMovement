@@ -71,7 +71,7 @@ export class BattleBridge {
     const bytes: Uint8Array = new util.Base64Helper().decodeSync(base64);
     const path: string = this.context.cacheDir + '/battle-' + Date.now() + '.png';
     const file = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
-    fs.writeSync(file.fd, bytes);
+    fs.writeSync(file.fd, bytes.buffer as ArrayBuffer);
     fs.closeSync(file);
     return path;
   }
