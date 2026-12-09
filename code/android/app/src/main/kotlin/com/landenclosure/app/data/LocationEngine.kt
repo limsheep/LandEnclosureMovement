@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Build
 import android.os.Looper
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.channels.awaitClose
@@ -20,7 +21,9 @@ data class Fix(
     val accuracy: Double,
     val speed: Double,
     val bearing: Double,
-    val timeMs: Long
+    val timeMs: Long,
+    val provider: String = "",
+    val isMock: Boolean = false
 ) {
     fun geo(): GeoPoint = GeoPoint(lat, lng)
 }
@@ -43,22 +46,13 @@ class LocationEngine(private val context: Context) {
     fun lastKnown(): Fix? {
         if (!hasPermission()) return null
         val lm = manager ?: return null
-        val candidates = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-            .mapNotNull { provider ->
-                runCatching { lm.getLastKnownLocation(provider) }.getOrNull()
-            }
+        val gpsEnabled = runCatching { lm.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false)
+        val provider = if (gpsEnabled) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
+        val best = runCatching { lm.getLastKnownLocation(provider) }.getOrNull() ?: return null
         val nowMs = System.currentTimeMillis()
-        val best = candidates
-            .map { it to (nowMs - it.time) }
-            .filter { (location, ageMs) ->
-                ageMs in 0..120_000 && (!location.hasAccuracy() || location.accuracy <= 100f)
-            }
-            .minByOrNull { (location, ageMs) ->
-                val acc = if (location.hasAccuracy()) location.accuracy.toDouble() else 80.0
-                acc + ageMs / 1000.0 * 1.5
-            }
-            ?.first
-            ?: return null
+        val ageMs = nowMs - best.time
+        if (ageMs !in 0..120_000) return null
+        if (best.hasAccuracy() && best.accuracy > 100f) return null
         return best.toFix()
     }
 
@@ -68,10 +62,16 @@ class LocationEngine(private val context: Context) {
             awaitClose { }
             return@callbackFlow
         }
-        val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-            .filter { provider ->
+        // 小米等机型同时订阅 GPS + 网络定位时，网络点会跳几百米，和 GPS 点混在一起
+        // 就是最典型的「GPS 漂移」。有 GPS 时只订阅 GPS，GPS 关闭才回落到网络。
+        val gpsEnabled = runCatching { lm.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false)
+        val providers = if (gpsEnabled) {
+            listOf(LocationManager.GPS_PROVIDER)
+        } else {
+            listOf(LocationManager.NETWORK_PROVIDER).filter { provider ->
                 runCatching { lm.isProviderEnabled(provider) }.getOrDefault(false)
             }
+        }
         if (providers.isEmpty()) {
             awaitClose { }
             return@callbackFlow
@@ -81,10 +81,16 @@ class LocationEngine(private val context: Context) {
         if (cached != null && nowMs - cached.timeMs <= 15_000 && cached.accuracy <= 30.0) {
             trySend(cached)
         }
-        val listener = LocationListener { location -> trySend(location.toFix()) }
+        val listener = LocationListener { location ->
+            val fix = location.toFix()
+            // 模拟定位、精度过差的网络点不进入轨迹。
+            if (!fix.isMock && !(fix.provider == LocationManager.NETWORK_PROVIDER && fix.accuracy > 30.0)) {
+                trySend(fix)
+            }
+        }
         for (provider in providers) {
             try {
-                lm.requestLocationUpdates(provider, 1000L, 1.0f, listener, Looper.getMainLooper())
+                lm.requestLocationUpdates(provider, 1000L, 0f, listener, Looper.getMainLooper())
             } catch (ignored: Exception) {
             }
         }
@@ -100,6 +106,8 @@ class LocationEngine(private val context: Context) {
         accuracy = if (hasAccuracy()) accuracy.toDouble() else 50.0,
         speed = if (hasSpeed()) speed.toDouble() else 0.0,
         bearing = if (hasBearing()) bearing.toDouble() else 0.0,
-        timeMs = time
+        timeMs = time,
+        provider = provider ?: "",
+        isMock = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR2) isFromMockProvider else false
     )
 }

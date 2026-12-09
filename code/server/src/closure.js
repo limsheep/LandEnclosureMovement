@@ -77,6 +77,13 @@ export function buildSegments(points, sport) {
     const dt = point.tMs - previousRaw.tMs;
     const distance = haversine(previousKept.lat, previousKept.lng, point.lat, point.lng);
 
+    // GPS 漂移：十几秒内跳到几十米外，是定位尖刺，不是真的换段。
+    // 尖刺若被当作切段，会把本已闭合的轨迹拆成两段，结算误判为未闭合。
+    if (dt >= 0 && dt < 15_000 && distance / Math.max(1, dt / 1000) > 45) {
+      previousRaw = point;
+      continue;
+    }
+
     if (dt > TRACK_POLICY.GAP_TIME_MS || distance > TRACK_POLICY.GAP_DISTANCE_M) {
       segments.push(current);
       current = [point];

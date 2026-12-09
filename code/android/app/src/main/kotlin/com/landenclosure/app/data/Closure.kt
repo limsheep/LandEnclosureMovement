@@ -69,6 +69,7 @@ object TrackPolicy {
     const val UPLOAD_BATCH_POINTS = 20
     const val UPLOAD_BATCH_MS = 10_000L
     const val MAX_POINT_SPEED_MS = 40.0
+    const val SPIKE_WINDOW_MS = 15_000L
 }
 
 data class ClosureHint(

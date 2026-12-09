@@ -251,6 +251,13 @@ class WorkoutEngine(
         if (last != null) {
             val gapM = Geo.distance(last.lat, last.lng, fix.lat, fix.lng)
             val gapMs = max(0, fix.timeMs - last.tMs)
+            // GPS 漂移：短时间内跳到几十米外，按异常点丢弃，不能切段，
+            // 否则一次 200m 漂移会把整条闭环切成两段，结算被判未闭合/面积过小。
+            if (gapMs in 1..TrackPolicy.SPIKE_WINDOW_MS &&
+                gapM / (gapMs / 1000.0) > TrackPolicy.MAX_POINT_SPEED_MS
+            ) {
+                return
+            }
             val newSegment = gapMs > TrackPolicy.GAP_TIME_MS || gapM > TrackPolicy.GAP_DISTANCE_M
             if (!newSegment && gapM < TrackPolicy.THINNING_M) {
                 return
