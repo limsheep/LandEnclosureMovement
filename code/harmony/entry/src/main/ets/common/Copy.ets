@@ -106,6 +106,16 @@ export class Copy {
     return '离线：地图需要网络，跑步记录照常保存';
   }
 
+  /** 后台定位没开：息屏会被系统挂起，轨迹会断，必须说清楚后果。 */
+  static backgroundLimitedBanner(): string {
+    return '后台定位没开，息屏后轨迹可能断。点开长任务再跑';
+  }
+
+  /** 提示条上的补救动作。 */
+  static backgroundLimitedAction(): string {
+    return '开启';
+  }
+
   static gainedFromOthers(areaM2: number, sport: Sport): string {
     return '其中 ' + Format.area(areaM2) + ' 来自其他' + Format.sportName(sport) + '者';
   }

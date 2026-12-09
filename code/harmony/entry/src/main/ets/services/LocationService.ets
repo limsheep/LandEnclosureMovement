@@ -61,6 +61,11 @@ export class LocationService {
     return this.hostContext;
   }
 
+  /** 后台定位权限是否已授予。息屏后能不能继续采点，取决于这一条。 */
+  async hasBackgroundPermission(): Promise<boolean> {
+    return await this.checkPermission(PERM_LOCATION_BACKGROUND);
+  }
+
   /** 是否正在订阅持续定位。 */
   isRunning(): boolean {
     return this.running;

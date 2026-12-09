@@ -75,7 +75,7 @@ class NativeBridge {
   }
 
   async export(options) {
-    const result = await callMethod(this.native, 'capture.export', options, 12000);
+    const result = await callMethod(this.native, 'capturePage', options, 12000);
     if (!result?.dataUrl) {
       throw new BridgeError('EXPORT_EMPTY', '导出结果为空');
     }
@@ -83,11 +83,11 @@ class NativeBridge {
   }
 
   async saveImage(dataUrl) {
-    return callMethod(this.native, 'save.image', { dataUrl }, 8000);
+    return callMethod(this.native, 'saveImage', JSON.stringify({ dataUrl }), 8000);
   }
 
   async shareImage(dataUrl, text) {
-    return callMethod(this.native, 'share.image', { dataUrl, text }, 10000);
+    return callMethod(this.native, 'shareImage', JSON.stringify({ dataUrl, text }), 10000);
   }
 
   async openNative(route) {
@@ -112,13 +112,13 @@ class H5ProBridge extends NativeBridge {
         map: ({ territoryId }) => h5pro.invoke('battle.map', { territoryId })
       },
       capture: {
-        export: (options) => h5pro.invoke('capture.export', options)
+        export: (options) => h5pro.invoke('capturePage', options)
       },
       save: {
-        image: ({ dataUrl }) => h5pro.invoke('save.image', { dataUrl })
+        image: ({ dataUrl }) => h5pro.invoke('saveImage', { dataUrl })
       },
       share: {
-        image: ({ dataUrl, text }) => h5pro.invoke('share.image', { dataUrl, text })
+        image: ({ dataUrl, text }) => h5pro.invoke('shareImage', { dataUrl, text })
       },
       openNative: ({ route }) => h5pro.invoke('openNative', { route }),
       track: (event, props) => h5pro.invoke('track', { event, props })

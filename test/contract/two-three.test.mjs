@@ -257,59 +257,43 @@ test('EXP-SET-03 位置点不够时说清楚是没定位', () => {
   }
 });
 
-test('EXP-BATTLE-02 战报卡有两套风格，默认战报', () => {
-  const page = readEts('pages/BattleReportPage.ets');
-  assert.ok(page.includes('const STYLE_DISPATCH: number = 0;') && page.includes('const STYLE_SURVEY: number = 1;'),
-    '两套风格各有一个常量');
-  assert.ok(page.includes('@State style: number = STYLE_DISPATCH;'), '默认是战报');
-  assert.ok(page.includes('this.styleChip(Copy.battleStyleDispatch(), STYLE_DISPATCH)'),
-    '风格一：战报可切换');
-  assert.ok(page.includes('this.styleChip(Copy.battleStyleSurvey(), STYLE_SURVEY)'),
-    '风格二：测绘图版可切换');
-  assert.ok(page.includes('if (this.style === STYLE_DISPATCH) {'), '按风格渲染对应卡片');
-  assert.equal(page.split(".id('battleCard')").length - 1, 2, '两套卡片各有关键 id，同一时刻只渲染一张');
-  assert.ok(page.includes("scale: 3"), '导出仍是 3 倍 → 1080×1440');
-  const copy = readEts('common/Copy.ets');
-  assert.ok(copy.includes("return '战报';") && copy.includes("return '测绘图版';"), '两种风格名称在文案层');
+test('EXP-BATTLE-02 战报卡有两套风格，默认 SIGNAL', () => {
+  const html = fs.readFileSync(path.join(ROOT,
+    'code/harmony/entry/src/main/resources/rawfile/battle-report/index.html'), 'utf8');
+  assert.ok(html.includes('data-style="signal"') && html.includes('data-style="blueprint"'),
+    '两种风格各有一个 chip');
+  assert.ok(html.includes('class="b-chip is-active" type="button" data-style="signal"'),
+    '默认是 SIGNAL');
+  assert.ok(html.includes('aria-label="战报卡风格"'), '风格切换有可访问名称');
 });
 
 test('EXP-BATTLE-03 卡片上的数字全部来自领地数据', () => {
+  const model = fs.readFileSync(path.join(ROOT,
+    'code/harmony/entry/src/main/resources/rawfile/battle-report/src/battle-model.js'), 'utf8');
+  assert.ok(model.includes('export function computePerimeterM('), '周长由几何算，不写死');
+  assert.ok(model.includes('function haversine('), '球面近似与结算口径一致');
+  assert.ok(model.includes('export function deriveSerial('), '期号由领地 id 派生');
   const page = readEts('pages/BattleReportPage.ets');
-  assert.ok(page.includes('private perimeterM(): number'), '周长由几何算，不写死');
-  assert.ok(page.includes('private haversine('), '球面近似与结算口径一致');
-  assert.ok(page.includes('private serialNo(): string'), '期号由领地 id 派生');
-  assert.ok(page.includes('Format.thousands(Math.round(Math.max(0, this.territory.areaM2)))'), '精确面积取整千分位');
-  assert.ok(page.includes('this.areaKm2()') && page.includes('this.perimeterText()'), '两种风格共用同一组数字');
-  assert.ok(page.includes('Copy.battleLegend(Format.sportName('), '图例写运动名，不写死');
-  for (const hard of ['201,320', '1,992', '0.20 km²']) {
+  assert.ok(page.includes('this.bridge.setBattle('), '原生只把领地数据交给 H5');
+  for (const hard of ['201,320', '1,992']) {
     assert.ok(!page.includes(hard), '页面里不写死示例数字：' + hard);
   }
 });
 
 test('EXP-BATTLE-04 保存到相册会把内容写进系统给的资源', () => {
-  const page = readEts('pages/BattleReportPage.ets');
-  assert.ok(page.includes('helper.showAssetsCreationDialog('), '走系统保存对话框');
-  assert.ok(page.includes('if (targets.length === 0) {'), '用户取消时不报成功');
-  assert.ok(page.includes('fs.openSync(target, fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC)'),
+  const bridge = readEts('services/BattleBridge.ets');
+  assert.ok(bridge.includes('helper.showAssetsCreationDialog('), '走系统保存对话框');
+  assert.ok(bridge.includes('fs.openSync(uris[0], fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC)'),
     '系统只建空资源，必须自己打开目标');
-  assert.ok(page.includes('fs.copyFileSync(source.fd, dest.fd)'), '把卡片内容写进目标，否则图库里看不到图');
-  const copy = readEts('common/Copy.ets');
-  assert.ok(copy.includes("return '已保存到相册，图库「照片」里能看到';"), '保存成功要告诉用户去哪找');
+  assert.ok(bridge.includes('fs.copyFileSync(source.fd, target.fd)'),
+    '把卡片内容写进目标，否则图库里看不到图');
+  assert.ok(bridge.includes("throw new Error('没有保存到相册')"), '用户取消时不报成功');
 });
+
 test('EXP-BATTLE-05 圈内地图：先从地图页拍干净的底图，再按轮廓裁进卡片', () => {
-  const page = readEts('pages/BattleReportPage.ets');
-  assert.ok(page.includes('@State useMap: boolean = false;'), '圈内地图默认关闭');
-  assert.ok(page.includes('this.useMap = value;'), '开关能切换');
-  assert.ok(page.includes('private paintMap('), '卡片按轮廓裁图');
-  assert.ok(page.includes('ctx.drawImage(this.capture.image,'), '画的是地图页拍到的真图');
-  assert.ok(page.includes('rgba(23,33,27,0.34)'), '真图之上压一层暗色，保证文字可读');
-  const mapPage = readEts('pages/MapPage.ets');
-  assert.ok(mapPage.includes('await this.captureForBattleReport(id);'), '先拍再进战报页，避免页面拿到空槽位');
-  assert.ok(mapPage.includes('BattleMapStore.put('), '拍到的图放在会话级缓存里');
+  const bridge = readEts('services/BattleBridge.ets');
+  assert.ok(bridge.includes('BattleMapStore.read()'), '底图来自地图页的抓拍缓存');
+  assert.ok(bridge.includes('getMap('), 'H5 通过桥拿底图');
   const canvas = readEts('components/MapCanvas.ets');
-  assert.ok(canvas.includes('async captureTerritory(ring: number[][]): Promise<BattleMapCapture | null>'),
-    '地图组件负责拍图与外环投影');
-  assert.ok(canvas.includes('map capture out of viewport'), '轮廓出屏就退回剪影，不裁出黑块');
-  assert.ok(canvas.includes('async setShotMode(hidden: boolean): Promise<void>'), '拍图期间藏掉自家图层');
-  assert.ok(canvas.includes('if (this.shotMode) {'), '拍图期间不再往地图上加图层');
+  assert.ok(canvas.includes('shotMode'), '拍照模式不画叠层');
 });

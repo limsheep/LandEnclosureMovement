@@ -73,6 +73,8 @@ export default class EntryAbility extends UIAbility {
   onBackground(): void {
     Logger.info(TAG, 'onBackground');
     Tracker.get().onAppBackground();
+    // 切后台再补一次长时任务：权限是用户后来才给的、或系统回收过任务，都能在这里接上。
+    Tracker.get().ensureContinuousTask();
   }
 
   onWindowStageDestroy(): void {

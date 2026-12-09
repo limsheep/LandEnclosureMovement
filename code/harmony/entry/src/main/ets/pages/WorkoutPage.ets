@@ -52,6 +52,8 @@ export struct WorkoutPage {
   @State following: boolean = true;
   /** 没网时显示的提示条。轨迹照常记录，联网后自动补结算。 */
   @State offline: boolean = false;
+  /** 后台长时任务没起来：息屏会被系统挂起，直接告诉用户。 */
+  @State backgroundLimited: boolean = false;
 
   private sport: Sport = Sport.Run;
   private mapLat: number = AppConfig.DEFAULT_LAT;
@@ -85,6 +87,7 @@ export struct WorkoutPage {
     }
     this.readSnapshot();
     this.offline = !SyncService.get().isOnline();
+    this.backgroundLimited = Tracker.get().isBackgroundLimited();
     EventBus.on(Events.WORKOUT, this.onWorkoutChanged);
     EventBus.on(Events.NETWORK, this.onNetworkChanged);
     this.startTimer();
@@ -104,7 +107,14 @@ export struct WorkoutPage {
 
   private onWorkoutChanged = (payload: string): void => {
     this.readSnapshot();
+    this.backgroundLimited = Tracker.get().isBackgroundLimited();
   };
+
+  /** 提示条上的「开启」：重新申请后台定位权限并尝试起长时任务。 */
+  private retryBackgroundTask(): void {
+    Tracker.get().ensureContinuousTask();
+    this.backgroundLimited = Tracker.get().isBackgroundLimited();
+  }
 
   private startTimer(): void {
     if (this.timerId >= 0) {
@@ -552,6 +562,28 @@ export struct WorkoutPage {
           .padding({ left: Space.L, right: Space.L, top: Space.S, bottom: Space.S })
           .backgroundColor(ThemeService.tokens().surfaceSunken)
           .accessibilityText(Copy.offlineRunBanner())
+        }
+        if (this.backgroundLimited) {
+          Row({ space: Space.S }) {
+            Text(Copy.backgroundLimitedBanner())
+              .fontSize(FontSize.CAPTION)
+              .fontColor(ThemeService.tokens().danger)
+              .layoutWeight(1)
+              .maxLines(2)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+            Text(Copy.backgroundLimitedAction())
+              .fontSize(FontSize.CAPTION)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(ThemeService.tokens().danger)
+              .padding({ left: Space.S, right: Space.S, top: 4, bottom: 4 })
+              .onClick(() => {
+                this.retryBackgroundTask();
+              })
+          }
+          .width('100%')
+          .padding({ left: Space.L, right: Space.L, top: Space.S, bottom: Space.S })
+          .backgroundColor(ThemeService.tokens().surfaceSunken)
+          .accessibilityText(Copy.backgroundLimitedBanner())
         }
         Stack({ alignContent: Alignment.BottomEnd }) {
           MapCanvas({

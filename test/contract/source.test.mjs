@@ -181,8 +181,11 @@ test('EXP-NAV-01 所有 Nav 目标都注册了页面，导航常量与文件名�
     assert.ok(index.includes(`import { ${page} }`), `Index 未导入 ${page}`);
     assert.ok(fs.existsSync(path.join(RESOURCES_DIR, '..', 'ets', 'pages', `${page}.ets`)), `缺少 ${page}.ets`);
   }
-  // 记录/我的 是 Tab 内容，不作为导航目标压栈。
-  assert.ok(!index.includes('Nav.RECORDS'));
+  // 我的页的「运动记录」要下钻到记录页，所以 RECORDS 必须是可压栈目标；
+  // 「我的」本身仍是 Tab 内容，不压栈。
+  assert.ok(nav.includes("static readonly RECORDS: string = 'RecordsPage'"), 'Nav.RECORDS');
+  assert.ok(index.includes('name === Nav.RECORDS'), 'Index 未注册 RecordsPage');
+  assert.ok(index.includes('import { RecordsPage }'), 'Index 未导入 RecordsPage');
   assert.ok(!index.includes('Nav.MINE'));
 });
 
@@ -479,17 +482,19 @@ test('EXP-PG-01 PG 主写：启动回读、写穿透、JSON 降为快照', () =>
   assert.ok(pg.includes('ST_AsGeoJSON(geom)'), '领地几何从 PostGIS 读回');
   assert.ok(pg.includes('export async function readPgSnapshot'), '要有整份回读');
 });
-test('EXP-BATTLE-01 战报卡 1080×1440 并可系统分享', () => {
+test('EXP-BATTLE-01 战报在 WebView 里渲染，导出 1080×1440 并可系统分享', () => {
   const page = readEts('pages/BattleReportPage.ets');
-  assert.ok(page.includes('CARD_W: number = 360') && page.includes('CARD_H: number = 480'),
-    '战报卡按 3:4 的 360×480 vp 排版');
-  assert.ok(page.includes("scale: 3"), '3 倍截图 → 1080×1440');
-  assert.ok(page.includes('private async renderCardFile'), '保存与分享复用同一张渲染');
-  assert.ok(page.includes('systemShare.ShareController'), '走系统分享面板');
-  assert.ok(page.includes('systemShare.SharedRecord'), '分享记录用 SharedRecord');
-  assert.ok(page.includes('uniformTypeDescriptor.UniformDataType.JPEG'), '分享类型为 JPEG');
-  assert.ok(page.includes("'分享'"), '界面上有分享按钮');
-  assert.ok(page.includes('this.shareCard()'), '分享按钮接到 shareCard');
+  const bridge = readEts('services/BattleBridge.ets');
+  assert.ok(page.includes("$rawfile('battle-report/index.html')"), '战报走 Web 容器渲染');
+  assert.ok(page.includes('javaScriptProxy('), '容器注入原生桥');
+  assert.ok(bridge.includes('capturePage'), '导出走原生截图');
+  assert.ok(bridge.includes('systemShare.ShareController'), '走系统分享面板');
+  assert.ok(bridge.includes('systemShare.SharedRecord'), '分享记录用 SharedRecord');
+  assert.ok(bridge.includes("utd: 'general.png'"), '分享类型是 PNG');
+  const exportFlow = fs.readFileSync(
+    path.join(RESOURCES_DIR, 'rawfile', 'battle-report', 'src', 'export-flow.js'), 'utf8');
+  assert.ok(exportFlow.includes('width: 1080') && exportFlow.includes('height: 1440'),
+    '3:4 导出仍是 1080×1440');
 });
 test('EXP-REC-11 记录回看把分段连成一条线：暂停/丢星不再留断点', () => {
   const canvas = readEts('components/MapCanvas.ets');

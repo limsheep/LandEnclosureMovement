@@ -72,6 +72,8 @@ export class Tracker {
 
   private allowBackground: boolean = false;
   private backgroundTaskRunning: boolean = false;
+  /** 后台长时任务没跑起来：息屏后系统可能挂起进程，轨迹会断。 */
+  private backgroundLimited: boolean = false;
   private subscribed: boolean = false;
   private saving: boolean = false;
   private uploading: boolean = false;
@@ -152,6 +154,7 @@ export class Tracker {
     this.detector = new ClosureDetector(sport);
     this.status = STATUS_RECORDING;
     this.allowBackground = allowBackground;
+    this.backgroundLimited = false;
     store.pendingPreview = null;
     this.publish();
 
@@ -754,13 +757,48 @@ export class Tracker {
     const context = location.boundContext();
     if (context === null) {
       Logger.warn(TAG, 'no host context, continuous task skipped');
+      this.markBackgroundLimited(true);
       return;
+    }
+    // 息屏断点的根因通常是缺后台定位权限：用户之前拒过一次，长时任务起不来。
+    // 这里每次开局都补一次检查，缺就当场申请（系统弹窗），避免静默降级。
+    if (!(await location.hasBackgroundPermission())) {
+      Logger.warn(TAG, 'background permission missing, requesting');
+      await location.requestBackgroundPermission(context);
+      AppStorage.setOrCreate<boolean>('bg.permissionGranted',
+        await location.hasBackgroundPermission());
+      AppStorage.setOrCreate<boolean>('bg.permissionAsked', true);
     }
     const started = await location.startContinuousTask(context);
     this.backgroundTaskRunning = started;
+    this.markBackgroundLimited(!started);
     if (!started) {
       Logger.warn(TAG, 'continuous task refused, background recording limited');
     }
+  }
+
+  /** 后台长时任务是否处于受限状态（息屏可能断点）。 */
+  isBackgroundLimited(): boolean {
+    return this.backgroundLimited;
+  }
+
+  /** 前后台切换时补一次长时任务；已经有任务在跑则直接返回。 */
+  ensureContinuousTask(): void {
+    if (this.session === null || this.status === STATUS_IDLE) {
+      return;
+    }
+    if (this.backgroundTaskRunning) {
+      return;
+    }
+    this.runQuiet(this.startBackgroundTask(), 'ensureContinuousTask');
+  }
+
+  private markBackgroundLimited(limited: boolean): void {
+    if (this.backgroundLimited === limited) {
+      return;
+    }
+    this.backgroundLimited = limited;
+    this.publish();
   }
 
   private computeDurationS(now: number): number {

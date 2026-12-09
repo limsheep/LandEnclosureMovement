@@ -6,6 +6,7 @@ import { HomePage } from './HomePage';
 import { WorkoutPage } from './WorkoutPage';
 import { SettlementPage } from './SettlementPage';
 import { RecordDetailPage } from './RecordDetailPage';
+import { RecordsPage } from './RecordsPage';
 import { LeaderboardPage } from './LeaderboardPage';
 import { NotificationsPage } from './NotificationsPage';
 import { PrivacyPage } from './PrivacyPage';
@@ -27,6 +28,10 @@ import { CraftBenchPage } from './CraftBenchPage';
 import { VisualFixturePage } from './VisualFixturePage';
 import { MemberPage } from './MemberPage';
 import { ThemeService } from '../services/ThemeService';
+
+// 后台定位权限状态跨进程保留：缺权限会直接导致息屏断轨迹，启动时要能读到上次结果。
+PersistentStorage.persistProp<boolean>('bg.permissionAsked', false);
+PersistentStorage.persistProp<boolean>('bg.permissionGranted', false);
 
 /**
  * 唯一 @Entry 页面。登录页与三段主框架是导航根，其余页面压栈。
@@ -113,6 +118,8 @@ struct Index {
       SettlementPage()
     } else if (name === Nav.RECORD_DETAIL) {
       RecordDetailPage()
+    } else if (name === Nav.RECORDS) {
+      RecordsPage()
     } else if (name === Nav.LEADERBOARD) {
       LeaderboardPage()
     } else if (name === Nav.NOTIFICATIONS) {

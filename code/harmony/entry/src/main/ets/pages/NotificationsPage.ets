@@ -61,7 +61,15 @@ export struct NotificationsPage {
     const run = async (): Promise<void> => {
       try {
         const response = await ApiClient.get().notifications(FETCH_LIMIT);
-        this.items = this.applySettings(response.notifications);
+        // 服务端已按时间倒序；这里再排一次，保证「新通知在最上面」不被任何合并顺序打乱。
+        const sorted: NotificationItem[] = response.notifications.slice();
+        sorted.sort((a: NotificationItem, b: NotificationItem): number => {
+          if (a.occurredAt === b.occurredAt) {
+            return 0;
+          }
+          return a.occurredAt < b.occurredAt ? 1 : -1;
+        });
+        this.items = this.applySettings(sorted);
         this.groups = this.groupByDay(this.items);
         this.failed = false;
         AppStore.get().setUnread(response.unread);

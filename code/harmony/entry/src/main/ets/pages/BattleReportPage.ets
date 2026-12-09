@@ -6,6 +6,7 @@ import { Territory } from '../common/Types';
 import { TerritoryService } from '../services/TerritoryService';
 import { Logger } from '../utils/Logger';
 import { Nav } from '../services/Nav';
+import { FontSize } from '../common/Theme';
 
 const TAG: string = 'BattleReportPage';
 
@@ -57,13 +58,13 @@ export struct BattleReportPage {
         if (this.loading) {
           Column({ space: 12 }) {
             LoadingProgress().width(32).height(32).color(ThemeService.tokens().run);
-            Text('正在生成战报…').fontSize(13).fontColor(ThemeService.tokens().textTertiary)
+            Text('正在生成战报…').fontSize(FontSize.SMALL).fontColor(ThemeService.tokens().textTertiary)
           }
           .width('100%').height('100%').justifyContent(FlexAlign.Center)
         } else if (this.failed) {
           Column({ space: 14 }) {
-            Text('战报暂时打不开').fontSize(18).fontWeight(FontWeight.Medium)
-            Text('这块领地可能已被合并或删除。').fontSize(13).fontColor(ThemeService.tokens().textTertiary)
+            Text('战报暂时打不开').fontSize(FontSize.TITLE).fontWeight(FontWeight.Medium)
+            Text('这块领地可能已被合并或删除。').fontSize(FontSize.SMALL).fontColor(ThemeService.tokens().textTertiary)
             Button('重试').onClick(() => this.load())
           }
           .width('100%').height('100%').justifyContent(FlexAlign.Center)

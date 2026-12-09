@@ -199,7 +199,7 @@ export struct RecordDetailPage {
   /** 圈成了（有领地）才给分享入口：分享的是这块地的战报卡。 */
   private canShare(): boolean {
     const item = this.session;
-    return item !== null && item.territoryId.length > 0;
+    return item !== null && item.result === TerritoryResult.Granted && item.territoryId.length > 0;
   }
 
   private openBattleReport(): void {

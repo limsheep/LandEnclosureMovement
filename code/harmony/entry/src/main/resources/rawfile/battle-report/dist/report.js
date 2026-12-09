@@ -252,17 +252,18 @@
       }
     }
     async export(options) {
-      const result = await callMethod(this.native, "capture.export", options, 12e3);
+      const raw = await callMethod(this.native, "capturePage", "", 12e3);
+      const result = typeof raw === 'string' ? { dataUrl: raw } : raw;
       if (!(result == null ? void 0 : result.dataUrl)) {
         throw new BridgeError("EXPORT_EMPTY", "\u5BFC\u51FA\u7ED3\u679C\u4E3A\u7A7A");
       }
       return result;
     }
     async saveImage(dataUrl) {
-      return callMethod(this.native, "save.image", { dataUrl }, 8e3);
+      return callMethod(this.native, "saveImage", JSON.stringify({ dataUrl }), 8e3);
     }
     async shareImage(dataUrl, text) {
-      return callMethod(this.native, "share.image", { dataUrl, text }, 1e4);
+      return callMethod(this.native, "shareImage", JSON.stringify({ dataUrl, text }), 1e4);
     }
     async openNative(route) {
       return callMethod(this.native, "openNative", { route }, 5e3);
@@ -287,13 +288,13 @@
           map: ({ territoryId: territoryId2 }) => h5pro.invoke("battle.map", { territoryId: territoryId2 })
         },
         capture: {
-          export: (options) => h5pro.invoke("capture.export", options)
+          export: (options) => h5pro.invoke("capturePage", options)
         },
         save: {
-          image: ({ dataUrl }) => h5pro.invoke("save.image", { dataUrl })
+          image: ({ dataUrl }) => h5pro.invoke("saveImage", { dataUrl })
         },
         share: {
-          image: ({ dataUrl, text }) => h5pro.invoke("share.image", { dataUrl, text })
+          image: ({ dataUrl, text }) => h5pro.invoke("shareImage", { dataUrl, text })
         },
         openNative: ({ route }) => h5pro.invoke("openNative", { route }),
         track: (event, props) => h5pro.invoke("track", { event, props })
@@ -1031,6 +1032,7 @@
       return;
     }
     setButtonBusy(saveBtn, true, "\u6B63\u5728\u5BFC\u51FA\u2026");
+    console.log("[battle] save click");
     try {
       const result = await exportBattle({
         bridge,
@@ -1039,7 +1041,9 @@
         format: "3:4",
         scale: 3
       });
+      console.log("[battle] export ok", result.dataUrl.length);
       await bridge.saveImage(result.dataUrl);
+      console.log("[battle] save ok");
       toast("\u5DF2\u4FDD\u5B58\u5230\u76F8\u518C");
       bridge.track("battle_save", { format: "3:4", territoryId: state.battle.id });
     } catch (error) {
