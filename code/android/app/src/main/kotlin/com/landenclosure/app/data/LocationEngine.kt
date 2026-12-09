@@ -47,7 +47,18 @@ class LocationEngine(private val context: Context) {
             .mapNotNull { provider ->
                 runCatching { lm.getLastKnownLocation(provider) }.getOrNull()
             }
-        val best = candidates.maxByOrNull { it.time } ?: return null
+        val nowMs = System.currentTimeMillis()
+        val best = candidates
+            .map { it to (nowMs - it.time) }
+            .filter { (location, ageMs) ->
+                ageMs in 0..120_000 && (!location.hasAccuracy() || location.accuracy <= 100f)
+            }
+            .minByOrNull { (location, ageMs) ->
+                val acc = if (location.hasAccuracy()) location.accuracy.toDouble() else 80.0
+                acc + ageMs / 1000.0 * 1.5
+            }
+            ?.first
+            ?: return null
         return best.toFix()
     }
 
@@ -65,7 +76,11 @@ class LocationEngine(private val context: Context) {
             awaitClose { }
             return@callbackFlow
         }
-        lastKnown()?.let { trySend(it) }
+        val cached = lastKnown()
+        val nowMs = System.currentTimeMillis()
+        if (cached != null && nowMs - cached.timeMs <= 15_000 && cached.accuracy <= 30.0) {
+            trySend(cached)
+        }
         val listener = LocationListener { location -> trySend(location.toFix()) }
         for (provider in providers) {
             try {

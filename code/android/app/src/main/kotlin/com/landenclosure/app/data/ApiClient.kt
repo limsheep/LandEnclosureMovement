@@ -285,7 +285,8 @@ class ApiClient(private val settings: SettingsStore) {
         type: String,
         category: String,
         content: String,
-        images: List<FeedbackImagePayload> = emptyList()
+        images: List<FeedbackImagePayload> = emptyList(),
+        logText: String? = null
     ): FeedbackItem {
         val payload = buildJsonObject {
             put("type", type)
@@ -296,6 +297,9 @@ class ApiClient(private val settings: SettingsStore) {
             put("versionCode", BuildConfig.VERSION_CODE)
             put("osVersion", "Android ${android.os.Build.VERSION.RELEASE}")
             put("deviceModel", "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
+            if (!logText.isNullOrBlank()) {
+                put("logText", logText.take(65536))
+            }
             if (images.isNotEmpty()) {
                 put("images", buildJsonArray {
                     images.forEach { image ->

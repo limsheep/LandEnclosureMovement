@@ -296,10 +296,16 @@ fun WorkoutScreen(
         }
 
         if (showFinishConfirm) {
+            val stateText = when {
+                current.canClose && current.previewAreaM2 >= 100 -> "已围合，预览面积 ${"%.0f".format(current.previewAreaM2)} m²，结束后可生成领地。"
+                current.canClose -> "已围合，但面积只有 ${"%.0f".format(current.previewAreaM2)} m²，可能小于最小领地面积。"
+                current.needCloserM > 0 -> "还没有回到起点附近，距收口约 ${"%.0f".format(current.needCloserM)} m；现在结束会按未闭合记录保存。"
+                else -> "轨迹还不满足收口条件；现在结束会保存记录，但不会生成领地。"
+            }
             AppDialog(
-                title = "结束并结算？",
-                message = "结束后将按收口轨迹计算领地，没围合成闭合区域的里程只记入记录。",
-                confirmLabel = "结束",
+                title = "结束本次记录？",
+                message = "$stateText\n\n已记录 ${current.pointCount} 个点 · ${"%.2f".format(current.distanceM / 1000)} km。若服务端判定未闭合或面积不足，会明确提示原因。",
+                confirmLabel = "结束并结算",
                 onConfirm = {
                     showFinishConfirm = false
                     finishing = true

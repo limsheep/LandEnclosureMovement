@@ -1,6 +1,7 @@
 package com.landenclosure.app.ui.screens
 
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -184,7 +185,38 @@ fun FeedbackScreen(app: LandApp, onBack: () -> Unit, onOpenDetail: (String) -> U
         var category by remember { mutableStateOf("map") }
         var content by remember { mutableStateOf("") }
         var picked by remember { mutableStateOf<List<Uri>>(emptyList()) }
+        var logName by remember { mutableStateOf<String?>(null) }
+        var logText by remember { mutableStateOf<String?>(null) }
         val context = LocalContext.current
+        val pickLog = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri != null) {
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                }
+                val name = runCatching {
+                    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                        ?.use { cursor ->
+                            if (cursor.moveToFirst()) cursor.getString(0) else null
+                        }
+                }.getOrNull() ?: "运行日志.txt"
+                val text = runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        input.readBytes().toString(Charsets.UTF_8)
+                    }
+                }.getOrNull()
+                if (text.isNullOrBlank()) {
+                    error = "日志文件读取失败或为空"
+                } else {
+                    logName = name
+                    logText = text.take(65536)
+                }
+            }
+        }
         val pickImages = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.PickMultipleVisualMedia(ImageEncode.MAX_IMAGES)
         ) { uris ->
@@ -219,17 +251,25 @@ fun FeedbackScreen(app: LandApp, onBack: () -> Unit, onOpenDetail: (String) -> U
                         }
                     }
                     Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         listOf(
                             "map" to "地图与领地",
-                            "record" to "记录与结算",
+                            "location" to "定位",
+                            "settlement" to "记录与结算",
+                            "record" to "轨迹",
                             "login" to "账号与登录",
+                            "performance" to "闪退与卡顿",
                             "other" to "其它"
                         ).forEach { (code, label) ->
                             val selected = category == code
                             Box(
                                 modifier = Modifier
-                                    .weight(1f)
+                                    .width(92.dp)
                                     .height(34.dp)
                                     .clip(RoundedCornerShape(Radius.SM))
                                     .background(if (selected) tokens.accent else tokens.surfaceSunken)
@@ -323,6 +363,20 @@ fun FeedbackScreen(app: LandApp, onBack: () -> Unit, onOpenDetail: (String) -> U
                         style = type.micro,
                         color = tokens.textTertiary
                     )
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = logName ?: "附加运行日志（可选，txt/log）",
+                            style = type.micro,
+                            color = if (logName == null) tokens.textTertiary else tokens.ride,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = { if (logName == null) pickLog.launch(arrayOf("text/plain", "application/octet-stream")) else { logName = null; logText = null } }
+                        ) {
+                            Text(if (logName == null) "选择" else "移除", style = type.micro, color = tokens.ride)
+                        }
+                    }
                 }
             },
             confirmButton = {
@@ -347,11 +401,13 @@ fun FeedbackScreen(app: LandApp, onBack: () -> Unit, onOpenDetail: (String) -> U
                                 busy = false
                                 return@launch
                             }
-                            runCatching { app.api.submitFeedback(typeOf, category, content.trim(), payloads) }
+                            runCatching { app.api.submitFeedback(typeOf, category, content.trim(), payloads, logText) }
                                 .onSuccess {
                                     composing = false
                                     content = ""
                                     picked = emptyList()
+                                    logName = null
+                                    logText = null
                                     reload()
                                 }
                                 .onFailure { error = it.message ?: "提交失败" }

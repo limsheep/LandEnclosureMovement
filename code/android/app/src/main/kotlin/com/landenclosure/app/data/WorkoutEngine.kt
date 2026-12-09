@@ -243,6 +243,11 @@ class WorkoutEngine(
 
         val points = _points.value
         val last = points.lastOrNull()
+        if (last == null) {
+            // 起点必须是新鲜的高精度点，避免把缓存里的旧位置当成起跑点。
+            val ageMs = System.currentTimeMillis() - fix.timeMs
+            if (fix.accuracy > 30.0 || ageMs !in -60_000..10_000) return
+        }
         if (last != null) {
             val gapM = Geo.distance(last.lat, last.lng, fix.lat, fix.lng)
             val gapMs = max(0, fix.timeMs - last.tMs)

@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import com.landenclosure.app.LandApp
 import com.landenclosure.app.MainActivity
@@ -23,10 +24,14 @@ import kotlinx.coroutines.launch
 class WorkoutService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onCreate() {
         super.onCreate()
         createChannel()
+        wakeLock = (getSystemService(POWER_SERVICE) as PowerManager)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "landenclosure:workout")
+            .apply { setReferenceCounted(false); acquire(6 * 60 * 60 * 1000L) }
         startForegroundCompat(buildNotification(null))
         val engine = (application as LandApp).workout
         scope.launch {
@@ -45,6 +50,8 @@ class WorkoutService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        wakeLock?.let { if (it.isHeld) it.release() }
+        wakeLock = null
         scope.cancel()
         super.onDestroy()
     }
