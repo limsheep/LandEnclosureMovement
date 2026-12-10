@@ -111,11 +111,10 @@ export struct FeedbackHistoryPage {
       }
 
       Row() {
-        // 时间是数据：让出宽度，挤的时候折行（最多两行），不做省略号。
+        // 时间是数据：让出宽度，挤的时候折行；不设行数上限、不做省略号（截断比难看严重）。
         Text(FeedbackLabels.time(item.createdAt))
           .fontSize(FontSize.MICRO)
           .fontColor(ThemeService.tokens().textSecondary)
-          .maxLines(2)
           .layoutWeight(1)
         // 下钻箭头固定槽位：槽位常驻 20vp，箭头 16vp 贴齐卡片 14vp 内边距。
         // 「查看详情 + 箭头」整组不参与压缩：四个字和箭头永远完整，挤不到、也截不掉。
