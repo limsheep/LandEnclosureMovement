@@ -123,18 +123,29 @@ fun normalizeHeading(degrees: Double): Double {
     return value
 }
 
-/** 将米制距离格式化为「米 / 公里」。 */
+/**
+ * 将米制距离格式化为「米 / 公里」。
+ * 与 HarmonyOS `Format.distance` 完全一致：不足 1 km 取整米，否则两位小数公里。
+ */
 fun formatDistance(meters: Double): String = when {
-    meters < 1000 -> "${meters.toInt()} m"
-    meters < 10000 -> String.format("%.2f km", meters / 1000)
-    else -> String.format("%.1f km", meters / 1000)
+    meters < 1000 -> "${Math.round(meters)} m"
+    else -> String.format("%.2f km", meters / 1000)
 }
 
-/** 面积格式化为「平方米 / 平方公里」，与 HarmonyOS 文案一致。 */
-fun formatArea(areaM2: Double): String = when {
-    areaM2 < 10000 -> "${areaM2.toInt()} m²"
-    else -> String.format("%.2f km²", areaM2 / 1000000)
+/**
+ * 面积格式化为「平方米 / 平方公里」。
+ * 与 HarmonyOS `Format.area` 完全一致：先四舍五入到整平方米（不截断），
+ * 小于 10,000 m² 用带千分位的整数平方米，否则用两位小数平方公里。
+ */
+fun formatArea(areaM2: Double): String {
+    val value = Math.round(areaM2.coerceAtLeast(0.0))
+    if (value < 10000) {
+        return "${thousands(value)} m²"
+    }
+    return String.format("%.2f km²", value / 1_000_000.0)
 }
+
+private fun thousands(value: Long): String = String.format(java.util.Locale.US, "%,d", value)
 
 fun formatDuration(seconds: Double): String {
     val total = seconds.toLong().coerceAtLeast(0)

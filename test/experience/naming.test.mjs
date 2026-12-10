@@ -193,4 +193,17 @@ test('EXP-NAME-05 整块划转保留名字，新主人与公众都能看到编�
   assert.ok(types.includes('renamed'));
   assert.ok(types.includes('created') || types.includes('transferred'));
   assertAreaClose(publicDetail.territory.areaM2, 30000, 0.03);
+
+  // 编年史要能说出「谁」：改名者、划转前后主人、创建者都要有昵称
+  const renamed = publicDetail.territory.lineageEvents.find((event) => event.type === 'renamed');
+  assert.equal(renamed.nickname, '命名的原主', '改名事件要带改名者昵称');
+  const transferred = publicDetail.territory.lineageEvents.find((event) => event.type === 'transferred');
+  if (transferred) {
+    assert.ok(transferred.fromNickname.length > 0, '划转事件要带前主人昵称');
+    assert.equal(transferred.toNickname, '夺取者', '划转事件要带新主人昵称');
+  }
+  const created = publicDetail.territory.lineageEvents.find((event) => event.type === 'created');
+  if (created) {
+    assert.ok(created.nickname.length > 0, '首次落印要带创建者昵称');
+  }
 });

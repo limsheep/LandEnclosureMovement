@@ -139,6 +139,22 @@ export struct TerritorySheet {
     return '领地发生变化';
   }
 
+  /** 编年史里的「谁」：划转前后主人 / 创建者 / 改名者。 */
+  private eventActor(event: TerritoryLineageEvent): string {
+    if (event.type === 'transferred') {
+      const from = event.fromNickname.length > 0 ? event.fromNickname : '前主人';
+      const to = event.toNickname.length > 0 ? event.toNickname : '新主人';
+      return from + ' → ' + to;
+    }
+    if (event.type === 'absorbed') {
+      return event.nickname.length > 0 ? '原主人 ' + event.nickname : '';
+    }
+    if (event.nickname.length === 0) {
+      return '';
+    }
+    return event.type === 'created' ? '由 ' + event.nickname + ' 落印' : '由 ' + event.nickname;
+  }
+
   @Builder
   chronicle() {
     Column({ space: Space.S }) {
@@ -173,7 +189,9 @@ export struct TerritorySheet {
               Column({ space: 1 }) {
                 AppText({ text: this.eventLabel(event), role: 'bodySmall', color: this.tokens().text })
                 AppText({
-                  text: Format.chineseDate(event.at),
+                  text: this.eventActor(event).length > 0 ?
+                    Format.chineseDate(event.at) + ' · ' + this.eventActor(event) :
+                    Format.chineseDate(event.at),
                   role: 'micro',
                   color: this.tokens().textTertiary
                 })

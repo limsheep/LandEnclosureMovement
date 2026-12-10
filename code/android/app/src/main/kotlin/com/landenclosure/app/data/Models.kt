@@ -124,7 +124,10 @@ data class LineageEvent(
     val areaM2: Double = 0.0,
     val userId: String? = null,
     val fromUserId: String? = null,
-    val toUserId: String? = null
+    val toUserId: String? = null,
+    val nickname: String = "",
+    val fromNickname: String = "",
+    val toNickname: String = ""
 ) {
     fun title(): String = when (type) {
         "created" -> "第一次落印"
@@ -139,6 +142,14 @@ data class LineageEvent(
         type == "absorbed" && areaM2 > 0 -> "吸收面积 ${formatArea(areaM2)}"
         type == "transferred" && areaM2 > 0 -> "划转面积 ${formatArea(areaM2)}"
         else -> ""
+    }
+
+    /** 编年史里的「谁」：划转前后主人 / 创建者 / 改名者 / 换徽记者。 */
+    fun actor(): String = when (type) {
+        "transferred" -> "${fromNickname.ifBlank { "前主人" }} → ${toNickname.ifBlank { "新主人" }}"
+        "absorbed" -> if (nickname.isNotBlank()) "原主人 $nickname" else ""
+        "created" -> if (nickname.isNotBlank()) "由 $nickname 落印" else ""
+        else -> if (nickname.isNotBlank()) "由 $nickname" else ""
     }
 }
 

@@ -58,7 +58,7 @@ test('EXP-REC-18 鸿蒙记录详情：分享按钮同样只看 granted + territo
 });
 
 test('EXP-MINE-10 安卓面积单位统一「平方千米」，不再出现公顷', () => {
-  const area = GEO.split('fun formatArea(areaM2: Double): String = when {')[1].split('fun formatDuration')[0];
+  const area = GEO.split('fun formatArea(areaM2: Double): String {')[1].split('private fun thousands')[0];
   assert.ok(!area.includes('公顷'), 'formatArea 里不能再有公顷');
   assert.ok(area.includes('km²'), '大面积用 km²');
   assert.ok(area.includes('m²'), '小面积仍用 m²');

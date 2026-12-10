@@ -86,6 +86,11 @@ export class TerritoryLineageEvent {
   lineageId: string = '';
   userId: string = '';
   areaM2: number = 0;
+  /** 服务端按 userId 回填的昵称：创建者 / 改名者 / 换徽记者 / 被并入领地的旧主人。 */
+  nickname: string = '';
+  /** 整块划转的前后主人昵称。 */
+  fromNickname: string = '';
+  toNickname: string = '';
 }
 
 export class Territory {

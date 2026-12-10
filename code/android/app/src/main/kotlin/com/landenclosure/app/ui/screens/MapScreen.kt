@@ -514,7 +514,7 @@ private fun TerritorySheet(
         Row(modifier = Modifier.fillMaxWidth()) {
             StatBlock("面积", formatArea(territory.areaM2), Modifier.weight(1f))
             StatBlock("归属", if (isMine) "我的" else "他人的", Modifier.weight(1f))
-            StatBlock("收口", "${territory.revision} 次", Modifier.weight(1f))
+            StatBlock("版本", "第 ${territory.revision} 版", Modifier.weight(1f))
         }
         Spacer(Modifier.height(16.dp))
         DividerLine()

@@ -352,7 +352,7 @@ export function planSettlement({ store, user, session, geometry, areaM2, nowIso,
       areaM2: mergedArea,
       acquiredAt: nowIso,
       updatedAt: nowIso,
-      lineageEvents: [{ at: nowIso, type: 'created' }]
+      lineageEvents: [{ at: nowIso, type: 'created', userId: user.id }]
     } : null,
     ledger,
     notifications,

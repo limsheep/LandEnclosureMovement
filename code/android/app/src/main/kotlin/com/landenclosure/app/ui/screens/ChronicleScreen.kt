@@ -93,7 +93,7 @@ fun ChronicleScreen(
                     color = tokens.text
                 )
                 Text(
-                    text = "${Sport.from(current.sport).label} · ${formatArea(current.areaM2)} · 收口 ${current.revision} 次",
+                    text = "${Sport.from(current.sport).label} · ${formatArea(current.areaM2)} · 第 ${current.revision} 版",
                     style = type.bodySmall,
                     color = tokens.textSecondary
                 )
@@ -161,7 +161,12 @@ private fun ChronicleRow(event: LineageEvent, accent: Color, isLast: Boolean) {
             if (detail.isNotBlank()) {
                 Text(text = detail, style = type.micro, color = tokens.textSecondary)
             }
-            Text(text = formatDateTime(event.at), style = type.micro, color = tokens.textTertiary)
+            val actor = event.actor()
+            Text(
+                text = if (actor.isNotBlank()) "${formatDateTime(event.at)} · $actor" else formatDateTime(event.at),
+                style = type.micro,
+                color = tokens.textTertiary
+            )
         }
     }
 }

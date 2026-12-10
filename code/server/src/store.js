@@ -924,6 +924,24 @@ export function createStore({ filePath = null, avatarDir = null, pgPrimary = nul
       return fallback;
     },
 
+    /** 编年史事件补上「谁」：写入时未必有昵称，读取时按 userId 回填，旧数据也能显示。 */
+    lineageEventsView(events) {
+      const list = clone(Array.isArray(events) ? events : []);
+      return list.map((event) => {
+        const view = { ...event };
+        if (typeof event.userId === 'string' && event.userId.length > 0) {
+          view.nickname = this.displayName(event.userId, event.nickname ?? '');
+        }
+        if (typeof event.fromUserId === 'string' && event.fromUserId.length > 0) {
+          view.fromNickname = this.displayName(event.fromUserId, event.fromNickname ?? '');
+        }
+        if (typeof event.toUserId === 'string' && event.toUserId.length > 0) {
+          view.toNickname = this.displayName(event.toUserId, event.toNickname ?? '');
+        }
+        return view;
+      });
+    },
+
     territoryView(territory) {
       return {
         id: territory.id,
@@ -932,7 +950,7 @@ export function createStore({ filePath = null, avatarDir = null, pgPrimary = nul
         emblem: territory.emblem ?? '',
         renamedAt: territory.renamedAt ?? null,
         revision: territory.revision ?? 1,
-        lineageEvents: clone(Array.isArray(territory.lineageEvents) ? territory.lineageEvents : []),
+        lineageEvents: this.lineageEventsView(territory.lineageEvents),
         sport: territory.sport,
         owner: publicUser(db.users[territory.userId]),
         areaM2: round(territory.areaM2),

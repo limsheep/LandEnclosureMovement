@@ -69,6 +69,38 @@ export struct ChroniclePage {
     return '';
   }
 
+  /** 编年史里的「谁」：创建者、划转前后的主人、改名 / 换徽记的人。 */
+  private eventActor(event: TerritoryLineageEvent): string {
+    if (event.type === 'transferred') {
+      const from = event.fromNickname.length > 0 ? event.fromNickname : '前主人';
+      const to = event.toNickname.length > 0 ? event.toNickname : '新主人';
+      return from + ' → ' + to;
+    }
+    if (event.type === 'absorbed') {
+      return event.nickname.length > 0 ? '原主人 ' + event.nickname : '';
+    }
+    if (event.nickname.length === 0) {
+      return '';
+    }
+    if (event.type === 'created') {
+      return '由 ' + event.nickname + ' 落印';
+    }
+    return '由 ' + event.nickname;
+  }
+
+  private eventMeta(event: TerritoryLineageEvent): string {
+    const parts: string[] = [Format.chineseDate(event.at)];
+    const detail = this.eventDetail(event);
+    if (detail.length > 0) {
+      parts.push(detail);
+    }
+    const actor = this.eventActor(event);
+    if (actor.length > 0) {
+      parts.push(actor);
+    }
+    return parts.join(' · ');
+  }
+
   @Builder
   titleBar() {
     Row() {
@@ -163,7 +195,7 @@ export struct ChroniclePage {
                           .fontSize(FontSize.SMALL)
                           .fontColor(ThemeService.tokens().text)
                           .width('100%')
-                        Text(Format.chineseDate(event.at) + '  ' + this.eventDetail(event))
+                        Text(this.eventMeta(event))
                           .fontSize(FontSize.MICRO)
                           .fontColor(ThemeService.tokens().textSecondary)
                           .width('100%')
