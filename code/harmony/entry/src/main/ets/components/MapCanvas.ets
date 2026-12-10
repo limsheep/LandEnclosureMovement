@@ -149,11 +149,15 @@ export class MapBridge {
       return;
     }
     this.eventManager.on('polygonClick', (polygon: map.MapPolygon) => {
-      for (const overlay of this.territories) {
-        if (overlay.polygon === polygon) {
-          this.onTerritoryClick(overlay.territoryId);
-          return;
+      try {
+        for (const overlay of this.territories) {
+          if (overlay.polygon === polygon) {
+            this.onTerritoryClick(overlay.territoryId);
+            return;
+          }
         }
+      } catch (error) {
+        Logger.error(TAG, 'polygonClick failed: ' + JSON.stringify(error));
       }
     });
     this.eventManager.on('cameraIdle', () => {
@@ -499,7 +503,13 @@ export class MapBridge {
     this.labelRects = [];
     const candidates: LabelCandidate[] = [];
     for (const territory of list) {
-      const own = territory.owner.id === ownUserId;
+      // 服务端用户被删除时 owner 可能是 null；旧缓存也可能没有 owner 字段。
+      // 这里必须容错，否则地图一渲染就闪退。
+      const owner = territory.owner;
+      const own = owner !== null && owner !== undefined && owner.id === ownUserId;
+      if (territory.geometry === null || territory.geometry === undefined) {
+        continue;
+      }
       this.addTerritoryPolygons(territory.geometry, territory.id, sport, own, false, seq);
       const ring = MapBridge.outerRing(territory.geometry);
       if (ring.length > 2) {
@@ -509,12 +519,12 @@ export class MapBridge {
           markersLeft--;
         }
         // UX 2.2：自己的命名领地优先；其余按缩放阈值进入候选，再做屏幕空间避让。
-        if (labelsEnabled && territory.name.length > 0 &&
+        if (labelsEnabled && (territory.name ?? '').length > 0 &&
           this.lastZoom >= (own ? 12 : 15)) {
           const candidate = new LabelCandidate();
           candidate.latitude = center.latitude;
           candidate.longitude = center.longitude;
-          candidate.text = territory.name;
+          candidate.text = territory.name ?? '';
           candidate.own = own;
           candidates.push(candidate);
         }

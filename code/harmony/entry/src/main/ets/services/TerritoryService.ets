@@ -1,4 +1,4 @@
-import { Geometry, Sport, Territory, TerritoryListResponse } from '../common/Types';
+import { Geometry, Sport, Territory, TerritoryListResponse, User } from '../common/Types';
 import { ApiClient } from './ApiClient';
 import { AppStore } from './AppStore';
 import { AuthService } from './AuthService';
@@ -55,6 +55,7 @@ export class TerritoryService {
       }
       const list: Territory[] = [];
       for (const territory of cached.territories) {
+        this.hydrateTerritory(territory);
         territory.geometry = this.normalizeGeometry(territory.geometry);
         list.push(territory);
       }
@@ -76,6 +77,7 @@ export class TerritoryService {
       }
       const list: Territory[] = [];
       for (const territory of response.territories) {
+        this.hydrateTerritory(territory);
         territory.geometry = this.normalizeGeometry(territory.geometry);
         list.push(territory);
       }
@@ -109,6 +111,7 @@ export class TerritoryService {
   async detail(id: string): Promise<Territory> {
     try {
       const territory = await ApiClient.get().territory(id);
+      this.hydrateTerritory(territory);
       territory.geometry = this.normalizeGeometry(territory.geometry);
       return territory;
     } catch (error) {
@@ -216,10 +219,29 @@ export class TerritoryService {
     return 0;
   }
 
+  /** 缓存/接口字段缺失时补齐，避免地图或领地卡片读 owner/lineageEvents 闪退。 */
+  private hydrateTerritory(territory: Territory): void {
+    if (territory.owner === null || territory.owner === undefined) {
+      territory.owner = new User();
+    }
+    if (territory.lineageEvents === null || territory.lineageEvents === undefined) {
+      territory.lineageEvents = [];
+    }
+    if (territory.name === null || territory.name === undefined) {
+      territory.name = '';
+    }
+    if (territory.emblem === null || territory.emblem === undefined) {
+      territory.emblem = '';
+    }
+  }
+
   /** 与 ApiClient 相同的兼容处理：Polygon 包一层转 MultiPolygon。 */
   private normalizeGeometry(raw: Geometry): Geometry {
     const geometry = new Geometry();
     geometry.type = 'MultiPolygon';
+    if (raw === null || raw === undefined) {
+      return geometry;
+    }
     if (raw.type === 'Polygon') {
       const polygon = JSON.parse(JSON.stringify(raw)) as PolygonGeometry;
       if (polygon.coordinates.length > 0) {

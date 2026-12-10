@@ -47,18 +47,23 @@ export struct TerritorySheet {
 
   private isMine(): boolean {
     const user = AppStore.get().user;
-    return user !== null && user.id === this.territory.owner.id;
+    const owner = this.territory.owner;
+    return user !== null && owner !== null && owner !== undefined && user.id === owner.id;
   }
 
   private nameLabel(): string {
-    return this.territory.name.length > 0 ? this.territory.name : '未命名领地';
+    return (this.territory.name ?? '').length > 0 ? this.territory.name : '未命名领地';
   }
 
   private ownerLabel(): string {
     if (this.isMine()) {
       return '我的领地';
     }
-    return this.territory.owner.nickname + ' · ' + this.territory.owner.shortCode;
+    const owner = this.territory.owner;
+    if (owner === null || owner === undefined) {
+      return '已注销的跑者';
+    }
+    return (owner.nickname ?? '跑者') + ' · ' + (owner.shortCode ?? '');
   }
 
   private acquiredLabel(): string {

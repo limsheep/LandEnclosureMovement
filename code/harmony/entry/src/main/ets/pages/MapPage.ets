@@ -1504,7 +1504,10 @@ export struct MapPage {
             this.onCameraIdle(bbox, zoom);
           },
           onTerritoryClick: (id: string) => {
-            this.openTerritory(id);
+            this.openTerritory(id).catch((error: Object) => {
+              Logger.error(TAG, 'open territory failed: ' + JSON.stringify(error));
+              this.toast(Copy.territoryGone());
+            });
           },
           onUserDrag: () => {
             this.onUserDrag();
