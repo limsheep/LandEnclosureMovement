@@ -115,17 +115,30 @@ export struct FeedbackHistoryPage {
           .fontSize(FontSize.MICRO)
           .fontColor(ThemeService.tokens().textSecondary)
         Blank()
-        Text('查看详情')
-          .fontSize(FontSize.CAPTION)
-          .fontColor(ThemeService.tokens().text)
-          .height(28)
-          .padding({ left: 8, right: 8 })
-          .onClick(() => {
-            this.openDetail(item);
-          })
-        AppIcon({ name: 'chevronRight', iconSize: 18, color: ThemeService.tokens().textSecondary })
+        // 下钻箭头固定槽位：槽位常驻 20vp，箭头 16vp 贴齐卡片 14vp 内边距。
+        // 箭头不参与内容宽度计算，文字只省略不顶箭头；「文字 + 箭头」是同一个点击区。
+        Row({ space: 8 }) {
+          Text('查看详情')
+            .fontSize(FontSize.CAPTION)
+            .fontColor(ThemeService.tokens().text)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .constraintSize({ minHeight: 28 })
+          Column() {
+            AppIcon({ name: 'chevronRight', iconSize: 16, color: ThemeService.tokens().textSecondary })
+          }
+          .width(20)
+          .alignItems(HorizontalAlign.End)
+          .flexShrink(0)
+        }
+        .constraintSize({ minWidth: 44, minHeight: 28 })
+        .alignItems(VerticalAlign.Center)
+        .onClick(() => {
+          this.openDetail(item);
+        })
       }
       .width('100%')
+      .alignItems(VerticalAlign.Center)
     }
     .width('100%')
     .padding(14)
