@@ -6,6 +6,7 @@ import { GeoFix, LocationService } from '../services/LocationService';
 import { Nav } from '../services/Nav';
 import { TerritoryService } from '../services/TerritoryService';
 import { BattleMapStore } from '../services/BattleMapStore';
+import { BattleBridge } from '../services/BattleBridge';
 import { SyncService } from '../services/SyncService';
 import { EmblemItem } from '../services/ApiModels';
 import { Tracker } from '../services/Tracker';
@@ -546,12 +547,17 @@ export struct MapPage {
 
   private async loadTerritories(bbox: number[] | null, zoom: number): Promise<void> {
     if (bbox === null || bbox.length !== 4) {
+      Logger.warn(TAG, 'territory load skipped: empty viewport');
       return;
     }
     const seq = ++this.loadSeq;
     this.loading = true;
+    Logger.info(TAG, 'territory load start sport=' + this.sport.toString() + ' zoom=' + zoom.toFixed(2) +
+      ' bbox=' + bbox.join(',') + ' seq=' + seq.toString());
     try {
       await TerritoryService.get().load(this.sport, bbox, zoom);
+      const count: number = AppStore.get().territories.length;
+      Logger.info(TAG, 'territory load ok count=' + count.toString() + ' seq=' + seq.toString());
       if (seq === this.loadSeq) {
         this.loadFailed = false;
         this.redrawTerritories();
@@ -970,6 +976,7 @@ export struct MapPage {
 
   private openBattleReport(id: string): void {
     Nav.params.territoryId = id;
+    Logger.info(TAG, 'battle report tap id=' + id);
     // 先把当前地图拍下来，战报卡里可选地把真实地图裁进领地轮廓。
     const run = async (): Promise<void> => {
       BattleMapStore.put(null);
@@ -981,6 +988,7 @@ export struct MapPage {
 
   private async captureForBattleReport(id: string): Promise<void> {
     const bridge = this.bridge;
+    Logger.info(TAG, 'battle map capture start id=' + id + ' bridge=' + (bridge !== null).toString());
     if (bridge === null) {
       Logger.warn(TAG, 'battle map capture skipped: map not ready');
       return;
@@ -994,18 +1002,43 @@ export struct MapPage {
       }
     }
     if (territory === null) {
-      Logger.warn(TAG, 'battle map capture skipped: territory not found');
-      return;
+      // 从地籍弹层进入时当前视野可能没有这块地（AppStore 为空），按 id 取一次详情。
+      try {
+        territory = await TerritoryService.get().detail(id);
+      } catch (error) {
+        Logger.warn(TAG, 'battle map capture skipped: territory detail failed ' + JSON.stringify(error));
+        return;
+      }
     }
     // 先把这块地完整放进视野，否则截到的图里轮廓有一半在屏幕外，裁出来是黑的。
-    bridge.fitGeometry(territory.geometry, 120);
-    await new Promise<void>((resolve) => {
-      setTimeout(() => {
-        resolve();
-      }, 800);
-    });
-    const capture = await bridge.captureTerritory(Geo.outerRing(territory.geometry));
-    BattleMapStore.put(capture);
+    // 镜头动画不定长：等 cameraIdle，最多 3 次（每次失败再 fit 一次），不再固定等待。
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      bridge.fitGeometry(territory.geometry, 120 + attempt * 24);
+      const idle: boolean = await bridge.waitForCameraIdle(1500);
+      if (!idle) {
+        Logger.warn(TAG, 'battle map camera idle timeout attempt=' + attempt.toString());
+        await new Promise<void>((resolve) => {
+          setTimeout(() => {
+            resolve();
+          }, 300);
+        });
+      }
+      const capture = await bridge.captureTerritory(Geo.outerRing(territory.geometry));
+      if (capture !== null) {
+        BattleMapStore.put(capture);
+        await new BattleBridge().prepareMap();
+        Logger.info(TAG, 'battle map capture ok attempt=' + attempt.toString());
+        return;
+      }
+      Logger.warn(TAG, 'battle map capture retry attempt=' + attempt.toString());
+      await new Promise<void>((resolve) => {
+        setTimeout(() => {
+          resolve();
+        }, 300);
+      });
+    }
+    BattleMapStore.put(null);
+    Logger.warn(TAG, 'battle map capture failed after retries');
   }
 
   private async renameTerritory(id: string, name: string): Promise<Territory> {

@@ -38,21 +38,94 @@ export class BattleBridge {
   async capturePage(_options: string): Promise<string> {
     Logger.info(TAG, 'capturePage start');
     const snapshot = await componentSnapshot.get('battleWeb');
-    const packer = image.createImagePacker();
-    const buffer: ArrayBuffer = await packer.packing(snapshot, { format: 'image/png', quality: 100 });
-    const base64: string = new util.Base64Helper().encodeToStringSync(new Uint8Array(buffer));
-    Logger.info(TAG, 'capturePage ok ' + base64.length);
-    return 'data:image/png;base64,' + base64;
-  }
-  async getMap(id: string): Promise<string> {
-    const capture = BattleMapStore.read();
-    if (capture === null || capture.image === null) {
-      return '{}';
+    const info = snapshot.getImageInfoSync();
+    // H5 设计视口宽 360，导出前已 scrollIntoView，卡面从视口顶部开始。
+    let rectWidth: number = 0;
+    let rectHeight: number = 0;
+    let rectX: number = 0;
+    try {
+      const rect = JSON.parse(_options) as Record<string, number>;
+      rectWidth = Math.round(Number(rect.width) || 0);
+      rectHeight = Math.round(Number(rect.height) || 0);
+      rectX = Math.round(Number(rect.x) || 0);
+    } catch (error) {
+      Logger.warn(TAG, 'capturePage rect parse failed ' + JSON.stringify(error));
+    }
+    const scale: number = info.size.width / 360;
+    if (rectWidth > 0 && rectHeight > 0) {
+      const x: number = Math.max(0, Math.min(info.size.width - 1, Math.round(rectX * scale)));
+      const y: number = 0;
+      const w: number = Math.min(info.size.width - x, Math.round(rectWidth * scale));
+      const h: number = Math.min(info.size.height, Math.round(rectHeight * scale));
+      if (w > 0 && h > 0) {
+        try {
+          await snapshot.crop({ x: x, y: y, size: { width: w, height: h } });
+        } catch (error) {
+          Logger.warn(TAG, 'capturePage crop failed, keep full page ' + JSON.stringify(error));
+        }
+      }
+    }
+    const cropped = snapshot.getImageInfoSync();
+    if (cropped.size.width > 600) {
+      const ratio: number = 600 / cropped.size.width;
+      await snapshot.scale(ratio, ratio);
     }
     const packer = image.createImagePacker();
-    const buffer: ArrayBuffer = await packer.packing(capture.image, { format: 'image/png', quality: 100 });
+    const buffer: ArrayBuffer = await packer.packing(snapshot, { format: 'image/jpeg', quality: 65 });
     const base64: string = new util.Base64Helper().encodeToStringSync(new Uint8Array(buffer));
-    return JSON.stringify({ dataUrl: 'data:image/png;base64,' + base64 });
+    Logger.info(TAG, 'capturePage ok bytes=' + base64.length.toString() +
+      ' size=' + snapshot.getImageInfoSync().size.width.toString() + 'x' + snapshot.getImageInfoSync().size.height.toString());
+    return 'data:image/jpeg;base64,' + base64;
+  }
+  /** 地图页截图后调用：把 PixelMap 编码成 H5 可直接用的 JSON 串，避免异步桥回传被截断。 */
+  async prepareMap(): Promise<void> {
+    const capture = BattleMapStore.read();
+    if (capture === null || capture.image === null) {
+      Logger.info(TAG, 'prepareMap empty');
+      return;
+    }
+    const packer = image.createImagePacker();
+    const info = capture.image.getImageInfoSync();
+    let width: number = capture.width > 0 ? capture.width : info.size.width;
+    let height: number = capture.height > 0 ? capture.height : info.size.height;
+    // 600 宽 JPEG q50 约 40KB；异步桥 >100KB 会截断，同步桥也不宜传大串。
+    if (width > 600) {
+      const ratio: number = 600 / width;
+      try {
+        await capture.image.scale(ratio, ratio);
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
+      } catch (error) {
+        Logger.warn(TAG, 'prepareMap scale failed, keep original ' + JSON.stringify(error));
+      }
+    }
+    const buffer: ArrayBuffer = await packer.packing(capture.image, { format: 'image/jpeg', quality: 50 });
+    const base64: string = new util.Base64Helper().encodeToStringSync(new Uint8Array(buffer));
+    capture.width = width;
+    capture.height = height;
+    capture.payload = JSON.stringify({
+      dataUrl: 'data:image/jpeg;base64,' + base64,
+      points: capture.points,
+      width: width,
+      height: height
+    });
+    Logger.info(TAG, 'prepareMap ok points=' + capture.points.length.toString() +
+      ' size=' + width.toString() + 'x' + height.toString() + ' bytes=' + base64.length.toString());
+  }
+
+  /** 同步方法：H5 await 一个字符串也能拿到值，避免 asyncMethodList 的回传限制。 */
+  getMap(id: string): string {
+    const capture = BattleMapStore.read();
+    if (capture === null || capture.payload.length === 0) {
+      Logger.info(TAG, 'getMap empty ' + id);
+      this.debugLog('getMap empty ' + id);
+      return '{}';
+    }
+    Logger.info(TAG, 'getMap ok points=' + capture.points.length.toString() +
+      ' size=' + capture.width.toString() + 'x' + capture.height.toString());
+    this.debugLog('getMap ok points=' + capture.points.length.toString() +
+      ' size=' + capture.width.toString() + 'x' + capture.height.toString());
+    return capture.payload;
   }
   back(): void {
     Nav.pop();
@@ -60,6 +133,22 @@ export class BattleBridge {
 
   track(event: string, props: string): void {
     Logger.info(TAG, 'track ' + event + ' ' + props);
+    this.debugLog('track ' + event + ' ' + props);
+  }
+
+  /** 战报底图联调：日志会被地图 SDK 冲掉，关键结果另写 cache 文件。 */
+  private debugLog(line: string): void {
+    if (!this.context) {
+      return;
+    }
+    try {
+      const path: string = this.context.cacheDir + '/battle_map_debug.log';
+      const file = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.APPEND);
+      fs.writeSync(file.fd, Date.now().toString() + ' ' + line + '\n');
+      fs.closeSync(file);
+    } catch (error) {
+      Logger.warn(TAG, 'debugLog failed ' + JSON.stringify(error));
+    }
   }
 
   private async writeTempPng(dataUrl: string): Promise<string> {

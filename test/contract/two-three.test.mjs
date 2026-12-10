@@ -4,7 +4,7 @@
  * 对应用例：EXP-REC-13、EXP-REC-14、EXP-MAP-17、EXP-MAP-18、EXP-CITY-03、
  * EXP-EMPTY-01、EXP-MINE-08/09、EXP-SEASON-03、EXP-LEAD-03、EXP-SET-02、
  * EXP-REC-15/16、EXP-THEME-04、EXP-TRACK-06、EXP-MAP-19、EXP-OFFLINE-02/03、EXP-RULE-01/02/03、
- * EXP-BATTLE-02/03/04/05。
+ * EXP-BATTLE-02/03/04/05/06。
  * 只守结构：文案入口、折叠阈值、可关提示、跟随与离线的接线；
  * 视觉效果与真机操作由截图和人工清单覆盖。
  */
@@ -297,3 +297,29 @@ test('EXP-BATTLE-05 圈内地图：先从地图页拍干净的底图，再按轮
   const canvas = readEts('components/MapCanvas.ets');
   assert.ok(canvas.includes('shotMode'), '拍照模式不画叠层');
 });
+
+test('EXP-BATTLE-06 圈内地图契约：getMap 带 points/width/height，截图等 cameraIdle 并按 3 次重试', () => {
+  const bridge = readEts('services/BattleBridge.ets');
+  assert.ok(bridge.includes('points: capture.points'), 'getMap 必须把归一化轮廓交给 H5');
+  assert.ok(bridge.includes('width: width') && bridge.includes('height: height'),
+    'getMap 必须带截图真实像素宽高，H5 靠它保持横纵比');
+  assert.ok(bridge.includes('getImageInfoSync()'), '宽高要能从 PixelMap 兜底取到');
+  assert.ok(bridge.includes("format: 'image/jpeg'") && bridge.includes('quality: 50'),
+    '底图回传用 JPEG q50 + 600 宽，避免大 base64 被异步桥截断');
+  const canvas = readEts('components/MapCanvas.ets');
+  assert.ok(canvas.includes('waitForCameraIdle'), '镜头停稳再截图');
+  assert.ok(canvas.includes('capture.points = points'), '截图与归一化轮廓同一次产出');
+  assert.ok(canvas.includes('capture.width = info.size.width') && canvas.includes('capture.height = info.size.height'),
+    '截图尺寸写进缓存');
+  const page = readEts('pages/MapPage.ets');
+  const start = page.indexOf('private async captureForBattleReport');
+  const end = page.indexOf('private async renameTerritory');
+  assert.ok(start >= 0 && end > start, '找得到战报截图入口');
+  const capture = page.slice(start, end);
+  assert.ok(capture.includes('waitForCameraIdle'), '截图不再固定 sleep，改为等 cameraIdle');
+  assert.ok(capture.includes('attempt < 3'), '轮廓出屏时最多重试 3 次');
+  assert.ok(!capture.includes('800'), '固定 800ms 的等待必须移除');
+  const draw = page.slice(page.indexOf('private async loadTerritories'), page.indexOf('private async loadCurrentViewport'));
+  assert.ok(draw.includes('territory load ok count='), '加载结果要打日志，便于定位不渲染');
+});
+

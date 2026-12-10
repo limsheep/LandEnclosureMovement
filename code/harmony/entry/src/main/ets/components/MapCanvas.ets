@@ -83,6 +83,8 @@ export class MapBridge {
   };
   private onUserDrag: () => void = () => {
   };
+  /** cameraIdle 等待者：战报截图要等镜头停稳再拍，避免拍到动画中间态。 */
+  private idleWaiters: Array<() => void> = [];
 
   bind(controller: map.MapComponentController, eventManager: map.MapEventManager,
     onTerritoryClick: (id: string) => void, onCameraIdle: (bbox: number[], zoom: number) => void,
@@ -107,6 +109,47 @@ export class MapBridge {
    */
   isProgrammaticMoveRecent(windowMs: number): boolean {
     return this.lastProgrammaticMoveMs > 0 && Date.now() - this.lastProgrammaticMoveMs <= windowMs;
+  }
+
+  /**
+   * 等下一次 cameraIdle；超时返回 false。
+   * 战报截图不能固定 sleep：慢机 800ms 还在动画里，拍到的轮廓与底图会错位。
+   */
+  waitForCameraIdle(timeoutMs: number): Promise<boolean> {
+    if (this.controller === null) {
+      return Promise.resolve(false);
+    }
+    return new Promise<boolean>((resolve) => {
+      let settled = false;
+      let finish: (idle: boolean) => void = (_idle: boolean) => {
+      };
+      const waiter: () => void = () => {
+        finish(true);
+      };
+      finish = (idle: boolean): void => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        this.idleWaiters = this.idleWaiters.filter((item: () => void) => item !== waiter);
+        resolve(idle);
+      };
+      this.idleWaiters.push(waiter);
+      setTimeout(() => {
+        finish(false);
+      }, timeoutMs);
+    });
+  }
+
+  private resolveIdleWaiters(): void {
+    if (this.idleWaiters.length === 0) {
+      return;
+    }
+    const waiters = this.idleWaiters;
+    this.idleWaiters = [];
+    for (const waiter of waiters) {
+      waiter();
+    }
   }
 
   /** 当前相机纬度/缩放下的米/像素，用于比例尺。 */
@@ -165,6 +208,7 @@ export class MapBridge {
       if (box !== null) {
         this.onCameraIdle(box, this.lastZoom);
       }
+      this.resolveIdleWaiters();
     });
     this.eventManager.on('cameraMoveStart', () => {
       if (Date.now() < this.programmaticMoveUntilMs) {
@@ -300,42 +344,45 @@ export class MapBridge {
     if (this.controller === null || ring.length < 3) {
       return null;
     }
-    const screen = this.ringToScreen(ring);
-    if (screen.length < 3) {
-      return null;
-    }
     let shot: image.PixelMap | null = null;
     await this.setShotMode(true);
     try {
       await this.pauseForShot();
+      // 归一化坐标必须和这一张截图对应：等图层状态落稳后再取投影。
+      const screen = this.ringToScreen(ring);
+      if (screen.length < 3) {
+        return null;
+      }
       shot = await this.controller.snapshot();
+      const info = shot.getImageInfoSync();
+      Logger.info(TAG, 'map snapshot ' + info.size.width.toString() + 'x' + info.size.height.toString() +
+        ' view ' + this.widthPx.toString() + 'x' + this.heightPx.toString());
+      const points: number[][] = [];
+      for (const point of screen) {
+        const u = point[0] / this.widthPx;
+        const v = point[1] / this.heightPx;
+        if (!(u >= 0 && u <= 1 && v >= 0 && v <= 1)) {
+          // 轮廓有一部分在屏幕外，裁出来会是黑的；交给页面重新 fit 后重试。
+          Logger.warn(TAG, 'map capture out of viewport');
+          return null;
+        }
+        points.push([u, v]);
+      }
+      const capture = new BattleMapCapture();
+      capture.image = shot;
+      capture.points = points;
+      capture.width = info.size.width;
+      capture.height = info.size.height;
+      capture.stamp = Date.now();
+      Logger.info(TAG, 'map capture ok points=' + points.length.toString() +
+        ' size=' + capture.width.toString() + 'x' + capture.height.toString());
+      return capture;
     } catch (error) {
       Logger.warn(TAG, 'map snapshot failed ' + JSON.stringify(error));
+      return null;
     } finally {
       await this.setShotMode(false);
     }
-    if (shot === null) {
-      return null;
-    }
-    const info = shot.getImageInfoSync();
-    Logger.info(TAG, 'map snapshot ' + info.size.width.toString() + 'x' + info.size.height.toString() +
-      ' view ' + this.widthPx.toString() + 'x' + this.heightPx.toString());
-    const points: number[][] = [];
-    for (const point of screen) {
-      const u = point[0] / this.widthPx;
-      const v = point[1] / this.heightPx;
-      if (u < 0 || u > 1 || v < 0 || v > 1) {
-        // 轮廓有一部分在屏幕外，裁出来会是黑的，宁可不带图。
-        Logger.warn(TAG, 'map capture out of viewport');
-        return null;
-      }
-      points.push([u, v]);
-    }
-    const capture = new BattleMapCapture();
-    capture.image = shot;
-    capture.points = points;
-    capture.stamp = Date.now();
-    return capture;
   }
 
   moveTo(lat: number, lng: number, zoom: number, animate: boolean): void {
@@ -485,7 +532,11 @@ export class MapBridge {
 
   /** 重绘某层的领地。自己的用层色实心，他人的更淡；放大后自己的领地加“我”字标记。 */
   drawTerritories(list: Territory[], sport: Sport, ownUserId: string): void {
+    Logger.info(TAG, 'draw territories count=' + list.length.toString() + ' sport=' + sport.toString() +
+      ' shotMode=' + (this.shotMode ? 'true' : 'false') + ' zoom=' + this.lastZoom.toFixed(2) +
+      ' view=' + this.widthPx.toString() + 'x' + this.heightPx.toString());
     if (this.controller === null) {
+      Logger.warn(TAG, 'draw territories skipped: controller null');
       return;
     }
     this.shotTerritories = list;

@@ -81,7 +81,7 @@ export struct BattleReportPage {
               object: this.bridge,
               name: 'BattleBridge',
               methodList: ['getBattle', 'getMap', 'capturePage', 'back', 'track', 'saveImage', 'shareImage'],
-              asyncMethodList: ['getMap', 'capturePage', 'saveImage', 'shareImage'],
+              asyncMethodList: ['capturePage', 'saveImage', 'shareImage'],
               controller: this.controller
             })
             .onConsole((event: OnConsoleEvent) => {
