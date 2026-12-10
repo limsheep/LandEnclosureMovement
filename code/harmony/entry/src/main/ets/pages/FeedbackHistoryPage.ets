@@ -116,7 +116,9 @@ export struct FeedbackHistoryPage {
           .fontColor(ThemeService.tokens().textSecondary)
         Blank()
         // 下钻箭头固定槽位：槽位常驻 20vp，箭头 16vp 贴齐卡片 14vp 内边距。
-        // 箭头不参与内容宽度计算，文字只省略不顶箭头；「文字 + 箭头」是同一个点击区。
+        // 箭头不参与内容宽度计算，文字只省略不顶箭头。
+        // 点击只挂在整张卡上（见下方 onClick）：这里不再单独挂 onClick，
+        // 免得「文字/箭头」与整卡两处都接点击、各推一次详情。
         Row({ space: 8 }) {
           Text('查看详情')
             .fontSize(FontSize.CAPTION)
@@ -133,9 +135,6 @@ export struct FeedbackHistoryPage {
         }
         .constraintSize({ minWidth: 44, minHeight: 28 })
         .alignItems(VerticalAlign.Center)
-        .onClick(() => {
-          this.openDetail(item);
-        })
       }
       .width('100%')
       .alignItems(VerticalAlign.Center)
