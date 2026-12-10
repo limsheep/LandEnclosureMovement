@@ -1,7 +1,7 @@
 /**
  * 源码契约 · 2.0 版本新增体验
  *
- * 对应用例：EXP-ONBOARD-01~02、EXP-MAP-12~13、EXP-FEEDBACK-10~11、
+ * 对应用例：EXP-ONBOARD-01~02、EXP-MAP-12~13、EXP-FEEDBACK-10~11、EXP-FEEDBACK-18、
  * EXP-AVATAR-06、EXP-REC-07、EXP-VERSION-03、EXP-REL-06、EXP-P0-08。
  */
 
@@ -341,6 +341,43 @@ test('EXP-FEEDBACK-17 后台的时间按北京时间显示，不直接甩 ISO', 
   assert.ok(adminUi.includes('esc(timeText(item.createdAt))'), '列表与详情都用格式化后的时间');
   assert.ok(adminUi.includes('esc(timeText(item.updatedAt))'), '更新时间同样格式化');
   assert.ok(adminUi.includes('esc(timeText(event.at))'), '处理进展的时间也要格式化');
+});
+
+test('EXP-FEEDBACK-18 我的反馈卡片底部行：箭头固定槽位、不写死行高、只一处点击', () => {
+  const page = readEts('pages/FeedbackHistoryPage.ets');
+  const cardStart = page.indexOf('itemCard(item: FeedbackItem)');
+  const cardEnd = page.indexOf('  build() {');
+  assert.ok(cardStart >= 0 && cardEnd > cardStart, '找不到 itemCard 卡片结构');
+  const card = page.slice(cardStart, cardEnd);
+
+  const detailAt = card.indexOf("Text('查看详情')");
+  const arrowAt = card.indexOf("AppIcon({ name: 'chevronRight'");
+  assert.ok(detailAt >= 0, '「查看详情」文案要保留');
+  assert.ok(arrowAt > detailAt, '下钻箭头跟在「查看详情」之后');
+
+  const containerAt = card.lastIndexOf('Row({ space: 8 })', detailAt);
+  assert.ok(containerAt >= 0 && containerAt < detailAt, '文字与箭头在同一个 8vp 间距的容器里');
+  const containerEnd = card.indexOf('constraintSize({ minWidth: 44', containerAt);
+  assert.ok(containerEnd > containerAt, '点击容器至少 44×28');
+  const tail = card.slice(containerAt, containerEnd + 80);
+
+  assert.ok(tail.includes('constraintSize({ minHeight: 28 })'), '「查看详情」不能写死行高，200% 字号只增高不裁字');
+  assert.ok(!tail.includes('.height('), '「查看详情」不能再写死 height');
+  assert.ok(tail.includes('maxLines(1)'), '「查看详情」整行放不下时省略，不换行顶箭头');
+  assert.ok(tail.includes('.width(20)'), '箭头要有常驻 20vp 槽位');
+  assert.ok(tail.includes('.flexShrink(0)'), '槽位不参与压缩，长答复/两位未读数挤不到箭头');
+  assert.ok(card.includes("AppIcon({ name: 'chevronRight', iconSize: 16"), '箭头与「我的」页入口行同口径 16vp');
+  assert.ok(!card.includes("chevronRight', iconSize: 18"), '箭头不应回到 18vp');
+  assert.ok(card.includes('.padding(14)'), '卡片 14vp 内边距，箭头右缘与之对齐');
+
+  const clicks = (card.match(/this\.openDetail\(item\)/g) ?? []).length;
+  assert.equal(clicks, 1, '整卡只留一处 onClick，避免箭头与整卡各推一次详情');
+  assert.ok(/\.onClick\(\(\) => \{\s*this\.openDetail\(item\);/.test(card), '整卡点击仍进入详情');
+
+  const mine = readEts('pages/MinePage.ets');
+  assert.ok(mine.includes("AppIcon({ name: 'chevronRight', iconSize: 16, color: Ui31.muted() })"),
+  '「我的」页入口行箭头同为 16vp');
+  assert.ok(mine.includes('.padding({ left: 16, right: 14 })'), '入口行右内边距 14vp，与反馈卡片同口径');
 });
 
 test('EXP-VERSION-03 客户端「我的」与反馈详情都展示当前版本', () => {

@@ -208,6 +208,7 @@
 | EXP-FEEDBACK-15 | 后台多选批量处理 | 列表可多选（全选/单选），一次改状态并可写同一条答复；单条与批量共用同一套校验，最多 200 条，找不到的 id 回在 missing 里不整批失败；用户侧 /me/feedback 能看到新状态与答复 | 是（server/batch） |
 | EXP-FEEDBACK-16 | 后台按系统筛选 | 问题与建议后台可按系统筛「鸿蒙 / 安卓」，列表与导出共用同一套条件；其它值返回 400；老反馈没有 platform 时只出现在「全部系统」里 | 是（server/platform） |
 | EXP-FEEDBACK-17 | 后台时间显示 | 后台列表、详情与处理进展的时间都按北京时间格式化（不直接显示 ISO 串），空值不显示 | 是（server/platform） |
+| EXP-FEEDBACK-18 | 我的反馈行箭头与行高 | 卡片底部行：箭头 16vp 放常驻 20vp 右对齐槽位（flexShrink 0），与「查看详情」间距 8vp、右缘贴卡片 14vp 内边距；「查看详情」用 minHeight 28 + 单行省略，不写死高度；整卡只挂一处 onClick，点箭头/文字/卡片都只进一次详情 | 是（contract/two-oh） |
 | EXP-VERSION-01 | 版本接口 | versionName/versionCode/buildNumber/updatedAt/changelog 齐全 | 是（experience/version） |
 | EXP-VERSION-02 | changelog 一致性 | 最新条目与当前版本一致，含日期与说明 | 是 |
 | EXP-VERSION-03 | 客户端版本展示 | 「我的」底部、反馈页、反馈详情都显示版本 | 是（contract/two-oh） |
@@ -443,6 +444,7 @@
 | MAN-26 | 2.2 性能/夹具 | 冷启动 ≤1.0s、PSS ≤220MB；四类夹具不写账本、返回不残留 | 人工 |
 | MAN-27 | 2.2 六页状态 | 按 `STATES-2.2.md` 核对空/错/载；记录读取失败可重试，不伪装成空记录 | 人工 + contract |
 | MAN-28 | 2.3 规则页 | 三处入口可达；三类运动门槛 + 赛季/夺回/离线四段齐全；数字与结算一致；深浅色可读 | 人工 + contract |
+| MAN-29 | 我的反馈行下钻箭头 | 360/390 宽与 200% 字号：「查看详情」不裁字不换行、箭头不被裁不被压、右缘贴卡片 14vp；点箭头/文字/卡片各只进一次详情，点卡片外无反应 | 人工 |
 
 ## 15. 真机自动化冒烟
 
