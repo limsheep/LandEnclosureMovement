@@ -366,6 +366,16 @@ test('EXP-FEEDBACK-18 我的反馈卡片底部行：箭头固定槽位、不写�
   assert.ok(tail.includes('maxLines(1)'), '「查看详情」整行放不下时省略，不换行顶箭头');
   assert.ok(tail.includes('.width(20)'), '箭头要有常驻 20vp 槽位');
   assert.ok(tail.includes('.flexShrink(0)'), '槽位不参与压缩，长答复/两位未读数挤不到箭头');
+  assert.ok(card.slice(containerEnd, containerEnd + 140).includes('.flexShrink(0)'),
+    '点击容器整组不压缩：「查看详情」与箭头保持固有宽度，挤不出省略号也顶不出右缘');
+
+  // 时间是数据：挤的时候由它折行让位，不设行数上限（截断比折行严重）。
+  const timeAt = card.indexOf('Text(FeedbackLabels.time(item.createdAt))');
+  assert.ok(timeAt >= 0, '底部行仍显示提交时间');
+  const timeChain = card.slice(timeAt, containerAt);
+  assert.ok(timeChain.includes('.layoutWeight(1)'), '时间 layoutWeight(1)，余量算给时间而不是让它被压缩');
+  assert.ok(!timeChain.includes('.maxLines('), '时间不设行数上限，任何倍率都不许静默裁行');
+  assert.ok(!timeChain.includes('Blank()'), '底部行不再用 Blank 让位，避免时间与点击区争抢压缩');
   assert.ok(card.includes("AppIcon({ name: 'chevronRight', iconSize: 16"), '箭头与「我的」页入口行同口径 16vp');
   assert.ok(!card.includes("chevronRight', iconSize: 18"), '箭头不应回到 18vp');
   assert.ok(card.includes('.padding(14)'), '卡片 14vp 内边距，箭头右缘与之对齐');
