@@ -5,5 +5,5 @@
 # 监听 0.0.0.0，手机与电脑在同一局域网时用 http://<电脑IP>:8787/v1。
 $env:ALLOW_DEV_AUTH = '1'
 $env:PORT = '8787'
-$env:ADMIN_TOKEN = 'land-admin-2026'
+$env:ADMIN_TOKEN = '123456'
 node src/server.js
