@@ -111,12 +111,14 @@ export struct FeedbackHistoryPage {
       }
 
       Row() {
+        // 时间是数据：让出宽度，挤的时候折行（最多两行），不做省略号。
         Text(FeedbackLabels.time(item.createdAt))
           .fontSize(FontSize.MICRO)
           .fontColor(ThemeService.tokens().textSecondary)
-        Blank()
+          .maxLines(2)
+          .layoutWeight(1)
         // 下钻箭头固定槽位：槽位常驻 20vp，箭头 16vp 贴齐卡片 14vp 内边距。
-        // 箭头不参与内容宽度计算，文字只省略不顶箭头。
+        // 「查看详情 + 箭头」整组不参与压缩：四个字和箭头永远完整，挤不到、也截不掉。
         // 点击只挂在整张卡上（见下方 onClick）：这里不再单独挂 onClick，
         // 免得「文字/箭头」与整卡两处都接点击、各推一次详情。
         Row({ space: 8 }) {
@@ -124,7 +126,6 @@ export struct FeedbackHistoryPage {
             .fontSize(FontSize.CAPTION)
             .fontColor(ThemeService.tokens().text)
             .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
             .constraintSize({ minHeight: 28 })
           Column() {
             AppIcon({ name: 'chevronRight', iconSize: 16, color: ThemeService.tokens().textSecondary })
@@ -134,6 +135,7 @@ export struct FeedbackHistoryPage {
           .flexShrink(0)
         }
         .constraintSize({ minWidth: 44, minHeight: 28 })
+        .flexShrink(0)
         .alignItems(VerticalAlign.Center)
       }
       .width('100%')
