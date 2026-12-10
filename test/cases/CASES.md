@@ -417,6 +417,7 @@
 | EXP-STATS-04 | 我的页总里程同源同格式 | 两端都按层求和服务端 `distanceM`，再用同一个格式化器（≥1 km 两位小数），不再各自 `toFixed` / 取整 | 是（contract/two-five-stats） |
 | EXP-CHRON-01 | 编年史补昵称 | 服务端读取时按 `userId` 回填 `nickname` / `fromNickname` / `toNickname`，首次落印事件写入创建者 `userId`，老数据也能显示「谁」 | 是（contract/two-five-stats、experience/naming） |
 | EXP-CHRON-02 | 编年史渲染「谁」 | 鸿蒙编年史页、领地名片与安卓编年史都显示创建者、划转前后主人、改名/换徽记的人 | 是（contract/two-five-stats） |
+| EXP-CHRON-03 | 编年史昵称缺失不闪退 | 旧数据/旧缓存没有 `nickname` / `fromNickname` / `toNickname` 字段时，鸿蒙领地名片与编年史页按空串兜底、退回「前主人 / 新主人」等中性文案，不再裸读 `.length` 崩溃 | 是（contract/two-five-stats） |
 
 ## 14. 源码契约与无障碍
 

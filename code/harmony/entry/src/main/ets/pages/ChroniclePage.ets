@@ -71,21 +71,23 @@ export struct ChroniclePage {
 
   /** 编年史里的「谁」：创建者、划转前后的主人、改名 / 换徽记的人。 */
   private eventActor(event: TerritoryLineageEvent): string {
+    // 旧接口/旧缓存可能不带昵称字段，统一按空串兜底，避免读 length 闪退。
+    const nickname = event.nickname ?? '';
     if (event.type === 'transferred') {
-      const from = event.fromNickname.length > 0 ? event.fromNickname : '前主人';
-      const to = event.toNickname.length > 0 ? event.toNickname : '新主人';
+      const from = (event.fromNickname ?? '').length > 0 ? (event.fromNickname ?? '') : '前主人';
+      const to = (event.toNickname ?? '').length > 0 ? (event.toNickname ?? '') : '新主人';
       return from + ' → ' + to;
     }
     if (event.type === 'absorbed') {
-      return event.nickname.length > 0 ? '原主人 ' + event.nickname : '';
+      return nickname.length > 0 ? '原主人 ' + nickname : '';
     }
-    if (event.nickname.length === 0) {
+    if (nickname.length === 0) {
       return '';
     }
     if (event.type === 'created') {
-      return '由 ' + event.nickname + ' 落印';
+      return '由 ' + nickname + ' 落印';
     }
-    return '由 ' + event.nickname;
+    return '由 ' + nickname;
   }
 
   private eventMeta(event: TerritoryLineageEvent): string {

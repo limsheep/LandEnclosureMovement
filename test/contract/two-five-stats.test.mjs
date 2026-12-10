@@ -128,3 +128,15 @@ test('EXP-CHRON-02 两端编年史都渲染「谁」', () => {
   assert.match(ANDROID_CHRONICLE, /event\.actor\(\)/, '安卓编年史要显示作者');
   assert.match(HARMONY_SHEET, /private eventActor\(event: TerritoryLineageEvent\)/, '鸿蒙领地卡编年史也要显示作者');
 });
+
+test('EXP-CHRON-03 编年史渲染对缺失昵称做兜底，不裸读 length', () => {
+  for (const [name, source] of [['鸿蒙编年史页', HARMONY_CHRONICLE], ['鸿蒙领地名片', HARMONY_SHEET]]) {
+    assert.ok(
+      !/event\.(nickname|fromNickname|toNickname)\.length/.test(source),
+      `${name}不能直接读 event.nickname.length，旧数据缺字段会闪退`
+    );
+    assert.match(source, /event\.nickname \?\? ''/, `${name}的 nickname 要用 ?? '' 兜底`);
+    assert.match(source, /event\.fromNickname \?\? ''/, `${name}的 fromNickname 要用 ?? '' 兜底`);
+    assert.match(source, /event\.toNickname \?\? ''/, `${name}的 toNickname 要用 ?? '' 兜底`);
+  }
+});
