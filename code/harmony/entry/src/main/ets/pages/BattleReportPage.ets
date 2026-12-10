@@ -25,6 +25,7 @@ export struct BattleReportPage {
 
   aboutToAppear(): void {
     this.bridge.setContext(getContext(this) as common.UIAbilityContext);
+    this.bridge.setSnapshotProvider(() => this.getUIContext().getComponentSnapshot().get('battleWeb'));
     this.load();
   }
 

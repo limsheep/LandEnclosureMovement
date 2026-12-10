@@ -35,9 +35,20 @@ export class BattleBridge {
     return this.battleJson;
   }
 
+  private snapshotProvider: (() => Promise<image.PixelMap>) | null = null;
+
+  setSnapshotProvider(provider: () => Promise<image.PixelMap>): void {
+    this.snapshotProvider = provider;
+  }
+
   async capturePage(_options: string): Promise<string> {
+    this.debugLog('capturePage start opts=' + _options);
     Logger.info(TAG, 'capturePage start');
-    const snapshot = await componentSnapshot.get('battleWeb');
+    // 页面侧用 UIContext.getComponentSnapshot() 取 Web 组件；全局 componentSnapshot 在部分版本不稳定。
+    const snapshot = this.snapshotProvider !== null
+      ? await this.snapshotProvider()
+      : await componentSnapshot.get('battleWeb');
+    this.debugLog('capturePage snapshot ' + (snapshot === null ? 'null' : snapshot.getImageInfoSync().size.width.toString()));
     const info = snapshot.getImageInfoSync();
     // H5 设计视口宽 360，导出前已 scrollIntoView，卡面从视口顶部开始。
     let rectWidth: number = 0;
@@ -67,15 +78,48 @@ export class BattleBridge {
     }
     const cropped = snapshot.getImageInfoSync();
     if (cropped.size.width > 600) {
-      const ratio: number = 600 / cropped.size.width;
-      await snapshot.scale(ratio, ratio);
+      try {
+        const ratio: number = 600 / cropped.size.width;
+        await snapshot.scale(ratio, ratio);
+      } catch (error) {
+        Logger.warn(TAG, 'capturePage scale failed, keep full size ' + JSON.stringify(error));
+      }
     }
     const packer = image.createImagePacker();
     const buffer: ArrayBuffer = await packer.packing(snapshot, { format: 'image/jpeg', quality: 65 });
     const base64: string = new util.Base64Helper().encodeToStringSync(new Uint8Array(buffer));
     Logger.info(TAG, 'capturePage ok bytes=' + base64.length.toString() +
       ' size=' + snapshot.getImageInfoSync().size.width.toString() + 'x' + snapshot.getImageInfoSync().size.height.toString());
-    return 'data:image/jpeg;base64,' + base64;
+    // 大字符串不过桥：像素直接落缓存文件，H5 只拿路径给 saveImage/shareImage。
+    if (!this.context) {
+      throw new Error('context missing');
+    }
+    const path: string = this.context.cacheDir + '/battle-shot-' + Date.now() + '.jpg';
+    const file = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
+    fs.writeSync(file.fd, buffer);
+    fs.closeSync(file);
+    Logger.info(TAG, 'capturePage file ' + path);
+    this.debugLog('capturePage file ' + path + ' bytes=' + buffer.byteLength.toString());
+    return '@file:' + path;
+  }
+
+  /** capturePage 返回的本地文件路径；兼容旧版 dataUrl，并对截断串快速失败。 */
+  private async resolveImagePath(payload: string): Promise<string> {
+    const dataUrl: string = this.parsePayload(payload).dataUrl ?? '';
+    if (dataUrl.startsWith('@file:')) {
+      return dataUrl.substring('@file:'.length);
+    }
+    if (dataUrl.startsWith('/data/')) {
+      return dataUrl;
+    }
+    if (dataUrl.startsWith('data:')) {
+      const comma: number = dataUrl.indexOf(',');
+      const base64: string = comma >= 0 ? dataUrl.substring(comma + 1) : '';
+      if (base64.length === 0 || base64.length % 4 !== 0) {
+        throw new Error('EXPORT_TRUNCATED');
+      }
+    }
+    return this.writeTempPng(dataUrl);
   }
   /** 地图页截图后调用：把 PixelMap 编码成 H5 可直接用的 JSON 串，避免异步桥回传被截断。 */
   async prepareMap(): Promise<void> {
@@ -179,16 +223,14 @@ export class BattleBridge {
   }
 
   async saveImage(payload: string): Promise<string> {
-    const dataUrl: string = this.parsePayload(payload).dataUrl ?? '';
-    Logger.info(TAG, 'saveImage start ' + dataUrl.length);
-    const path: string = await this.writeTempPng(dataUrl);
+    const path: string = await this.resolveImagePath(payload);
+    Logger.info(TAG, 'saveImage start path=' + path);
     try {
-      // 直接进相册：DocumentViewPicker 返回的是 URI，不能当路径给 copyFileSync，
-      // 之前就是这一步静默失败，用户以为「保存了但图库里没有」。
+      const isJpeg: boolean = path.endsWith('.jpg') || path.endsWith('.jpeg');
       const helper = photoAccessHelper.getPhotoAccessHelper(this.context!);
       const config: photoAccessHelper.PhotoCreationConfig = {
         title: '战报_' + Date.now(),
-        fileNameExtension: 'png',
+        fileNameExtension: isJpeg ? 'jpg' : 'png',
         photoType: photoAccessHelper.PhotoType.IMAGE,
         subtype: photoAccessHelper.PhotoSubtype.DEFAULT
       };
@@ -213,13 +255,12 @@ export class BattleBridge {
   async shareImage(payload: string): Promise<string> {
     try {
       const parsed: BattlePayload = this.parsePayload(payload);
-      const dataUrl: string = parsed.dataUrl ?? '';
       const text: string = parsed.text ?? '';
-      Logger.info(TAG, 'shareImage payload bytes=' + dataUrl.length);
-      const path: string = await this.writeTempPng(dataUrl);
-      Logger.info(TAG, 'shareImage temp file ' + path);
+      const path: string = await this.resolveImagePath(payload);
+      Logger.info(TAG, 'shareImage file ' + path);
+      const isJpeg: boolean = path.endsWith('.jpg') || path.endsWith('.jpeg');
       const record: systemShare.SharedRecord = {
-        utd: 'general.png',
+        utd: isJpeg ? 'general.jpg' : 'general.png',
         uri: fileUri.getUriFromPath(path),
         title: '圈地运动 · 战报',
         description: text === undefined || text.length === 0 ? '战报' : text
