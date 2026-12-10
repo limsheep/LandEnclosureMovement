@@ -413,6 +413,7 @@
 | EXP-STATS-01 | 两端面积规则一致 | 鸿蒙与安卓都先四舍五入到整平方米（不截断），小于 10,000 m² 输出带千分位的 m²，否则两位小数 km²；两端都不再出现「公顷」 | 是（contract/two-five-stats） |
 | EXP-STATS-02 | 两端距离规则一致 | 不足 1 km 取整米，否则一律两位小数公里；安卓不再有 10 km 以上保留一位的单独分支 | 是（contract/two-five-stats） |
 | EXP-STATS-03 | 版本号不再冒充收口次数 | 领地卡与编年史标题显示「第 N 版」；收口次数只取服务端 `closedCount` | 是（contract/two-five-stats） |
+| EXP-STATS-04 | 我的页总里程同源同格式 | 两端都按层求和服务端 `distanceM`，再用同一个格式化器（≥1 km 两位小数），不再各自 `toFixed` / 取整 | 是（contract/two-five-stats） |
 | EXP-CHRON-01 | 编年史补昵称 | 服务端读取时按 `userId` 回填 `nickname` / `fromNickname` / `toNickname`，首次落印事件写入创建者 `userId`，老数据也能显示「谁」 | 是（contract/two-five-stats、experience/naming） |
 | EXP-CHRON-02 | 编年史渲染「谁」 | 鸿蒙编年史页、领地名片与安卓编年史都显示创建者、划转前后主人、改名/换徽记的人 | 是（contract/two-five-stats） |
 

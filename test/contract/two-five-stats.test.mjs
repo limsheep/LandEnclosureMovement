@@ -103,6 +103,20 @@ test('EXP-CHRON-01 编年史事件读取时补昵称，旧数据也能显示「�
   );
 });
 
+test('EXP-STATS-04 我的页总里程走同一个格式化器，不再各写小数位', () => {
+  const harmonyMine = read('code/harmony/entry/src/main/ets/pages/MinePage.ets');
+  const androidMine = read(
+    'code/android/app/src/main/kotlin/com/landenclosure/app/ui/screens/MineScreen.kt'
+  );
+  assert.match(harmonyMine, /Format\.distance\(this\.totalDistanceM\(\)\)/, '鸿蒙总里程要用 Format.distance');
+  assert.match(androidMine, /formatDistance\(totalDistance\)/, '安卓总里程要用 formatDistance');
+  assert.ok(!/totalDistance.*toFixed\(/.test(androidMine), '安卓不能自己 toFixed 总里程');
+  assert.ok(!/totalDistance.*\.toInt\(\)/.test(androidMine), '安卓不能自己取整总里程');
+  // 两端都从服务端的同一份 distanceM 求和
+  assert.match(harmonyMine, /layerOf\(this\.layers, Sport\.Run\)\.distanceM/, '鸿蒙按层求和');
+  assert.match(androidMine, /allLayers\.sumOf \{ it\.distanceM \}/, '安卓按层求和');
+});
+
 test('EXP-CHRON-02 两端编年史都渲染「谁」', () => {
   for (const field of ['nickname', 'fromNickname', 'toNickname']) {
     assert.ok(HARMONY_TYPES.includes(`${field}: string = ''`), `鸿蒙事件模型缺少 ${field}`);
