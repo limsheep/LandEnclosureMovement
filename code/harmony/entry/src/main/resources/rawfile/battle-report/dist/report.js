@@ -9,7 +9,7 @@
       __defProp(target, name, { get: all[name], enumerable: true });
   };
 
-  // code/harmony/entry/src/main/resources/rawfile/battle-report/src/mock-battle.js
+  // src/mock-battle.js
   var mock_battle_exports = {};
   __export(mock_battle_exports, {
     getMockBattle: () => getMockBattle
@@ -48,23 +48,24 @@
     };
   }
   var init_mock_battle = __esm({
-    "code/harmony/entry/src/main/resources/rawfile/battle-report/src/mock-battle.js"() {
+    "src/mock-battle.js"() {
     }
   });
 
-  // code/harmony/entry/src/main/resources/rawfile/battle-report/src/bridge.js
+  // src/bridge.js
   init_mock_battle();
 
-  // code/harmony/entry/src/main/resources/rawfile/battle-report/src/capture.js
+  // src/capture.js
   var STYLE_LINK_SELECTOR = 'link[rel="stylesheet"]';
   async function waitForExportReady(root) {
-    if (document.fonts?.ready) {
+    var _a, _b;
+    if ((_a = document.fonts) == null ? void 0 : _a.ready) {
       await Promise.race([
         document.fonts.ready,
         new Promise((resolve) => setTimeout(resolve, 1200))
       ]);
     }
-    const images = [...root?.querySelectorAll("img") ?? []];
+    const images = [...(_b = root == null ? void 0 : root.querySelectorAll("img")) != null ? _b : []];
     const waitImages = Promise.all(images.map((image) => {
       if (image.complete) {
         return Promise.resolve();
@@ -93,7 +94,7 @@
         clearTimeout(timer);
       }
     }));
-    return texts.join("\n").replace(/:root/g, ".b-export-root").replace(/@import[^;]+;/g, "").replace(/url\((?!['"]?data:)[^)]*\)/g, "none");
+    return texts.join("\n").replace(/:root/g, ".b-export-root").replace(/@import[^;]+;/g, "");
   }
   function createSvg(node, {
     css,
@@ -104,28 +105,6 @@
     background
   }) {
     const clone = node.cloneNode(true);
-    clone.querySelectorAll("img").forEach((image) => {
-      const src = image.getAttribute("src") ?? "";
-      if (!src.startsWith("data:")) {
-        image.removeAttribute("src");
-        image.style.visibility = "hidden";
-      }
-    });
-    clone.querySelectorAll("image").forEach((image) => {
-      const href = image.getAttribute("href") ?? image.getAttribute("xlink:href") ?? "";
-      if (!href.startsWith("data:")) {
-        image.removeAttribute("href");
-        image.removeAttribute("xlink:href");
-      }
-    });
-    clone.querySelectorAll("use").forEach((use) => {
-      const href = use.getAttribute("href") ?? use.getAttribute("xlink:href") ?? "";
-      if (href && !href.startsWith("#")) {
-        use.removeAttribute("href");
-        use.removeAttribute("xlink:href");
-        use.style.display = "none";
-      }
-    });
     clone.removeAttribute("id");
     clone.style.width = `${cssWidth}px`;
     clone.style.height = `${cssHeight}px`;
@@ -158,6 +137,54 @@
     </svg>
   `;
   }
+  async function solidCardPng({
+    width = 1080,
+    height = 1440,
+    background = "#070a08",
+    accent = "#c8ff4d",
+    lines = []
+  } = {}) {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      throw Object.assign(new Error("纯色卡面不可用"), { code: "FALLBACK_CANVAS_UNAVAILABLE" });
+    }
+    context.fillStyle = background;
+    context.fillRect(0, 0, width, height);
+    context.strokeStyle = "rgba(200, 255, 77, 0.10)";
+    context.lineWidth = 2;
+    const step = Math.round(width / 12);
+    for (let x = step; x < width; x += step) {
+      context.beginPath();
+      context.moveTo(x, 0);
+      context.lineTo(x, height);
+      context.stroke();
+    }
+    for (let y = step; y < height; y += step) {
+      context.beginPath();
+      context.moveTo(0, y);
+      context.lineTo(width, y);
+      context.stroke();
+    }
+    const pad = Math.round(width * 0.06);
+    context.strokeStyle = accent;
+    context.lineWidth = Math.max(2, Math.round(width * 4e-3));
+    context.strokeRect(pad, pad, width - pad * 2, height - pad * 2);
+    context.fillStyle = accent;
+    context.textBaseline = "top";
+    const [title = "圈地运动 · 战报", ...rest] = lines;
+    context.font = `700 ${Math.round(width * 0.075)}px sans-serif`;
+    context.fillText(String(title).slice(0, 16), pad * 2, pad * 2);
+    context.font = `400 ${Math.round(width * 0.036)}px sans-serif`;
+    rest.slice(0, 4).forEach((line, index) => {
+      context.fillText(String(line).slice(0, 32), pad * 2, pad * 2 + Math.round(width * 0.11) * (index + 1));
+    });
+    context.font = `400 ${Math.round(width * 0.028)}px sans-serif`;
+    context.fillText("纯色降级卡面 · 底图不可用", pad * 2, height - pad * 2 - Math.round(width * 0.03));
+    return canvas.toDataURL("image/png");
+  }
   async function nodeToPng(node, {
     cssWidth,
     cssHeight,
@@ -179,12 +206,8 @@
       exportHeight,
       background
     });
-    const bytes = new TextEncoder().encode(svg);
-    let binary = "";
-    for (let index = 0; index < bytes.length; index += 1) {
-      binary += String.fromCharCode(bytes[index]);
-    }
-    const url = `data:image/svg+xml;base64,${btoa(binary)}`;
+    const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
     try {
       const image = new Image();
       image.decoding = "async";
@@ -210,16 +233,13 @@
       context.fillStyle = background;
       context.fillRect(0, 0, exportWidth, exportHeight);
       context.drawImage(image, 0, 0, exportWidth, exportHeight);
-      const dataUrl = canvas.toDataURL("image/png");
-      if (!dataUrl || dataUrl.length < 2e3) {
-        throw Object.assign(new Error("导出图为空，请重试"), { code: "CAPTURE_BLANK" });
-      }
-      return dataUrl;
+      return canvas.toDataURL("image/png");
     } finally {
+      URL.revokeObjectURL(url);
     }
   }
 
-  // code/harmony/entry/src/main/resources/rawfile/battle-report/src/bridge.js
+  // src/bridge.js
   var BridgeError = class extends Error {
     constructor(code, message, cause) {
       super(message || code);
@@ -240,48 +260,14 @@
     ]);
   }
   function callMethod(target, method, params2, timeoutMs) {
-    const flat = {
-      "battle.get": "getBattle",
-      "battle.map": "getMap",
-      "capture.export": "capturePage",
-      "save.image": "saveImage",
-      "share.image": "shareImage"
-    };
-    let payload = params2;
-    let fn = method.split(".").reduce((object, key) => object?.[key], target);
-    if (typeof fn !== "function" && flat[method]) {
-      fn = target?.[flat[method]];
-      if (typeof fn === "function") {
-        if (method === "battle.get" || method === "battle.map") {
-          payload = params2?.territoryId;
-        } else if (method === "capture.export") {
-          payload = "";
-        }
-      }
-    }
+    const fn = method.split(".").reduce((object, key) => object == null ? void 0 : object[key], target);
     if (typeof fn !== "function") {
       return Promise.reject(new BridgeError("BRIDGE_METHOD_MISSING", `Missing ${method}`));
     }
-    const normalize = (result) => {
-      if (typeof result !== "string") {
-        return result;
-      }
-      if (method === "capture.export") {
-        return { dataUrl: result };
-      }
-      if (method === "battle.get" || method === "battle.map") {
-        try {
-          return JSON.parse(result);
-        } catch {
-          return result;
-        }
-      }
-      return result;
-    };
     try {
-      return withTimeout(Promise.resolve(fn.call(target, payload)).then(normalize), timeoutMs, "BRIDGE_TIMEOUT");
+      return withTimeout(Promise.resolve(fn.call(target, params2)), timeoutMs, "BRIDGE_TIMEOUT");
     } catch (error) {
-      return Promise.reject(new BridgeError("BRIDGE_CALL_FAILED", error?.message, error));
+      return Promise.reject(new BridgeError("BRIDGE_CALL_FAILED", error == null ? void 0 : error.message, error));
     }
   }
   var NativeBridge = class {
@@ -314,38 +300,25 @@
       }
     }
     async export(options) {
-      if (options?.node) {
-        const dataUrl = await nodeToPng(options.node, {
-          cssWidth: options.cssWidth,
-          cssHeight: options.cssHeight,
-          exportWidth: options.width,
-          exportHeight: options.height,
-          scale: options.scale ?? 3,
-          background: options.background ?? "#070a08"
-        });
-        if (!dataUrl) {
-          throw new BridgeError("EXPORT_EMPTY", "导出结果为空");
-        }
-        return { dataUrl };
-      }
-      const result = await callMethod(this.native, "capturePage", options, 12e3);
-      if (!result?.dataUrl) {
+      const result = await callMethod(this.native, "capture.export", options, 12e3);
+      if (!(result == null ? void 0 : result.dataUrl)) {
         throw new BridgeError("EXPORT_EMPTY", "导出结果为空");
       }
       return result;
     }
     async saveImage(dataUrl) {
-      return callMethod(this.native, "saveImage", JSON.stringify({ dataUrl }), 8e3);
+      return callMethod(this.native, "save.image", { dataUrl }, 8e3);
     }
     async shareImage(dataUrl, text) {
-      return callMethod(this.native, "shareImage", JSON.stringify({ dataUrl, text }), 1e4);
+      return callMethod(this.native, "share.image", { dataUrl, text }, 1e4);
     }
     async openNative(route) {
       return callMethod(this.native, "openNative", { route }, 5e3);
     }
     track(event, props = {}) {
+      var _a, _b;
       try {
-        this.native.track?.(event, props);
+        (_b = (_a = this.native).track) == null ? void 0 : _b.call(_a, event, props);
       } catch {
       }
     }
@@ -353,19 +326,22 @@
   var H5ProBridge = class extends NativeBridge {
     constructor(h5pro) {
       super({
-        ready: () => h5pro.invoke?.("ready", {}),
+        ready: () => {
+          var _a;
+          return (_a = h5pro.invoke) == null ? void 0 : _a.call(h5pro, "ready", {});
+        },
         battle: {
           get: ({ territoryId: territoryId2 }) => h5pro.invoke("battle.get", { territoryId: territoryId2 }),
           map: ({ territoryId: territoryId2 }) => h5pro.invoke("battle.map", { territoryId: territoryId2 })
         },
         capture: {
-          export: (options) => h5pro.invoke("capturePage", options)
+          export: (options) => h5pro.invoke("capture.export", options)
         },
         save: {
-          image: ({ dataUrl }) => h5pro.invoke("saveImage", { dataUrl })
+          image: ({ dataUrl }) => h5pro.invoke("save.image", { dataUrl })
         },
         share: {
-          image: ({ dataUrl, text }) => h5pro.invoke("shareImage", { dataUrl, text })
+          image: ({ dataUrl, text }) => h5pro.invoke("share.image", { dataUrl, text })
         },
         openNative: ({ route }) => h5pro.invoke("openNative", { route }),
         track: (event, props) => h5pro.invoke("track", { event, props })
@@ -375,10 +351,11 @@
   };
   var BrowserBridge = class {
     constructor({ mock = true } = {}) {
+      var _a;
       this.isNative = false;
       this.mock = mock;
       this.mode = mock ? "mock" : "browser";
-      this.token = window.__BATTLE_TOKEN__ ?? null;
+      this.token = (_a = window.__BATTLE_TOKEN__) != null ? _a : null;
     }
     async ready() {
       return {
@@ -407,7 +384,7 @@
       return null;
     }
     async export(options) {
-      if (!options?.node) {
+      if (!(options == null ? void 0 : options.node)) {
         throw new BridgeError("EXPORT_NODE_MISSING", "浏览器导出缺少卡面节点");
       }
       const dataUrl = await nodeToPng(options.node, {
@@ -425,9 +402,10 @@
       return { saved: true, mode: "download" };
     }
     async shareImage(dataUrl, text) {
+      var _a;
       const blob = await (await fetch(dataUrl)).blob();
       const file = new File([blob], `battle-${Date.now()}.png`, { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) {
+      if ((_a = navigator.canShare) == null ? void 0 : _a.call(navigator, { files: [file] })) {
         await navigator.share({ files: [file], text, title: "圈地运动 · 战报" });
         return { shared: true };
       }
@@ -472,24 +450,24 @@
       return typeof raw === "string" ? JSON.parse(raw) : raw;
     }
     async export(options) {
-      if (options?.node) {
-        const dataUrl = await nodeToPng(options.node, {
-          cssWidth: options.cssWidth,
-          cssHeight: options.cssHeight,
-          exportWidth: options.width,
-          exportHeight: options.height,
-          scale: options.scale ?? 3,
-          background: options.background ?? "#070a08"
-        });
-        if (!dataUrl) {
-          throw new BridgeError("EXPORT_EMPTY", "导出结果为空");
+      const native = this.native || {};
+      if (typeof native.capturePage === "function") {
+        if (options == null ? void 0 : options.rect) {
+          try {
+            return { dataUrl: await native.capturePage(JSON.stringify(options.rect)), mode: "native-capture" };
+          } catch (error) {
+            this.lastCaptureError = error;
+          }
         }
-        return { dataUrl };
+        return { dataUrl: await native.capturePage(), mode: "native-capture" };
       }
-      if (typeof this.native.capturePage === "function") {
-        return { dataUrl: await this.native.capturePage() };
-      }
-      throw new BridgeError("EXPORT_EMPTY", "导出节点为空");
+      const dataUrl = await solidCardPng({
+        width: options == null ? void 0 : options.width,
+        height: options == null ? void 0 : options.height,
+        background: options == null ? void 0 : options.background,
+        lines: options == null ? void 0 : options.fallbackLines
+      });
+      return { dataUrl, mode: "fallback-solid" };
     }
     async saveImage(dataUrl) {
       const result = await this.native.saveImage(dataUrl);
@@ -506,29 +484,31 @@
       return { ok: true };
     }
     track(event, props = {}) {
+      var _a, _b;
       try {
-        this.native.track?.(event, JSON.stringify(props));
+        (_b = (_a = this.native).track) == null ? void 0 : _b.call(_a, event, JSON.stringify(props));
       } catch {
       }
     }
   };
   function createBridge() {
+    var _a, _b, _c, _d;
     if (new URLSearchParams(location.search).has("mock")) {
       return new BrowserBridge({ mock: true });
     }
-    if (typeof window.BattleBridge?.getBattle === "function") {
+    if (typeof ((_a = window.BattleBridge) == null ? void 0 : _a.getBattle) === "function") {
       return new FlatNativeBridge(window.BattleBridge);
     }
-    if (window.BattleBridge?.battle?.get) {
+    if ((_c = (_b = window.BattleBridge) == null ? void 0 : _b.battle) == null ? void 0 : _c.get) {
       return new NativeBridge(window.BattleBridge);
     }
-    if (typeof window.H5Pro?.invoke === "function") {
+    if (typeof ((_d = window.H5Pro) == null ? void 0 : _d.invoke) === "function") {
       return new H5ProBridge(window.H5Pro);
     }
     return new BrowserBridge({ mock: true });
   }
 
-  // code/harmony/entry/src/main/resources/rawfile/battle-report/src/export-flow.js
+  // src/export-flow.js
   var FORMATS = {
     "3:4": {
       cssWidth: 360,
@@ -561,7 +541,8 @@
     selector,
     format = "3:4",
     scale = 3,
-    background = "#070a08"
+    background = "#070a08",
+    fallbackLines = []
   }) {
     const spec = FORMATS[format];
     if (!spec) {
@@ -570,12 +551,17 @@
     if (!node) {
       throw Object.assign(new Error("缺少卡面节点"), { code: "EXPORT_NODE_MISSING" });
     }
+    try {
+      node.scrollIntoView({ block: "start" });
+    } catch {
+    }
+    await delay(80);
     const rect = node.getBoundingClientRect();
     const options = {
       selector,
       rect: {
         x: Math.round(rect.x),
-        y: Math.round(rect.y),
+        y: Math.round(rect.y + window.scrollY),
         width: Math.round(rect.width),
         height: Math.round(rect.height)
       },
@@ -587,6 +573,7 @@
       scale,
       background
     };
+    options.fallbackLines = fallbackLines;
     options.node = node;
     node.classList.add("is-exporting");
     let lastError;
@@ -596,7 +583,7 @@
           await waitForExportReady(node);
           await delay(32);
           const result = await bridge2.export(options);
-          if (!result?.dataUrl) {
+          if (!(result == null ? void 0 : result.dataUrl)) {
             throw Object.assign(new Error("导出结果为空"), { code: "EXPORT_EMPTY" });
           }
           return result;
@@ -613,11 +600,11 @@
     }
   }
 
-  // code/harmony/entry/src/main/resources/rawfile/battle-report/src/battle-model.js
+  // src/battle-model.js
   var EARTH_RADIUS_M = 63710088e-1;
   function hashSerial(territoryId2) {
     let hash = 2166136261;
-    const text = String(territoryId2 ?? "");
+    const text = String(territoryId2 != null ? territoryId2 : "");
     for (let index = 0; index < text.length; index += 1) {
       hash ^= text.charCodeAt(index);
       hash = Math.imul(hash, 16777619);
@@ -628,7 +615,7 @@
     return String(serial).padStart(3, "0");
   }
   function deriveSerial(territoryId2) {
-    const text = String(territoryId2 ?? "");
+    const text = String(territoryId2 != null ? territoryId2 : "");
     const match = text.match(/-(\d{2,4})(?:-|$)/);
     if (match) {
       const value = Number(match[1]) % 997;
@@ -650,7 +637,7 @@
       let best = [];
       let bestArea = -1;
       for (const polygon of source.coordinates) {
-        const ring = pickOuterRing(polygon?.[0]);
+        const ring = pickOuterRing(polygon == null ? void 0 : polygon[0]);
         if (ring.length < 3) {
           continue;
         }
@@ -721,15 +708,17 @@
     return `${String(date.getMonth() + 1).padStart(2, "0")}.${String(date.getDate()).padStart(2, "0")}`;
   }
   function formatSport(sport, style = "signal") {
+    var _a;
     const map = {
       run: style === "blueprint" ? "RUN / 界址已确认" : "RUN / SEALED",
       ride: style === "blueprint" ? "RIDE / 界址已确认" : "RIDE / SEALED",
       walk: style === "blueprint" ? "WALK / 界址已确认" : "WALK / SEALED"
     };
-    return map[sport] ?? map.run;
+    return (_a = map[sport]) != null ? _a : map.run;
   }
   function sportName(sport) {
-    return { run: "跑步", ride: "骑行", walk: "步行" }[sport] ?? "运动";
+    var _a;
+    return (_a = { run: "跑步", ride: "骑行", walk: "步行" }[sport]) != null ? _a : "运动";
   }
   function approximateCoordinate(ring) {
     if (!Array.isArray(ring) || ring.length === 0) {
@@ -744,11 +733,12 @@
     return `${lat.toFixed(1)}° N / ${lng.toFixed(1)}° E`;
   }
   function normalizePoint(point) {
+    var _a;
     if (Array.isArray(point) && point.length >= 2) {
       return [Number(point[0]), Number(point[1])];
     }
     if (point && typeof point === "object") {
-      return [Number(point.lng ?? point.lon), Number(point.lat)];
+      return [Number((_a = point.lng) != null ? _a : point.lon), Number(point.lat)];
     }
     return null;
   }
@@ -805,17 +795,18 @@
     return { d, points: projected, dots, center };
   }
   function normalizeBattle(raw, now = /* @__PURE__ */ new Date()) {
-    const territory = raw?.territory ?? raw ?? {};
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
+    const territory = (_b = (_a = raw == null ? void 0 : raw.territory) != null ? _a : raw) != null ? _b : {};
     const ring = normalizeRing(
-      territory.ring ?? territory.outerRing ?? pickOuterRing(territory.geometry)
+      (_d = (_c = territory.ring) != null ? _c : territory.outerRing) != null ? _d : pickOuterRing(territory.geometry)
     );
-    const id = String(territory.id ?? territory.territoryId ?? "unknown");
-    const owner = territory.owner ?? {};
+    const id = String((_f = (_e = territory.id) != null ? _e : territory.territoryId) != null ? _f : "unknown");
+    const owner = (_g = territory.owner) != null ? _g : {};
     const sport = ["run", "ride", "walk"].includes(territory.sport) ? territory.sport : "run";
-    const areaM2 = Number(territory.areaM2 ?? 0);
-    const acquiredAt = territory.acquiredAt ?? (/* @__PURE__ */ new Date()).toISOString();
+    const areaM2 = Number((_h = territory.areaM2) != null ? _h : 0);
+    const acquiredAt = (_i = territory.acquiredAt) != null ? _i : (/* @__PURE__ */ new Date()).toISOString();
     const serial = padSerial(deriveSerial(id));
-    const shortCode = String(owner.shortCode ?? "").trim();
+    const shortCode = String((_j = owner.shortCode) != null ? _j : "").trim();
     const code = `T-${serial.padStart(4, "0")}-${shortCode.slice(0, 2).toUpperCase() || "NG"}`;
     return {
       id,
@@ -831,7 +822,7 @@
       areaKm2: formatAreaKm2(areaM2),
       areaExact: formatAreaExact(areaM2),
       acquiredAt,
-      revision: Number(territory.revision ?? 1),
+      revision: Number((_k = territory.revision) != null ? _k : 1),
       heldDays: formatHeldDays(acquiredAt, now),
       dateText: formatDate(acquiredAt),
       ring,
@@ -842,14 +833,122 @@
       code,
       ghost: serial.slice(-2),
       hasRing: ring.length >= 3,
-      hasMapImage: Boolean(territory.map?.imageUrl),
-      mapImageUrl: territory.map?.imageUrl ?? null
+      hasMapImage: Boolean((_l = territory.map) == null ? void 0 : _l.imageUrl),
+      mapImageUrl: (_n = (_m = territory.map) == null ? void 0 : _m.imageUrl) != null ? _n : null
     };
   }
 
-  // code/harmony/entry/src/main/resources/rawfile/battle-report/src/ui.js
+  // src/battle-map.js
+  var MAP_VIEW = Object.freeze({ width: 320, height: 142 });
+  var EPSILON = 1e-6;
+  function finiteNumber(value) {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+  }
+  function normalizeMapFrame(map) {
+    var _a, _b;
+    const points = [];
+    if (Array.isArray(map == null ? void 0 : map.points)) {
+      for (const point of map.points) {
+        if (!Array.isArray(point) || point.length < 2) {
+          continue;
+        }
+        const u = finiteNumber(point[0]);
+        const v = finiteNumber(point[1]);
+        if (u !== null && v !== null) {
+          points.push([u, v]);
+        }
+      }
+    }
+    const width = (_a = finiteNumber(map == null ? void 0 : map.width)) != null ? _a : 0;
+    const height = (_b = finiteNumber(map == null ? void 0 : map.height)) != null ? _b : 0;
+    return {
+      points: points.length >= 3 ? points : [],
+      width: width > 0 ? width : 0,
+      height: height > 0 ? height : 0
+    };
+  }
+  function bounds(points) {
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const [x, y] of points) {
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    }
+    return {
+      minX,
+      minY,
+      maxX,
+      maxY,
+      width: Math.max(maxX - minX, EPSILON),
+      height: Math.max(maxY - minY, EPSILON),
+      centerX: (minX + maxX) / 2,
+      centerY: (minY + maxY) / 2
+    };
+  }
+  function coverBox(width, height, frame, centerX, centerY) {
+    if (frame.width > 0 && frame.height > 0) {
+      const ratio = frame.height / frame.width;
+      const imageWidth = Math.max(width, height / ratio);
+      const imageHeight = imageWidth * ratio;
+      return { x: centerX - imageWidth / 2, y: centerY - imageHeight / 2, width: imageWidth, height: imageHeight };
+    }
+    return { x: centerX - width / 2, y: centerY - height / 2, width, height };
+  }
+  function polygonArea(points) {
+    if (!Array.isArray(points) || points.length < 3) {
+      return 0;
+    }
+    let sum = 0;
+    for (let index = 0; index < points.length; index += 1) {
+      const [x1, y1] = points[index];
+      const [x2, y2] = points[(index + 1) % points.length];
+      sum += x1 * y2 - x2 * y1;
+    }
+    return Math.abs(sum) / 2;
+  }
+  function isRingUsable(points, minArea = 1e-6) {
+    return Array.isArray(points) && points.length >= 3 && polygonArea(points) > minArea;
+  }
+  function isMapPhotoUsable(url, points) {
+    const href = typeof url === "string" ? url.trim() : "";
+    return href.length > 0 && isRingUsable(points);
+  }
+  function placeMapImage(frame, ringPoints, view = MAP_VIEW, cover = 1) {
+    const safeFrame = normalizeMapFrame(frame);
+    const ring = Array.isArray(ringPoints) && ringPoints.length >= 3 ? bounds(ringPoints) : { minX: 0, minY: 0, maxX: view.width, maxY: view.height, width: view.width, height: view.height, centerX: view.width / 2, centerY: view.height / 2 };
+    if (safeFrame.points.length < 3) {
+      return coverBox(view.width, view.height, safeFrame, view.width / 2, view.height / 2);
+    }
+    const shot = bounds(safeFrame.points);
+    const perUnitX = ring.width / shot.width;
+    const perUnitY = ring.height / shot.height;
+    let imageWidth;
+    let imageHeight;
+    if (safeFrame.width > 0 && safeFrame.height > 0) {
+      const ratio = safeFrame.height / safeFrame.width;
+      imageWidth = Math.max(perUnitX, perUnitY / ratio) * cover;
+      imageHeight = imageWidth * ratio;
+    } else {
+      imageWidth = perUnitX * cover;
+      imageHeight = perUnitY * cover;
+    }
+    return {
+      x: ring.centerX - shot.centerX * imageWidth,
+      y: ring.centerY - shot.centerY * imageHeight,
+      width: imageWidth,
+      height: imageHeight
+    };
+  }
+
+  // src/ui.js
   function byId(id, root = document) {
-    const node = root.getElementById?.(id) ?? root.querySelector(`#${id}`);
+    var _a, _b;
+    const node = (_b = (_a = root.getElementById) == null ? void 0 : _a.call(root, id)) != null ? _b : root.querySelector(`#${id}`);
     if (!node) {
       throw new Error(`UI_NODE_MISSING: #${id}`);
     }
@@ -857,7 +956,7 @@
   }
   function setText(node, value) {
     if (node) {
-      node.textContent = value ?? "";
+      node.textContent = value != null ? value : "";
     }
   }
   function setHidden(node, hidden) {
@@ -905,14 +1004,20 @@
     return location.protocol === "file:" || new URLSearchParams(location.search).has("mock");
   }
 
-  // code/harmony/entry/src/main/resources/rawfile/battle-report/src/report.js
+  // src/report.js
   var bridge = createBridge();
   var params = new URLSearchParams(location.search);
   var territoryId = params.get("id") || params.get("territoryId") || void 0;
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var XLINK_NS = "http://www.w3.org/1999/xlink";
+  var MAP_PAD = 18;
   var card = byId("battleCard");
   var mapNode = byId("bMap");
-  var mapPhoto = byId("bMapPhoto");
+  var mapImage = byId("bMapImg");
+  var mapShade = byId("bMapShade");
+  var mapClipPath = byId("terrClipPath");
   var mapSwitch = byId("mapSwitch");
+  var mapHint = byId("mapHint");
   var nameSwitch = byId("nameSwitch");
   var saveBtn = byId("saveBtn");
   var shareLink = byId("shareLink");
@@ -921,8 +1026,47 @@
     style: params.get("style") === "blueprint" ? "blueprint" : "signal",
     showMap: true,
     showName: true,
-    mapImageUrl: null
+    mapImageUrl: null,
+    mapFrame: normalizeMapFrame(null)
   };
+  var bridgeProbed = false;
+  function probeBridge(tag) {
+    if (bridgeProbed) {
+      return;
+    }
+    bridgeProbed = true;
+    const native = window.BattleBridge || {};
+    const probe = {
+      tag,
+      hasBridge: Boolean(window.BattleBridge),
+      keys: Object.keys(native),
+      typeofCapture: typeof native.capturePage,
+      typeofSave: typeof native.saveImage,
+      typeofShare: typeof native.shareImage,
+      typeofGetMap: typeof native.getMap,
+      typeofTrack: typeof native.track,
+      bridgeMode: bridge.mode,
+      isNative: Boolean(bridge.isNative),
+      href: String(location.href).slice(0, 160)
+    };
+    console.info("[battle] battle_bridge_probe " + JSON.stringify(probe));
+    bridge.track("battle_bridge_probe", probe);
+  }
+  function errorInfo(step, error) {
+    var _a, _b, _c, _d, _e;
+    return {
+      step,
+      code: String((_a = error == null ? void 0 : error.code) != null ? _a : ""),
+      name: String((_b = error == null ? void 0 : error.name) != null ? _b : ""),
+      message: String((_d = (_c = error == null ? void 0 : error.message) != null ? _c : error) != null ? _d : ""),
+      stack: String((_e = error == null ? void 0 : error.stack) != null ? _e : "").split("\n").slice(0, 2).join(" | ")
+    };
+  }
+  function reportSaveError(step, error) {
+    const info = errorInfo(step, error);
+    console.error("[battle] battle_save_error " + JSON.stringify(info));
+    bridge.track("battle_save_error", info);
+  }
   function setStyle(style) {
     state.style = style;
     card.classList.toggle("b-card--blueprint", style === "blueprint");
@@ -988,17 +1132,19 @@
     if (!state.battle.hasRing) {
       path.setAttribute("d", "");
       dashed.setAttribute("d", "");
+      mapClipPath.setAttribute("d", "");
       dots.replaceChildren();
       cross.replaceChildren();
       empty.hidden = false;
       return;
     }
     empty.hidden = true;
-    const { d, dots: points, center } = ringToSvg(state.battle.ring, 320, 142, 18);
+    const { d, dots: points, center } = ringToSvg(state.battle.ring, MAP_VIEW.width, MAP_VIEW.height, MAP_PAD);
     path.setAttribute("d", d);
     dashed.setAttribute("d", d);
+    mapClipPath.setAttribute("d", d);
     dots.replaceChildren(...points.map(([x, y]) => {
-      const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      const circle = document.createElementNS(SVG_NS, "circle");
       circle.setAttribute("cx", String(x));
       circle.setAttribute("cy", String(y));
       circle.setAttribute("r", "2");
@@ -1010,7 +1156,7 @@
         [center.x - 4, center.y, center.x + 4, center.y],
         [center.x, center.y - 4, center.x, center.y + 4]
       ]) {
-        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        const line = document.createElementNS(SVG_NS, "line");
         line.setAttribute("x1", String(x1));
         line.setAttribute("y1", String(y1));
         line.setAttribute("x2", String(x2));
@@ -1019,19 +1165,46 @@
       }
     }
   }
-  function renderMapPhoto() {
-    const url = state.mapImageUrl;
-    if (!url || !state.showMap) {
-      mapPhoto.hidden = true;
-      mapPhoto.style.backgroundImage = "";
-      mapSwitch.disabled = !url;
-      mapSwitch.setAttribute("aria-checked", String(state.showMap && Boolean(url)));
-      mapSwitch.classList.toggle("is-on", state.showMap && Boolean(url));
+  function showMapLayer(visible) {
+    const display = visible ? "" : "none";
+    mapImage.style.display = display;
+    mapShade.style.display = display;
+  }
+  function clearMapImage() {
+    mapImage.removeAttribute("href");
+    mapImage.removeAttributeNS(XLINK_NS, "href");
+  }
+  function renderMapHint(ringUsable) {
+    if (!mapHint) {
       return;
     }
-    mapPhoto.hidden = false;
-    mapPhoto.style.backgroundImage = `url("${url}")`;
-    mapSwitch.disabled = false;
+    setHidden(mapHint, ringUsable);
+  }
+  function renderMapPhoto() {
+    var _a, _b;
+    const url = typeof state.mapImageUrl === "string" ? state.mapImageUrl.trim() : "";
+    const ring = (_b = (_a = state.battle) == null ? void 0 : _a.ring) != null ? _b : [];
+    const ringPoints = ring.length >= 3 ? ringToSvg(ring, MAP_VIEW.width, MAP_VIEW.height, MAP_PAD).points : [];
+    const usable = isMapPhotoUsable(url, ringPoints);
+    renderMapHint(isRingUsable(ringPoints));
+    const show = usable && state.showMap;
+    if (!show) {
+      showMapLayer(false);
+      clearMapImage();
+      mapSwitch.disabled = !usable;
+      mapSwitch.setAttribute("aria-checked", "false");
+      mapSwitch.classList.toggle("is-on", false);
+      return;
+    }
+    const rect = placeMapImage(state.mapFrame, ringPoints, MAP_VIEW);
+    mapImage.setAttribute("x", rect.x.toFixed(2));
+    mapImage.setAttribute("y", rect.y.toFixed(2));
+    mapImage.setAttribute("width", rect.width.toFixed(2));
+    mapImage.setAttribute("height", rect.height.toFixed(2));
+    mapImage.setAttribute("href", url);
+    mapImage.setAttributeNS(XLINK_NS, "xlink:href", url);
+    showMapLayer(true);
+    mapSwitch.disabled = !usable;
     mapSwitch.setAttribute("aria-checked", "true");
     mapSwitch.classList.toggle("is-on", true);
   }
@@ -1062,9 +1235,10 @@
     card.setAttribute("aria-busy", "false");
     setHidden(byId("loadingState"), true);
     setHidden(byId("errorState"), false);
-    setText(byId("errorText"), error?.code === "BATTLE_NOT_FOUND" ? "这块领地还没有战报。" : "网络不稳定，战报没打开。");
+    setText(byId("errorText"), (error == null ? void 0 : error.code) === "BATTLE_NOT_FOUND" ? "这块领地还没有战报。" : "网络不稳定，战报没打开。");
   }
   async function load() {
+    probeBridge("load");
     setHidden(byId("errorState"), true);
     setHidden(byId("loadingState"), false);
     card.setAttribute("aria-busy", "true");
@@ -1076,14 +1250,24 @@
       if (!state.battle.mapImageUrl) {
         try {
           const map = await bridge.getMap(state.battle.id);
-          state.mapImageUrl = map?.imageUrl || map?.dataUrl || null;
+          state.mapImageUrl = (map == null ? void 0 : map.imageUrl) || (map == null ? void 0 : map.dataUrl) || null;
+          state.mapFrame = normalizeMapFrame(map);
           renderMapPhoto();
+          bridge.track("battle_map_ready", {
+            territoryId: state.battle.id,
+            hasUrl: Boolean(state.mapImageUrl),
+            points: state.mapFrame.points.length,
+            width: state.mapFrame.width,
+            height: state.mapFrame.height
+          });
         } catch {
           state.mapImageUrl = null;
+          state.mapFrame = normalizeMapFrame(null);
           renderMapPhoto();
         }
       } else {
         state.mapImageUrl = state.battle.mapImageUrl;
+        state.mapFrame = normalizeMapFrame(null);
         renderMapPhoto();
       }
     } catch (error) {
@@ -1104,29 +1288,39 @@
     if (!state.battle) {
       return;
     }
+    probeBridge("save");
     setButtonBusy(saveBtn, true, "正在导出…");
-    console.log("[battle] save click");
     try {
       const result = await exportBattle({
         bridge,
         node: card,
         selector: "#battleCard",
         format: "3:4",
-        scale: 3
+        scale: 3,
+        fallbackLines: [
+          state.battle.name,
+          `${state.battle.areaKm2} km² · AREA SECURED`,
+          `${state.battle.sportName} · ${state.battle.dateText}`
+        ]
       });
-      console.log("[battle] export ok", result.dataUrl.length);
+      const mode = (result == null ? void 0 : result.mode) || "native-capture";
       await bridge.saveImage(result.dataUrl);
-      console.log("[battle] save ok");
-      toast("已保存到相册");
-      bridge.track("battle_save", { format: "3:4", territoryId: state.battle.id });
+      bridge.track("battle_save", { format: "3:4", mode, territoryId: state.battle.id });
+      if (mode === "fallback-solid") {
+        toast("已保存（纯色卡面）", { tone: "info" });
+      } else {
+        toast("已保存到相册");
+      }
     } catch (error) {
-      const reason = [error?.code, error?.message].filter(Boolean).join(" ") || "未知错误";
-      toast("保存失败：" + reason, { tone: "error" });
+      reportSaveError("save", error);
+      toast((error == null ? void 0 : error.code) === "EXPORT_NODE_MISSING" ? "卡面还没准备好" : "保存失败，请重试", { tone: "error" });
     } finally {
       setButtonBusy(saveBtn, false);
     }
   }
   async function share() {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j;
+    probeBridge("share");
     setButtonBusy(shareLink, true, "正在准备…");
     try {
       const result = await exportBattle({
@@ -1134,10 +1328,18 @@
         node: card,
         selector: "#battleCard",
         format: "3:4",
-        scale: 3
+        scale: 3,
+        fallbackLines: [
+          (_b = (_a = state.battle) == null ? void 0 : _a.name) != null ? _b : "圈地运动 · 战报",
+          `${(_d = (_c = state.battle) == null ? void 0 : _c.areaKm2) != null ? _d : ""} km² · AREA SECURED`,
+          `${(_f = (_e = state.battle) == null ? void 0 : _e.sportName) != null ? _f : ""} · ${(_h = (_g = state.battle) == null ? void 0 : _g.dateText) != null ? _h : ""}`
+        ]
       });
+      const mode = (result == null ? void 0 : result.mode) || "native-capture";
       await bridge.shareImage(result.dataUrl, "我的圈地运动战报");
+      bridge.track("battle_share", { format: "3:4", mode, territoryId: (_j = (_i = state.battle) == null ? void 0 : _i.id) != null ? _j : "" });
     } catch (error) {
+      reportSaveError("share", error);
       toast("分享失败，请重试", { tone: "error" });
     } finally {
       setButtonBusy(shareLink, false);

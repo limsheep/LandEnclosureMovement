@@ -47,9 +47,7 @@ async function loadStyleText() {
   }));
   return texts.join('\n')
     .replace(/:root/g, '.b-export-root')
-    .replace(/@import[^;]+;/g, '')
-    // 外链图片/字体把 canvas 标脏，导出副本里统一去掉
-    .replace(/url\((?!['"]?data:)[^)]*\)/g, 'none');
+    .replace(/@import[^;]+;/g, '');
 }
 
 function createSvg(node, {
@@ -61,30 +59,6 @@ function createSvg(node, {
   background
 }) {
   const clone = node.cloneNode(true);
-  // 外链图片会把 canvas 标脏，导出副本里只保留 data: 资源
-  clone.querySelectorAll('img').forEach((image) => {
-    const src = image.getAttribute('src') ?? '';
-    if (!src.startsWith('data:')) {
-      image.removeAttribute('src');
-      image.style.visibility = 'hidden';
-    }
-  });
-  clone.querySelectorAll('image').forEach((image) => {
-    const href = image.getAttribute('href') ?? image.getAttribute('xlink:href') ?? '';
-    if (!href.startsWith('data:')) {
-      image.removeAttribute('href');
-      image.removeAttribute('xlink:href');
-    }
-  });
-  // 外链 <use href="icons.svg#x"> 同样会标脏；只保留页内 #id 引用
-  clone.querySelectorAll('use').forEach((use) => {
-    const href = use.getAttribute('href') ?? use.getAttribute('xlink:href') ?? '';
-    if (href && !href.startsWith('#')) {
-      use.removeAttribute('href');
-      use.removeAttribute('xlink:href');
-      use.style.display = 'none';
-    }
-  });
   clone.removeAttribute('id');
   // 保留内部 SVG 的 id（渐变/滤镜引用它们），根节点只导出一次。
   clone.style.width = `${cssWidth}px`;
@@ -122,6 +96,64 @@ function createSvg(node, {
   `;
 }
 
+/**
+ * 纯色降级卡面：容器没有 capturePage / DOM 截图不可用时，也要保证能存下一张图。
+ * 只画卡面骨架（底、网格、边框、文字），不引用任何外部图片或字体文件。
+ */
+export async function solidCardPng({
+  width = 1080,
+  height = 1440,
+  background = '#070a08',
+  accent = '#c8ff4d',
+  lines = []
+} = {}) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  if (!context) {
+    throw Object.assign(new Error('纯色卡面不可用'), { code: 'FALLBACK_CANVAS_UNAVAILABLE' });
+  }
+  context.fillStyle = background;
+  context.fillRect(0, 0, width, height);
+
+  // 网格
+  context.strokeStyle = 'rgba(200, 255, 77, 0.10)';
+  context.lineWidth = 2;
+  const step = Math.round(width / 12);
+  for (let x = step; x < width; x += step) {
+    context.beginPath();
+    context.moveTo(x, 0);
+    context.lineTo(x, height);
+    context.stroke();
+  }
+  for (let y = step; y < height; y += step) {
+    context.beginPath();
+    context.moveTo(0, y);
+    context.lineTo(width, y);
+    context.stroke();
+  }
+
+  // 卡框
+  const pad = Math.round(width * 0.06);
+  context.strokeStyle = accent;
+  context.lineWidth = Math.max(2, Math.round(width * 0.004));
+  context.strokeRect(pad, pad, width - pad * 2, height - pad * 2);
+
+  context.fillStyle = accent;
+  context.textBaseline = 'top';
+  const [title = '圈地运动 · 战报', ...rest] = lines;
+  context.font = `700 ${Math.round(width * 0.075)}px sans-serif`;
+  context.fillText(String(title).slice(0, 16), pad * 2, pad * 2);
+  context.font = `400 ${Math.round(width * 0.036)}px sans-serif`;
+  rest.slice(0, 4).forEach((line, index) => {
+    context.fillText(String(line).slice(0, 32), pad * 2, pad * 2 + Math.round(width * 0.11) * (index + 1));
+  });
+  context.font = `400 ${Math.round(width * 0.028)}px sans-serif`;
+  context.fillText('纯色降级卡面 · 底图不可用', pad * 2, height - pad * 2 - Math.round(width * 0.03));
+  return canvas.toDataURL('image/png');
+}
+
 export async function nodeToPng(node, {
   cssWidth,
   cssHeight,
@@ -144,14 +176,8 @@ export async function nodeToPng(node, {
     background
   });
 
-  // file:// 下用 blob: 载入 SVG 会被判成跨源、把 canvas 标脏，
-  // 改用 data: URL（同源）才能 toDataURL。
-  const bytes = new TextEncoder().encode(svg);
-  let binary = '';
-  for (let index = 0; index < bytes.length; index += 1) {
-    binary += String.fromCharCode(bytes[index]);
-  }
-  const url = `data:image/svg+xml;base64,${btoa(binary)}`;
+  const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
   try {
     const image = new Image();
     image.decoding = 'async';
@@ -177,12 +203,8 @@ export async function nodeToPng(node, {
     context.fillStyle = background;
     context.fillRect(0, 0, exportWidth, exportHeight);
     context.drawImage(image, 0, 0, exportWidth, exportHeight);
-    const dataUrl = canvas.toDataURL('image/png');
-    if (!dataUrl || dataUrl.length < 2000) {
-      throw Object.assign(new Error('导出图为空，请重试'), { code: 'CAPTURE_BLANK' });
-    }
-    return dataUrl;
+    return canvas.toDataURL('image/png');
   } finally {
-    // data: URL 无需释放
+    URL.revokeObjectURL(url);
   }
 }

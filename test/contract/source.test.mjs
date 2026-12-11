@@ -505,6 +505,13 @@ test('EXP-BATTLE-01 战报在 WebView 里渲染，导出 1080×1440 并可系统
     bridge.includes('const EXPORT_HEIGHT: number = 1440'), '导出固定 1080×1440');
   assert.ok(bridge.includes("'capturePage resized '"), '日志记录最终导出尺寸');
   assert.ok(bridge.includes('packToFile') && bridge.includes('quality: 65'), 'JPEG q65 落盘');
+  // debug 取证：同一份 bytes 落 base64 + meta，verifier 可 cat/recv 后本地解码量尺寸。
+  assert.ok(bridge.includes("const EXPORT_DUMP_B64: string = 'battle-shot-last.b64'"),
+    'base64 取证文件名固定');
+  assert.ok(bridge.includes('width: width') && bridge.includes('height: height') &&
+    bridge.includes('sha256: sha256'), 'meta 含宽高与 sha256');
+  assert.ok(bridge.includes('const DEBUG_DUMP_EXPORT: boolean = BuildProfile.DEBUG'),
+    '取证仅 debug 构建默认开启');
   assert.ok(bridge.includes('systemShare.ShareController'), '走系统分享面板');
   assert.ok(bridge.includes('systemShare.SharedRecord'), '分享记录用 SharedRecord');
   // 分享类型跟随文件扩展名：jpg 用 general.jpg，png 用 general.png
@@ -513,6 +520,27 @@ test('EXP-BATTLE-01 战报在 WebView 里渲染，导出 1080×1440 并可系统
     path.join(RESOURCES_DIR, 'rawfile', 'battle-report', 'src', 'export-flow.js'), 'utf8');
   assert.ok(exportFlow.includes('width: 1080') && exportFlow.includes('height: 1440'),
     '3:4 导出仍是 1080×1440');
+});
+test('战报圈内地图开关：无底图或无轮廓都必须置灰（补 EXP-BATTLE-05 的开关可用性）', () => {
+  const report = fs.readFileSync(
+    path.join(RESOURCES_DIR, 'rawfile', 'battle-report', 'src', 'report.js'), 'utf8');
+  const mapLib = fs.readFileSync(
+    path.join(RESOURCES_DIR, 'rawfile', 'battle-report', 'src', 'battle-map.js'), 'utf8');
+  const page = fs.readFileSync(
+    path.join(RESOURCES_DIR, 'rawfile', 'battle-report', 'index.html'), 'utf8');
+
+  // 开关可用性必须同时看底图地址与卡面轮廓：禁止 `disabled = !url` 这种只看地址的写法。
+  assert.ok(mapLib.includes('export function isMapPhotoUsable'), '要有统一的可用性判定');
+  assert.ok(mapLib.includes('export function isRingUsable'), '轮廓有效性要能单独判');
+  assert.ok(/isMapPhotoUsable\(\s*url\s*,\s*ringPoints\s*\)/.test(report),
+    'renderMapPhoto 用 isMapPhotoUsable(url, ringPoints) 判可用');
+  assert.ok(report.includes('mapSwitch.disabled = !usable'), '开关置灰看 usable（url + 轮廓）');
+  assert.ok(!/mapSwitch\.disabled\s*=\s*!url\b/.test(report),
+    '禁止只按 url 置灰（轮廓缺失时会「开关亮着、圈内被拉满」）');
+  // 轮廓不可用时要给可读提示，而不是让用户对着灰开关猜。
+  assert.ok(report.includes("byId('mapHint')"), '渲染层引用提示节点');
+  assert.ok(page.includes('id="mapHint"') && page.includes('这块地没有轮廓，画不了圈内地图'),
+    '开关旁有「无轮廓」提示文案');
 });
 test('EXP-REC-11 记录回看把分段连成一条线：暂停/丢星不再留断点', () => {
   const canvas = readEts('components/MapCanvas.ets');

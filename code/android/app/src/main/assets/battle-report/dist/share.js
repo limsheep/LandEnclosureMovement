@@ -9,7 +9,7 @@
       __defProp(target, name, { get: all[name], enumerable: true });
   };
 
-  // code/h5/battle-report/src/mock-battle.js
+  // src/mock-battle.js
   var mock_battle_exports = {};
   __export(mock_battle_exports, {
     getMockBattle: () => getMockBattle
@@ -48,14 +48,14 @@
     };
   }
   var init_mock_battle = __esm({
-    "code/h5/battle-report/src/mock-battle.js"() {
+    "src/mock-battle.js"() {
     }
   });
 
-  // code/h5/battle-report/src/bridge.js
+  // src/bridge.js
   init_mock_battle();
 
-  // code/h5/battle-report/src/capture.js
+  // src/capture.js
   var STYLE_LINK_SELECTOR = 'link[rel="stylesheet"]';
   async function waitForExportReady(root) {
     var _a, _b;
@@ -88,7 +88,7 @@
       try {
         const response = await fetch(link.href, { signal: controller.signal });
         return response.ok ? await response.text() : "";
-      } catch (e) {
+      } catch {
         return "";
       } finally {
         clearTimeout(timer);
@@ -136,6 +136,54 @@
       </foreignObject>
     </svg>
   `;
+  }
+  async function solidCardPng({
+    width = 1080,
+    height = 1440,
+    background = "#070a08",
+    accent = "#c8ff4d",
+    lines = []
+  } = {}) {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      throw Object.assign(new Error("\u7EAF\u8272\u5361\u9762\u4E0D\u53EF\u7528"), { code: "FALLBACK_CANVAS_UNAVAILABLE" });
+    }
+    context.fillStyle = background;
+    context.fillRect(0, 0, width, height);
+    context.strokeStyle = "rgba(200, 255, 77, 0.10)";
+    context.lineWidth = 2;
+    const step = Math.round(width / 12);
+    for (let x = step; x < width; x += step) {
+      context.beginPath();
+      context.moveTo(x, 0);
+      context.lineTo(x, height);
+      context.stroke();
+    }
+    for (let y = step; y < height; y += step) {
+      context.beginPath();
+      context.moveTo(0, y);
+      context.lineTo(width, y);
+      context.stroke();
+    }
+    const pad = Math.round(width * 0.06);
+    context.strokeStyle = accent;
+    context.lineWidth = Math.max(2, Math.round(width * 4e-3));
+    context.strokeRect(pad, pad, width - pad * 2, height - pad * 2);
+    context.fillStyle = accent;
+    context.textBaseline = "top";
+    const [title = "\u5708\u5730\u8FD0\u52A8 \xB7 \u6218\u62A5", ...rest] = lines;
+    context.font = `700 ${Math.round(width * 0.075)}px sans-serif`;
+    context.fillText(String(title).slice(0, 16), pad * 2, pad * 2);
+    context.font = `400 ${Math.round(width * 0.036)}px sans-serif`;
+    rest.slice(0, 4).forEach((line, index) => {
+      context.fillText(String(line).slice(0, 32), pad * 2, pad * 2 + Math.round(width * 0.11) * (index + 1));
+    });
+    context.font = `400 ${Math.round(width * 0.028)}px sans-serif`;
+    context.fillText("\u7EAF\u8272\u964D\u7EA7\u5361\u9762 \xB7 \u5E95\u56FE\u4E0D\u53EF\u7528", pad * 2, height - pad * 2 - Math.round(width * 0.03));
+    return canvas.toDataURL("image/png");
   }
   async function nodeToPng(node, {
     cssWidth,
@@ -191,7 +239,7 @@
     }
   }
 
-  // code/h5/battle-report/src/bridge.js
+  // src/bridge.js
   var BridgeError = class extends Error {
     constructor(code, message, cause) {
       super(message || code);
@@ -271,7 +319,7 @@
       var _a, _b;
       try {
         (_b = (_a = this.native).track) == null ? void 0 : _b.call(_a, event, props);
-      } catch (e) {
+      } catch {
       }
     }
   };
@@ -402,13 +450,24 @@
       return typeof raw === "string" ? JSON.parse(raw) : raw;
     }
     async export(options) {
-      if (typeof this.native.capturePage === "function") {
-        return { dataUrl: await this.native.capturePage() };
+      const native = this.native || {};
+      if (typeof native.capturePage === "function") {
+        if (options == null ? void 0 : options.rect) {
+          try {
+            return { dataUrl: await native.capturePage(JSON.stringify(options.rect)), mode: "native-capture" };
+          } catch (error) {
+            this.lastCaptureError = error;
+          }
+        }
+        return { dataUrl: await native.capturePage(), mode: "native-capture" };
       }
-      if (!(options == null ? void 0 : options.node)) {
-        throw new BridgeError("EXPORT_EMPTY", "\u5BFC\u51FA\u8282\u70B9\u4E3A\u7A7A");
-      }
-      return { dataUrl: await nodeToPng(options.node, options) };
+      const dataUrl = await solidCardPng({
+        width: options == null ? void 0 : options.width,
+        height: options == null ? void 0 : options.height,
+        background: options == null ? void 0 : options.background,
+        lines: options == null ? void 0 : options.fallbackLines
+      });
+      return { dataUrl, mode: "fallback-solid" };
     }
     async saveImage(dataUrl) {
       const result = await this.native.saveImage(dataUrl);
@@ -428,7 +487,7 @@
       var _a, _b;
       try {
         (_b = (_a = this.native).track) == null ? void 0 : _b.call(_a, event, JSON.stringify(props));
-      } catch (e) {
+      } catch {
       }
     }
   };
@@ -449,7 +508,7 @@
     return new BrowserBridge({ mock: true });
   }
 
-  // code/h5/battle-report/src/export-flow.js
+  // src/export-flow.js
   var FORMATS = {
     "3:4": {
       cssWidth: 360,
@@ -482,7 +541,8 @@
     selector,
     format = "3:4",
     scale = 3,
-    background = "#070a08"
+    background = "#070a08",
+    fallbackLines = []
   }) {
     const spec = FORMATS[format];
     if (!spec) {
@@ -491,12 +551,17 @@
     if (!node) {
       throw Object.assign(new Error("\u7F3A\u5C11\u5361\u9762\u8282\u70B9"), { code: "EXPORT_NODE_MISSING" });
     }
+    try {
+      node.scrollIntoView({ block: "start" });
+    } catch {
+    }
+    await delay(80);
     const rect = node.getBoundingClientRect();
     const options = {
       selector,
       rect: {
         x: Math.round(rect.x),
-        y: Math.round(rect.y),
+        y: Math.round(rect.y + window.scrollY),
         width: Math.round(rect.width),
         height: Math.round(rect.height)
       },
@@ -508,6 +573,7 @@
       scale,
       background
     };
+    options.fallbackLines = fallbackLines;
     options.node = node;
     node.classList.add("is-exporting");
     let lastError;
@@ -534,7 +600,7 @@
     }
   }
 
-  // code/h5/battle-report/src/battle-model.js
+  // src/battle-model.js
   var EARTH_RADIUS_M = 63710088e-1;
   function hashSerial(territoryId2) {
     let hash = 2166136261;
@@ -763,7 +829,7 @@
     };
   }
 
-  // code/h5/battle-report/src/ui.js
+  // src/ui.js
   function byId(id, root = document) {
     var _a, _b;
     const node = (_b = (_a = root.getElementById) == null ? void 0 : _a.call(root, id)) != null ? _b : root.querySelector(`#${id}`);
@@ -813,7 +879,7 @@
     return location.protocol === "file:" || new URLSearchParams(location.search).has("mock");
   }
 
-  // code/h5/battle-report/src/share.js
+  // src/share.js
   var bridge = createBridge();
   var params = new URLSearchParams(location.search);
   var territoryId = params.get("id") || params.get("territoryId") || void 0;
@@ -910,7 +976,7 @@
       await bridge.saveImage(result.dataUrl);
       toast("\u5206\u4EAB\u56FE\u5DF2\u4FDD\u5B58");
       bridge.track("battle_share_save", { format: state.format, territoryId: state.battle.id });
-    } catch (e) {
+    } catch {
       toast("\u4FDD\u5B58\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5", { tone: "error" });
     } finally {
       setButtonBusy(saveBtn, false);

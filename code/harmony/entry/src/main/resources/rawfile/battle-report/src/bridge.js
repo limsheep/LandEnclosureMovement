@@ -6,7 +6,7 @@
  */
 
 import { getMockBattle } from './mock-battle.js';
-import { nodeToPng } from './capture.js';
+import { nodeToPng, solidCardPng } from './capture.js';
 
 export class BridgeError extends Error {
   constructor(code, message, cause) {
@@ -30,50 +30,17 @@ function withTimeout(promise, timeoutMs, code) {
 }
 
 function callMethod(target, method, params, timeoutMs) {
-  const flat = {
-    'battle.get': 'getBattle',
-    'battle.map': 'getMap',
-    'capture.export': 'capturePage',
-    'save.image': 'saveImage',
-    'share.image': 'shareImage'
-  };
-  let payload = params;
-  let fn = method.split('.').reduce((object, key) => object?.[key], target);
-  if (typeof fn !== 'function' && flat[method]) {
-    fn = target?.[flat[method]];
-    if (typeof fn === 'function') {
-      if (method === 'battle.get' || method === 'battle.map') {
-        payload = params?.territoryId;
-      } else if (method === 'capture.export') {
-        payload = '';
-      }
-    }
-  }
+  const fn = method.split('.').reduce((object, key) => object?.[key], target);
   if (typeof fn !== 'function') {
     return Promise.reject(new BridgeError('BRIDGE_METHOD_MISSING', `Missing ${method}`));
   }
-  const normalize = (result) => {
-    if (typeof result !== 'string') {
-      return result;
-    }
-    if (method === 'capture.export') {
-      return { dataUrl: result };
-    }
-    if (method === 'battle.get' || method === 'battle.map') {
-      try {
-        return JSON.parse(result);
-      } catch {
-        return result;
-      }
-    }
-    return result;
-  };
   try {
-    return withTimeout(Promise.resolve(fn.call(target, payload)).then(normalize), timeoutMs, 'BRIDGE_TIMEOUT');
+    return withTimeout(Promise.resolve(fn.call(target, params)), timeoutMs, 'BRIDGE_TIMEOUT');
   } catch (error) {
     return Promise.reject(new BridgeError('BRIDGE_CALL_FAILED', error?.message, error));
   }
 }
+
 class NativeBridge {
   constructor(native) {
     this.native = native;
@@ -108,23 +75,7 @@ class NativeBridge {
   }
 
   async export(options) {
-    // Web 容器截不了自己的像素（componentSnapshot 对 Web 只拿到空图），
-    // 所以优先在页面里用 nodeToPng 生成，原生 capturePage 只兜底没有节点的情况。
-    if (options?.node) {
-      const dataUrl = await nodeToPng(options.node, {
-        cssWidth: options.cssWidth,
-        cssHeight: options.cssHeight,
-        exportWidth: options.width,
-        exportHeight: options.height,
-        scale: options.scale ?? 3,
-        background: options.background ?? '#070a08'
-      });
-      if (!dataUrl) {
-        throw new BridgeError('EXPORT_EMPTY', '导出结果为空');
-      }
-      return { dataUrl };
-    }
-    const result = await callMethod(this.native, 'capturePage', options, 12000);
+    const result = await callMethod(this.native, 'capture.export', options, 12000);
     if (!result?.dataUrl) {
       throw new BridgeError('EXPORT_EMPTY', '导出结果为空');
     }
@@ -132,11 +83,11 @@ class NativeBridge {
   }
 
   async saveImage(dataUrl) {
-    return callMethod(this.native, 'saveImage', JSON.stringify({ dataUrl }), 8000);
+    return callMethod(this.native, 'save.image', { dataUrl }, 8000);
   }
 
   async shareImage(dataUrl, text) {
-    return callMethod(this.native, 'shareImage', JSON.stringify({ dataUrl, text }), 10000);
+    return callMethod(this.native, 'share.image', { dataUrl, text }, 10000);
   }
 
   async openNative(route) {
@@ -161,13 +112,13 @@ class H5ProBridge extends NativeBridge {
         map: ({ territoryId }) => h5pro.invoke('battle.map', { territoryId })
       },
       capture: {
-        export: (options) => h5pro.invoke('capturePage', options)
+        export: (options) => h5pro.invoke('capture.export', options)
       },
       save: {
-        image: ({ dataUrl }) => h5pro.invoke('saveImage', { dataUrl })
+        image: ({ dataUrl }) => h5pro.invoke('save.image', { dataUrl })
       },
       share: {
-        image: ({ dataUrl, text }) => h5pro.invoke('shareImage', { dataUrl, text })
+        image: ({ dataUrl, text }) => h5pro.invoke('share.image', { dataUrl, text })
       },
       openNative: ({ route }) => h5pro.invoke('openNative', { route }),
       track: (event, props) => h5pro.invoke('track', { event, props })
@@ -293,26 +244,27 @@ class FlatNativeBridge {
   }
 
   async export(options) {
-    // Web 容器截不到自己的像素：原生 capturePage 只返回空串。
-    // 有卡面节点时先在页面里用 canvas 生成，原生只兜底没有节点的情况。
-    if (options?.node) {
-      const dataUrl = await nodeToPng(options.node, {
-        cssWidth: options.cssWidth,
-        cssHeight: options.cssHeight,
-        exportWidth: options.width,
-        exportHeight: options.height,
-        scale: options.scale ?? 3,
-        background: options.background ?? '#070a08'
-      });
-      if (!dataUrl) {
-        throw new BridgeError('EXPORT_EMPTY', '导出结果为空');
+    const native = this.native || {};
+    if (typeof native.capturePage === 'function') {
+      // 只截卡面：把 export-flow 算好的 3:4 rect 交给原生（安卓按 rect 裁、鸿蒙忽略参数）。
+      if (options?.rect) {
+        try {
+          return { dataUrl: await native.capturePage(JSON.stringify(options.rect)), mode: 'native-capture' };
+        } catch (error) {
+          // 老容器 capturePage() 不接受参数，退回整页截图。
+          this.lastCaptureError = error;
+        }
       }
-      return { dataUrl };
+      return { dataUrl: await native.capturePage(), mode: 'native-capture' };
     }
-    if (typeof this.native.capturePage === 'function') {
-      return { dataUrl: await this.native.capturePage() };
-    }
-    throw new BridgeError('EXPORT_EMPTY', '导出节点为空');
+    // 容器没注入 capturePage：不再让异常穿透整条保存链，直接给纯色卡面。
+    const dataUrl = await solidCardPng({
+      width: options?.width,
+      height: options?.height,
+      background: options?.background,
+      lines: options?.fallbackLines
+    });
+    return { dataUrl, mode: 'fallback-solid' };
   }
   async saveImage(dataUrl) {
     const result = await this.native.saveImage(dataUrl);

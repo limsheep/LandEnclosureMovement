@@ -402,7 +402,7 @@ test('EXP-VERSION-03 客户端「我的」与反馈详情都展示当前版本',
 
 test('EXP-NAME-06 领地名片：命名/改名、2–8 字校验、编年史事件', () => {
   const sheet = readEts('components/TerritorySheet.ets');
-  assert.ok(sheet.includes("return this.territory.name.length > 0 ? this.territory.name : '未命名领地';"));
+  assert.ok(sheet.includes("return (this.territory.name ?? '').length > 0 ? this.territory.name : '未命名领地';"));
   assert.ok(sheet.includes("this.territory.name.length > 0 ? '改名' : '命名'"));
   assert.ok(sheet.includes("this.error = '领地名需要 2–8 个字符';"));
   assert.ok(sheet.includes("TextInput({ text: this.draft, placeholder: '给这块地起个名字（2–8 字）' })"));

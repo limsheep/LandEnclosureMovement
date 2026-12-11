@@ -6,7 +6,7 @@
  */
 
 import { getMockBattle } from './mock-battle.js';
-import { nodeToPng } from './capture.js';
+import { nodeToPng, solidCardPng } from './capture.js';
 
 export class BridgeError extends Error {
   constructor(code, message, cause) {
@@ -244,13 +244,27 @@ class FlatNativeBridge {
   }
 
   async export(options) {
-    if (typeof this.native.capturePage === 'function') {
-      return { dataUrl: await this.native.capturePage(JSON.stringify(options?.rect ?? {})) };
+    const native = this.native || {};
+    if (typeof native.capturePage === 'function') {
+      // 只截卡面：把 export-flow 算好的 3:4 rect 交给原生（安卓按 rect 裁、鸿蒙忽略参数）。
+      if (options?.rect) {
+        try {
+          return { dataUrl: await native.capturePage(JSON.stringify(options.rect)), mode: 'native-capture' };
+        } catch (error) {
+          // 老容器 capturePage() 不接受参数，退回整页截图。
+          this.lastCaptureError = error;
+        }
+      }
+      return { dataUrl: await native.capturePage(), mode: 'native-capture' };
     }
-    if (!options?.node) {
-      throw new BridgeError('EXPORT_EMPTY', '导出节点为空');
-    }
-    return { dataUrl: await nodeToPng(options.node, options) };
+    // 容器没注入 capturePage：不再让异常穿透整条保存链，直接给纯色卡面。
+    const dataUrl = await solidCardPng({
+      width: options?.width,
+      height: options?.height,
+      background: options?.background,
+      lines: options?.fallbackLines
+    });
+    return { dataUrl, mode: 'fallback-solid' };
   }
   async saveImage(dataUrl) {
     const result = await this.native.saveImage(dataUrl);

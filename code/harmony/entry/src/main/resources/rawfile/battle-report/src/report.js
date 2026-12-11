@@ -1,16 +1,23 @@
 import { createBridge } from './bridge.js';
 import { exportBattle } from './export-flow.js';
 import { normalizeBattle, ringToSvg, formatSport, formatDate } from './battle-model.js';
+import { MAP_VIEW, normalizeMapFrame, placeMapImage, isMapPhotoUsable, isRingUsable } from './battle-map.js';
 import { byId, setText, setHidden, toast, setButtonBusy, formatClock, isPreviewMode } from './ui.js';
 
 const bridge = createBridge();
 const params = new URLSearchParams(location.search);
 const territoryId = params.get('id') || params.get('territoryId') || undefined;
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const XLINK_NS = 'http://www.w3.org/1999/xlink';
+const MAP_PAD = 18;
 
 const card = byId('battleCard');
 const mapNode = byId('bMap');
-const mapPhoto = byId('bMapPhoto');
+const mapImage = byId('bMapImg');
+const mapShade = byId('bMapShade');
+const mapClipPath = byId('terrClipPath');
 const mapSwitch = byId('mapSwitch');
+const mapHint = byId('mapHint');
 const nameSwitch = byId('nameSwitch');
 const saveBtn = byId('saveBtn');
 const shareLink = byId('shareLink');
@@ -20,8 +27,55 @@ const state = {
   style: params.get('style') === 'blueprint' ? 'blueprint' : 'signal',
   showMap: true,
   showName: true,
-  mapImageUrl: null
+  mapImageUrl: null,
+  mapFrame: normalizeMapFrame(null)
 };
+
+let bridgeProbed = false;
+
+/**
+ * 一次性桥探针：容器里 javaScriptProxy 到底注入了什么方法，只靠原生侧日志看不全。
+ * 结果同时进 hilog（console → onConsole）和原生 track（cacheDir/battle_map_debug.log）。
+ */
+function probeBridge(tag) {
+  if (bridgeProbed) {
+    return;
+  }
+  bridgeProbed = true;
+  const native = window.BattleBridge || {};
+  const probe = {
+    tag,
+    hasBridge: Boolean(window.BattleBridge),
+    keys: Object.keys(native),
+    typeofCapture: typeof native.capturePage,
+    typeofSave: typeof native.saveImage,
+    typeofShare: typeof native.shareImage,
+    typeofGetMap: typeof native.getMap,
+    typeofTrack: typeof native.track,
+    bridgeMode: bridge.mode,
+    isNative: Boolean(bridge.isNative),
+    href: String(location.href).slice(0, 160)
+  };
+  console.info('[battle] battle_bridge_probe ' + JSON.stringify(probe));
+  bridge.track('battle_bridge_probe', probe);
+}
+
+function errorInfo(step, error) {
+  return {
+    step,
+    code: String(error?.code ?? ''),
+    name: String(error?.name ?? ''),
+    message: String(error?.message ?? error ?? ''),
+    stack: String(error?.stack ?? '').split('\n').slice(0, 2).join(' | ')
+  };
+}
+
+/** 保存/分享失败必须留下可追踪证据：console.error 进 hilog，track 进原生日志文件。 */
+function reportSaveError(step, error) {
+  const info = errorInfo(step, error);
+  console.error('[battle] battle_save_error ' + JSON.stringify(info));
+  bridge.track('battle_save_error', info);
+}
 
 function setStyle(style) {
   state.style = style;
@@ -101,17 +155,20 @@ function renderMap() {
   if (!state.battle.hasRing) {
     path.setAttribute('d', '');
     dashed.setAttribute('d', '');
+    mapClipPath.setAttribute('d', '');
     dots.replaceChildren();
     cross.replaceChildren();
     empty.hidden = false;
     return;
   }
   empty.hidden = true;
-  const { d, dots: points, center } = ringToSvg(state.battle.ring, 320, 142, 18);
+  const { d, dots: points, center } = ringToSvg(state.battle.ring, MAP_VIEW.width, MAP_VIEW.height, MAP_PAD);
   path.setAttribute('d', d);
   dashed.setAttribute('d', d);
+  // 裁切与描边共用同一条 d：底图只在领地轮廓里出现，边界严丝合缝。
+  mapClipPath.setAttribute('d', d);
   dots.replaceChildren(...points.map(([x, y]) => {
-    const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    const circle = document.createElementNS(SVG_NS, 'circle');
     circle.setAttribute('cx', String(x));
     circle.setAttribute('cy', String(y));
     circle.setAttribute('r', '2');
@@ -123,7 +180,7 @@ function renderMap() {
       [center.x - 4, center.y, center.x + 4, center.y],
       [center.x, center.y - 4, center.x, center.y + 4]
     ]) {
-      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      const line = document.createElementNS(SVG_NS, 'line');
       line.setAttribute('x1', String(x1));
       line.setAttribute('y1', String(y1));
       line.setAttribute('x2', String(x2));
@@ -133,19 +190,53 @@ function renderMap() {
   }
 }
 
-function renderMapPhoto() {
-  const url = state.mapImageUrl;
-  if (!url || !state.showMap) {
-    mapPhoto.hidden = true;
-    mapPhoto.style.backgroundImage = '';
-    mapSwitch.disabled = !url;
-    mapSwitch.setAttribute('aria-checked', String(state.showMap && Boolean(url)));
-    mapSwitch.classList.toggle('is-on', state.showMap && Boolean(url));
+/** 底图 <image> 与压暗层都是 SVG 节点，没有 .hidden，统一走 style.display。 */
+function showMapLayer(visible) {
+  const display = visible ? '' : 'none';
+  mapImage.style.display = display;
+  mapShade.style.display = display;
+}
+
+function clearMapImage() {
+  mapImage.removeAttribute('href');
+  mapImage.removeAttributeNS(XLINK_NS, 'href');
+}
+
+/** 轮廓画不出来时，开关旁给一句可读提示，别让用户对着灰开关猜。 */
+function renderMapHint(ringUsable) {
+  if (!mapHint) {
     return;
   }
-  mapPhoto.hidden = false;
-  mapPhoto.style.backgroundImage = `url("${url}")`;
-  mapSwitch.disabled = false;
+  setHidden(mapHint, ringUsable);
+}
+
+function renderMapPhoto() {
+  const url = typeof state.mapImageUrl === 'string' ? state.mapImageUrl.trim() : '';
+  const ring = state.battle?.ring ?? [];
+  const ringPoints = ring.length >= 3
+    ? ringToSvg(ring, MAP_VIEW.width, MAP_VIEW.height, MAP_PAD).points
+    : [];
+  // 可用性 = 有底图 && 轮廓画得出来（点数够、面积不为 0）；不是只看 url。
+  const usable = isMapPhotoUsable(url, ringPoints);
+  renderMapHint(isRingUsable(ringPoints));
+  const show = usable && state.showMap;
+  if (!show) {
+    showMapLayer(false);
+    clearMapImage();
+    mapSwitch.disabled = !usable;
+    mapSwitch.setAttribute('aria-checked', 'false');
+    mapSwitch.classList.toggle('is-on', false);
+    return;
+  }
+  const rect = placeMapImage(state.mapFrame, ringPoints, MAP_VIEW);
+  mapImage.setAttribute('x', rect.x.toFixed(2));
+  mapImage.setAttribute('y', rect.y.toFixed(2));
+  mapImage.setAttribute('width', rect.width.toFixed(2));
+  mapImage.setAttribute('height', rect.height.toFixed(2));
+  mapImage.setAttribute('href', url);
+  mapImage.setAttributeNS(XLINK_NS, 'xlink:href', url);
+  showMapLayer(true);
+  mapSwitch.disabled = !usable;
   mapSwitch.setAttribute('aria-checked', 'true');
   mapSwitch.classList.toggle('is-on', true);
 }
@@ -185,6 +276,7 @@ function showError(error) {
 }
 
 async function load() {
+  probeBridge('load');
   setHidden(byId('errorState'), true);
   setHidden(byId('loadingState'), false);
   card.setAttribute('aria-busy', 'true');
@@ -197,13 +289,23 @@ async function load() {
       try {
         const map = await bridge.getMap(state.battle.id);
         state.mapImageUrl = map?.imageUrl || map?.dataUrl || null;
+        state.mapFrame = normalizeMapFrame(map);
         renderMapPhoto();
+        bridge.track('battle_map_ready', {
+          territoryId: state.battle.id,
+          hasUrl: Boolean(state.mapImageUrl),
+          points: state.mapFrame.points.length,
+          width: state.mapFrame.width,
+          height: state.mapFrame.height
+        });
       } catch {
         state.mapImageUrl = null;
+        state.mapFrame = normalizeMapFrame(null);
         renderMapPhoto();
       }
     } else {
       state.mapImageUrl = state.battle.mapImageUrl;
+      state.mapFrame = normalizeMapFrame(null);
       renderMapPhoto();
     }
   } catch (error) {
@@ -226,30 +328,40 @@ async function save() {
   if (!state.battle) {
     return;
   }
+  probeBridge('save');
   setButtonBusy(saveBtn, true, '正在导出…');
-  console.log('[battle] save click');
   try {
     const result = await exportBattle({
       bridge,
       node: card,
       selector: '#battleCard',
       format: '3:4',
-      scale: 3
+      scale: 3,
+      fallbackLines: [
+        state.battle.name,
+        `${state.battle.areaKm2} km² · AREA SECURED`,
+        `${state.battle.sportName} · ${state.battle.dateText}`
+      ]
     });
-    console.log('[battle] export ok', result.dataUrl.length);
+    const mode = result?.mode || 'native-capture';
     await bridge.saveImage(result.dataUrl);
-    console.log('[battle] save ok');
-    toast('已保存到相册');
-    bridge.track('battle_save', { format: '3:4', territoryId: state.battle.id });
+    bridge.track('battle_save', { format: '3:4', mode, territoryId: state.battle.id });
+    if (mode === 'fallback-solid') {
+      // 容器没给截图能力时也要存得下东西，但必须让用户和日志都知道这是纯色降级。
+      toast('已保存（纯色卡面）', { tone: 'info' });
+    } else {
+      toast('已保存到相册');
+    }
   } catch (error) {
-    const reason = [error?.code, error?.message].filter(Boolean).join(' ') || '未知错误';
-    toast('保存失败：' + reason, { tone: 'error' });
+    reportSaveError('save', error);
+    toast(error?.code === 'EXPORT_NODE_MISSING' ? '卡面还没准备好' : '保存失败，请重试', { tone: 'error' });
   } finally {
     setButtonBusy(saveBtn, false);
   }
 }
 
 async function share() {
+  probeBridge('share');
   setButtonBusy(shareLink, true, '正在准备…');
   try {
     const result = await exportBattle({
@@ -257,10 +369,18 @@ async function share() {
       node: card,
       selector: '#battleCard',
       format: '3:4',
-      scale: 3
+      scale: 3,
+      fallbackLines: [
+        state.battle?.name ?? '圈地运动 · 战报',
+        `${state.battle?.areaKm2 ?? ''} km² · AREA SECURED`,
+        `${state.battle?.sportName ?? ''} · ${state.battle?.dateText ?? ''}`
+      ]
     });
+    const mode = result?.mode || 'native-capture';
     await bridge.shareImage(result.dataUrl, '我的圈地运动战报');
+    bridge.track('battle_share', { format: '3:4', mode, territoryId: state.battle?.id ?? '' });
   } catch (error) {
+    reportSaveError('share', error);
     toast('分享失败，请重试', { tone: 'error' });
   } finally {
     setButtonBusy(shareLink, false);

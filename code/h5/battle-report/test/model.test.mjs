@@ -4,25 +4,36 @@ import {
   pickOuterRing,
   ringToSvg,
   computePerimeterM,
+  formatHeldDays,
   hashSerial
 } from '../src/battle-model.js';
 import { getMockBattle } from '../src/mock-battle.js';
 
-const now = new Date('2026-12-08T01:41:00Z');
+// mock 的 acquiredAt 是相对「今天」生成的，所以 now 也由同一份数据推导：
+// 断言与运行日期无关，也不会随 mock 的 daysAgo(37) 漂移。
+const mockBattle = getMockBattle('T-0042-7A');
+const mockAcquiredMs = Date.parse(mockBattle.acquiredAt);
+const now = new Date(mockAcquiredMs + 37 * 86_400_000 + 3_600_000);
 
 // 1. 归一化：只取外环、面积不重算、编号可复现
-const battle = normalizeBattle(getMockBattle('T-0042-7A'), now);
+const battle = normalizeBattle(mockBattle, now);
 assert.equal(battle.name, '徐汇滨江');
 assert.equal(battle.areaKm2, '0.42');
 assert.equal(battle.areaExact, '420,000');
 assert.equal(battle.serial, '042');
 assert.equal(battle.code, 'T-0042-7A');
 assert.equal(battle.ghost, '42');
-assert.ok(battle.heldDays >= 36);
+assert.equal(battle.heldDays, 37, '成为主人 37 天零 1 小时 → 持有 37 天');
 assert.equal(battle.hasRing, true);
 assert.equal(battle.ring.length, 8);
 assert.ok(battle.perimeterM > 1000);
 assert.match(battle.coordinateText, /° N \/ .*° E/);
+
+// 1b. 持有天数只由入参决定：固定一对入参 → 固定结果，跟今天是哪天无关
+assert.equal(formatHeldDays('2026-11-01T01:41:00Z', new Date('2026-12-08T01:41:00Z')), 37);
+assert.equal(formatHeldDays('2026-12-08T01:41:00Z', new Date('2026-12-08T01:41:00Z')), 0);
+assert.equal(formatHeldDays('2026-12-09T00:00:00Z', new Date('2026-12-08T01:41:00Z')), 0, '未来时间不为负');
+assert.equal(formatHeldDays('not-a-date', now), 0);
 
 // 2. MultiPolygon 取面积最大的外环，且不把洞当外环
 const multi = {

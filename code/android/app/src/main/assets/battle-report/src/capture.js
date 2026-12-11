@@ -96,6 +96,64 @@ function createSvg(node, {
   `;
 }
 
+/**
+ * 纯色降级卡面：容器没有 capturePage / DOM 截图不可用时，也要保证能存下一张图。
+ * 只画卡面骨架（底、网格、边框、文字），不引用任何外部图片或字体文件。
+ */
+export async function solidCardPng({
+  width = 1080,
+  height = 1440,
+  background = '#070a08',
+  accent = '#c8ff4d',
+  lines = []
+} = {}) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d');
+  if (!context) {
+    throw Object.assign(new Error('纯色卡面不可用'), { code: 'FALLBACK_CANVAS_UNAVAILABLE' });
+  }
+  context.fillStyle = background;
+  context.fillRect(0, 0, width, height);
+
+  // 网格
+  context.strokeStyle = 'rgba(200, 255, 77, 0.10)';
+  context.lineWidth = 2;
+  const step = Math.round(width / 12);
+  for (let x = step; x < width; x += step) {
+    context.beginPath();
+    context.moveTo(x, 0);
+    context.lineTo(x, height);
+    context.stroke();
+  }
+  for (let y = step; y < height; y += step) {
+    context.beginPath();
+    context.moveTo(0, y);
+    context.lineTo(width, y);
+    context.stroke();
+  }
+
+  // 卡框
+  const pad = Math.round(width * 0.06);
+  context.strokeStyle = accent;
+  context.lineWidth = Math.max(2, Math.round(width * 0.004));
+  context.strokeRect(pad, pad, width - pad * 2, height - pad * 2);
+
+  context.fillStyle = accent;
+  context.textBaseline = 'top';
+  const [title = '圈地运动 · 战报', ...rest] = lines;
+  context.font = `700 ${Math.round(width * 0.075)}px sans-serif`;
+  context.fillText(String(title).slice(0, 16), pad * 2, pad * 2);
+  context.font = `400 ${Math.round(width * 0.036)}px sans-serif`;
+  rest.slice(0, 4).forEach((line, index) => {
+    context.fillText(String(line).slice(0, 32), pad * 2, pad * 2 + Math.round(width * 0.11) * (index + 1));
+  });
+  context.font = `400 ${Math.round(width * 0.028)}px sans-serif`;
+  context.fillText('纯色降级卡面 · 底图不可用', pad * 2, height - pad * 2 - Math.round(width * 0.03));
+  return canvas.toDataURL('image/png');
+}
+
 export async function nodeToPng(node, {
   cssWidth,
   cssHeight,

@@ -64,7 +64,7 @@ battle-report/
 
 - `areaM2` 是服务端结算面积，H5 **不重算**；`geometry` 只取面积最大外环，不画洞、不画轨迹点。
 - `revision` 是收口次数；`heldDays` 由 H5 按 `acquiredAt` 与当前时间算，仅展示。
-- `map.imageUrl` 是原生裁好的圈内地图；没有就只显示轮廓。
+- `map` 是原生给的圈内底图：`{ imageUrl, points, width, height }`。`points` 是「截图里领地轮廓」的归一化坐标（0..1，左上原点），H5 用它把截图里的轮廓 bbox 对齐到卡面轮廓 bbox（中心对齐、等比、溢出部分被 `clipPath` 裁掉）；`width/height` 是截图像素尺寸，用来算横纵比，缺失时按 `points` bbox 直接铺（兼容老容器）。没有 `map` 就只显示轮廓，开关置灰。
 
 ## Bridge
 
@@ -74,7 +74,7 @@ battle-report/
 | --- | --- | --- | --- |
 | `ready` | — | `{platform, containerVersion, safeArea, theme}` | 3s |
 | `battle.get` | `{territoryId}` | DTO | 8s |
-| `battle.map` | `{territoryId}` | `{imageUrl}` 或 `null` | 5s |
+| `battle.map` | `{territoryId}` | `{imageUrl, points, width, height}` 或 `null` | 5s |
 | `capture.export` | `{selector, rect, format, width, height, cssWidth, cssHeight, scale, background}` | `{dataUrl, width, height}` | 12s |
 | `save.image` | `{dataUrl}` | `{saved}` | 8s |
 | `share.image` | `{dataUrl, text}` | `{shared}` | 10s |

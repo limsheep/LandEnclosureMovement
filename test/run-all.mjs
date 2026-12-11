@@ -67,6 +67,18 @@ const SUITES = [
     args: ['test/visual/check.mjs', '--require-all']
   },
   {
+    name: 'h5-card',
+    title: '战报 H5 卡面单测（底图取景 / 质心对齐 / 模型归一化）',
+    cwd: ROOT,
+    args: ['--test', 'code/h5/battle-report/test/*.test.mjs']
+  },
+  {
+    name: 'h5-dist',
+    title: '战报 H5 三处副本一致（dist 重建 / 开关置灰 / 圈内裁切标记）',
+    cwd: ROOT,
+    args: ['test/check-battle-dist.mjs']
+  },
+  {
     name: 'cases',
     title: '用例映射（CASES.md ↔ 测试 ↔ 发布清单）',
     cwd: ROOT,
@@ -125,6 +137,11 @@ for (const suite of selected) {
   const durationMs = Date.now() - started;
   const output = `${result.stdout ?? ''}${result.stderr ?? ''}`;
   let pass = count(output, /# pass (\d+)/g);
+  // Node 18/20 的 --test 走 TAP 输出 `# pass`；Node 22+ 默认 spec 报告器输出 `ℹ pass`，
+  // 两种都认，避免每个套件都被算成 1 项、把真实用例数藏起来。
+  if (pass === 0) {
+    pass = count(output, /ℹ pass (\d+)/g);
+  }
   const fail = count(output, /# fail (\d+)/g);
   const ok = result.status === 0;
   if (ok && pass === 0) {

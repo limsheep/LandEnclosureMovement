@@ -237,6 +237,7 @@ img, svg { display: block; max-width: 100%; }
 .b-control { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); }
 .b-control__label { font-size: 13px; }
 .b-control__meta { margin-left: 8px; font-size: 10px; color: var(--faint); }
+.b-control__hint { display: block; margin-top: 2px; font-size: 10px; line-height: 1.5; color: var(--amber); }
 .b-switch {
   position: relative;
   width: 46px; height: 44px;

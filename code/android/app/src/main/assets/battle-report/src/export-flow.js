@@ -39,7 +39,8 @@ export async function exportBattle({
   selector,
   format = '3:4',
   scale = 3,
-  background = '#070a08'
+  background = '#070a08',
+  fallbackLines = []
 }) {
   const spec = FORMATS[format];
   if (!spec) {
@@ -68,6 +69,8 @@ export async function exportBattle({
     scale,
     background
   };
+  // 纯色降级卡面用的文字（容器没有 capturePage 时 bridge 会用它画出可保存的一张图）。
+  options.fallbackLines = fallbackLines;
 
   // 2.5 起战报在 Web 容器内直接生成图片；原生桥只负责保存/分享。
   options.node = node;
