@@ -5,6 +5,8 @@ import { systemShare } from '@kit.ShareKit';
 import { util } from '@kit.ArkTS';
 import { image } from '@kit.ImageKit';
 import { componentSnapshot } from '@kit.ArkUI';
+import { cryptoFramework } from '@kit.CryptoArchitectureKit';
+import BuildProfile from 'BuildProfile';
 import { BattleMapStore } from './BattleMapStore';
 import { Nav } from './Nav';
 import { Logger } from '../utils/Logger';
@@ -13,6 +15,10 @@ const TAG: string = 'BattleBridge';
 /** 战报导出与 Android/PRD 一致：1080×1440。 */
 const EXPORT_WIDTH: number = 1080;
 const EXPORT_HEIGHT: number = 1440;
+/** 仅 debug 构建默认开启：把最后一张导出图落成 verifier 可 cat/recv 的 base64 + meta。 */
+const DEBUG_DUMP_EXPORT: boolean = BuildProfile.DEBUG;
+const EXPORT_DUMP_B64: string = 'battle-shot-last.b64';
+const EXPORT_DUMP_META: string = 'battle-shot-last.meta.json';
 
 /** H5 传过来的导出/保存载荷。 */
 interface BattlePayload {
@@ -88,15 +94,20 @@ export class BattleBridge {
       const file = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
       const packer = image.createImagePacker();
       this.captureJob = packer.packToFile(snapshot, file.fd, { format: 'image/jpeg', quality: 65 })
-        .then(() => {
-          fs.closeSync(file);
+        .then(async () => {
           this.lastShotPath = path;
           Logger.info(TAG, 'capturePage file ' + path);
           this.debugLog('capturePage resized ' + finalInfo.size.width.toString() + 'x' +
             finalInfo.size.height.toString() + ' ' + path);
+          await this.dumpExportForVerify(file, path, finalInfo.size.width, finalInfo.size.height);
+          fs.closeSync(file);
         })
         .catch((error: Error) => {
-          fs.closeSync(file);
+          try {
+            fs.closeSync(file);
+          } catch (closeError) {
+            Logger.warn(TAG, 'capturePage close failed ' + JSON.stringify(closeError));
+          }
           Logger.warn(TAG, 'capturePage pack failed ' + JSON.stringify(error));
           this.debugLog('capturePage pack failed ' + JSON.stringify(error));
         });
@@ -106,6 +117,56 @@ export class BattleBridge {
       this.debugLog('capturePage failed ' + JSON.stringify(error));
       return '';
     }
+  }
+
+  /** 仅 debug：把同一份 JPEG 落成 base64 与 meta，方便 verifier hdc cat 后本地解码量尺寸。 */
+  private async dumpExportForVerify(file: fs.File, path: string, width: number, height: number): Promise<void> {
+    if (!DEBUG_DUMP_EXPORT) {
+      return;
+    }
+    if (AppStorage.get<boolean>('battleDumpExport') === false) {
+      return;
+    }
+    try {
+      const stat = fs.statSync(path);
+      const buffer = new ArrayBuffer(stat.size);
+      fs.readSync(file.fd, buffer, { offset: 0, length: stat.size });
+      const base64: string = new util.Base64Helper().encodeToStringSync(new Uint8Array(buffer));
+      const cacheDir: string = (this.context as common.UIAbilityContext).cacheDir;
+      const b64File = fs.openSync(cacheDir + '/' + EXPORT_DUMP_B64,
+        fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
+      fs.writeSync(b64File.fd, base64);
+      fs.closeSync(b64File);
+      const sha256: string = await this.sha256Hex(buffer);
+      const meta: string = JSON.stringify({
+        width: width,
+        height: height,
+        bytes: stat.size,
+        sha256: sha256,
+        format: 'jpeg',
+        quality: 65
+      });
+      const metaFile = fs.openSync(cacheDir + '/' + EXPORT_DUMP_META,
+        fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
+      fs.writeSync(metaFile.fd, meta);
+      fs.closeSync(metaFile);
+      Logger.info(TAG, 'capturePage dump ' + EXPORT_DUMP_META + ' ' + meta);
+      this.debugLog('capturePage dump ' + EXPORT_DUMP_B64 + ' bytes=' + stat.size.toString() +
+        ' sha256=' + sha256);
+    } catch (error) {
+      Logger.warn(TAG, 'capturePage dump failed ' + JSON.stringify(error));
+    }
+  }
+
+  private async sha256Hex(buffer: ArrayBuffer): Promise<string> {
+    const md = cryptoFramework.createMd('SHA256');
+    await md.update({ data: new Uint8Array(buffer) });
+    const digest = await md.digest();
+    let hex: string = '';
+    for (let i = 0; i < digest.data.length; i++) {
+      hex += digest.data[i].toString(16).padStart(2, '0');
+    }
+    return hex;
   }
 
   /** 页面就绪/底图更新后先在原生侧截好图，保存时 capturePage 只回短路径。 */
