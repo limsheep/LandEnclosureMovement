@@ -41,7 +41,23 @@ export class BattleBridge {
     this.snapshotProvider = provider;
   }
 
-  async capturePage(_options: string): Promise<string> {
+  private lastShotPath: string = '';
+
+  /** 提供给 H5 的同步方法：返回最近一次预截图的文件路径，避免异步桥不把返回值回传给 JS。 */
+  capturePage(): string {
+    return this.lastShotPath.length > 0 ? '@file:' + this.lastShotPath : '';
+  }
+
+  /** 页面就绪/底图更新后先在原生侧截好图，保存时 capturePage 只回短路径。 */
+  async precapture(): Promise<void> {
+    try {
+      await this.captureToCache('');
+    } catch (error) {
+      Logger.warn(TAG, 'precapture failed ' + JSON.stringify(error));
+    }
+  }
+
+  async captureToCache(_options: string): Promise<string> {
     this.debugLog('capturePage start opts=' + _options);
     Logger.info(TAG, 'capturePage start');
     // 页面侧用 UIContext.getComponentSnapshot() 取 Web 组件；全局 componentSnapshot 在部分版本不稳定。
@@ -87,9 +103,6 @@ export class BattleBridge {
     }
     const packer = image.createImagePacker();
     const buffer: ArrayBuffer = await packer.packing(snapshot, { format: 'image/jpeg', quality: 65 });
-    const base64: string = new util.Base64Helper().encodeToStringSync(new Uint8Array(buffer));
-    Logger.info(TAG, 'capturePage ok bytes=' + base64.length.toString() +
-      ' size=' + snapshot.getImageInfoSync().size.width.toString() + 'x' + snapshot.getImageInfoSync().size.height.toString());
     // 大字符串不过桥：像素直接落缓存文件，H5 只拿路径给 saveImage/shareImage。
     if (!this.context) {
       throw new Error('context missing');
@@ -98,6 +111,7 @@ export class BattleBridge {
     const file = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
     fs.writeSync(file.fd, buffer);
     fs.closeSync(file);
+    this.lastShotPath = path;
     Logger.info(TAG, 'capturePage file ' + path);
     this.debugLog('capturePage file ' + path + ' bytes=' + buffer.byteLength.toString());
     return '@file:' + path;
@@ -175,9 +189,20 @@ export class BattleBridge {
     Nav.pop();
   }
 
+  private precaptureTimer: number = -1;
+
   track(event: string, props: string): void {
     Logger.info(TAG, 'track ' + event + ' ' + props);
     this.debugLog('track ' + event + ' ' + props);
+    if (event === 'battle_view' || event === 'battle_map_ready') {
+      if (this.precaptureTimer >= 0) {
+        clearTimeout(this.precaptureTimer);
+      }
+      this.precaptureTimer = setTimeout(() => {
+        this.precaptureTimer = -1;
+        this.precapture();
+      }, 600);
+    }
   }
 
   /** 战报底图联调：日志会被地图 SDK 冲掉，关键结果另写 cache 文件。 */
@@ -193,6 +218,11 @@ export class BattleBridge {
     } catch (error) {
       Logger.warn(TAG, 'debugLog failed ' + JSON.stringify(error));
     }
+  }
+
+  /** 桥暴露探测结果落到 cache 文件，便于真机取证。 */
+  public logProxyProbe(line: string): void {
+    this.debugLog('proxy ' + line);
   }
 
   private async writeTempPng(dataUrl: string): Promise<string> {

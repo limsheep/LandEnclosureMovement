@@ -82,7 +82,7 @@ export struct BattleReportPage {
               object: this.bridge,
               name: 'BattleBridge',
               methodList: ['getBattle', 'getMap', 'capturePage', 'back', 'track', 'saveImage', 'shareImage'],
-              asyncMethodList: ['capturePage', 'saveImage', 'shareImage'],
+              asyncMethodList: ['saveImage', 'shareImage'],
               controller: this.controller
             })
             .onConsole((event: OnConsoleEvent) => {
@@ -91,6 +91,28 @@ export struct BattleReportPage {
             })
             .onPageEnd((event) => {
               Logger.info(TAG, 'page end ' + event.url);
+              Logger.info(TAG, 'proxy methodList=getBattle,getMap,capturePage,back,track,saveImage,shareImage ' +
+                'asyncMethodList=saveImage,shareImage');
+              this.bridge.logProxyProbe('pageEnd methodList=getBattle,getMap,capturePage,back,track,saveImage,shareImage ' +
+                'asyncMethodList=saveImage,shareImage');
+              setTimeout(() => {
+                this.bridge.precapture();
+              }, 1500);
+              this.controller.runJavaScript(
+                "JSON.stringify({" +
+                "capturePage: typeof (window.BattleBridge && window.BattleBridge.capturePage)," +
+                "saveImage: typeof (window.BattleBridge && window.BattleBridge.saveImage)," +
+                "getMap: typeof (window.BattleBridge && window.BattleBridge.getMap)," +
+                "getBattle: typeof (window.BattleBridge && window.BattleBridge.getBattle)," +
+                "keys: Object.keys(window.BattleBridge || {})" +
+                "})"
+              ).then((result: string) => {
+                Logger.info(TAG, 'proxy probe ' + result);
+                this.bridge.logProxyProbe('result ' + result);
+              }).catch((error: Error) => {
+                Logger.warn(TAG, 'proxy probe failed ' + JSON.stringify(error));
+                this.bridge.logProxyProbe('failed ' + JSON.stringify(error));
+              });
             })
             .backgroundColor('#070A08')
             .width('100%')
