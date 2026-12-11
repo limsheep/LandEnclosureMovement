@@ -38,6 +38,9 @@ import com.landenclosure.app.ui.components.EmptyState
 import com.landenclosure.app.ui.components.LoadingBlock
 import com.landenclosure.app.ui.components.tokens
 import com.landenclosure.app.ui.components.type
+import com.landenclosure.app.ui.map.BattleMapShot
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -121,7 +124,7 @@ private fun BattleWebView(context: Context, territory: Territory, onBack: () -> 
         }
         JsonObject(base + ("ring" to ringJson)).toString()
     }
-    val bridge = remember(territory) { BattleJsBridge(context, json, onBack) }
+    val bridge = remember(territory) { BattleJsBridge(context, territory, json, onBack) }
     AndroidView(
         modifier = Modifier.fillMaxSize(),
         factory = { ctx ->
@@ -145,18 +148,41 @@ private fun BattleWebView(context: Context, territory: Territory, onBack: () -> 
 
 private class BattleJsBridge(
     private val context: Context,
+    private val territory: Territory,
     private val territoryJson: String,
     private val onBack: () -> Unit
 ) {
     private val main = Handler(Looper.getMainLooper())
     var webView: WebView? = null
 
+    /** 同一次战报只出一次图；瓦片失败不缓存，H5 若重试仍可再取。 */
+    @Volatile
+    private var mapShotJson: String? = null
+
     @JavascriptInterface
     fun getBattle(id: String?): String = territoryJson
 
+    /**
+     * 圈内地图底图：与鸿蒙约定同一份契约 `{dataUrl,width,height,points}`。
+     * 桥方法运行在 WebView 的 JavaBridge 线程，允许阻塞；6s 内取不到就返回 null，
+     * H5 会回退 SIGNAL 轮廓并置灰开关，不阻断保存/分享（PRD BATTLE-H5PRO:172）。
+     */
     @JavascriptInterface
-    fun getMap(id: String?): String? = null
+    @Synchronized
+    fun getMap(id: String?): String? {
+        mapShotJson?.let { return it }
+        val json = runCatching {
+            runBlocking { withTimeoutOrNull(6_000) { BattleMapShot.render(territory) } }
+        }.getOrNull() ?: return null
+        mapShotJson = json
+        return json
+    }
 
+    /**
+     * 卡面截图：H5 给 CSS rect（见 export-flow.js），这里按 rect 裁出卡面后
+     * 统一归一到 1080×1440（PRD BATTLE-H5PRO 的 3:4 出图规格）。
+     * 保存到相册（saveImage）与系统分享（shareImage）都复用这份 dataUrl，尺寸天然一致。
+     */
     @JavascriptInterface
     fun capturePage(rectJson: String?): String? {
         val view = webView ?: return null
@@ -173,9 +199,11 @@ private class BattleJsBridge(
                 val w = ((rect?.optDouble("width", view.width.toDouble() / density) ?: (view.width.toDouble() / density)) * density).toInt().coerceAtLeast(1)
                 val h = ((rect?.optDouble("height", view.height.toDouble() / density) ?: (view.height.toDouble() / density)) * density).toInt().coerceAtLeast(1)
                 val crop = Bitmap.createBitmap(bitmap, x, y, w.coerceAtMost(bitmap.width - x), h.coerceAtMost(bitmap.height - y))
+                val shot = BattleExport.normalize(crop)
                 val out = ByteArrayOutputStream()
-                crop.compress(Bitmap.CompressFormat.PNG, 100, out)
+                shot.compress(Bitmap.CompressFormat.PNG, 100, out)
                 dataUrl = "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                shot.recycle()
                 if (crop !== bitmap) crop.recycle()
                 bitmap.recycle()
             } finally {

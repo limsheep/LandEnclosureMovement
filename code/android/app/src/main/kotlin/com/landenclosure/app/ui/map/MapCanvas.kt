@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -49,14 +50,20 @@ import com.landenclosure.app.data.Territory
 import com.landenclosure.app.ui.theme.LocalReducedMotion
 import com.landenclosure.app.ui.theme.LocalTokens
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import java.util.LinkedHashMap
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
 import kotlin.math.floor
 import kotlin.math.log2
 import kotlin.math.max
@@ -203,6 +210,60 @@ object TileStore {
         }
         return null
     }
+
+    /**
+     * 战报出图用的一次性可取瓦片：命中缓存立即返回，未命中最多两轮直连下载。
+     * 与 [get] 的后台预热不同，这里必须拿到结果（阻塞式桥方法在等）；失败返回 null 由调用方整体降级。
+     */
+    suspend fun fetchNow(z: Int, x: Int, y: Int, dark: Boolean): android.graphics.Bitmap? {
+        val key = "$z/$x/$y/${if (dark) "d" else "l"}"
+        synchronized(cache) { cache[key] }?.let { cached ->
+            return runCatching { cached.asAndroidBitmap() }.getOrNull()
+        }
+        for (attempt in 0..1) {
+            for (provider in candidates(dark)) {
+                val bitmap = download(provider, z, x, y) ?: continue
+                synchronized(cache) { cache[key] = bitmap.toComposeBitmap() }
+                if (dark) activeDark = provider else activeLight = provider
+                version.value += 1
+                noteSuccess(key)
+                return bitmap
+            }
+            if (attempt == 0) delay(150)
+        }
+        noteFailure(key)
+        return null
+    }
+
+    private suspend fun download(provider: Provider, z: Int, x: Int, y: Int): android.graphics.Bitmap? =
+        suspendCancellableCoroutine { continuation ->
+            val request = Request.Builder()
+                .url(urlOf(provider, z, x, y))
+                .header("User-Agent", "LandEnclosureAndroid/2.2 (territory running app)")
+                .build()
+            val call = client.newCall(request)
+            call.timeout().timeout(4, TimeUnit.SECONDS)
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: java.io.IOException) {
+                    if (continuation.isActive) continuation.resume(null)
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    val bitmap = try {
+                        response.use { result ->
+                            if (!result.isSuccessful) null
+                            else result.body?.bytes()?.let { bytes ->
+                                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                            }
+                        }
+                    } catch (_: Exception) {
+                        null
+                    }
+                    if (continuation.isActive) continuation.resume(bitmap)
+                }
+            })
+        }
 
     private suspend fun fetch(z: Int, x: Int, y: Int, dark: Boolean, key: String): Boolean {
         for (provider in candidates(dark)) {

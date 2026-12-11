@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { MAP_VIEW, normalizeMapFrame, placeMapImage } from '../src/battle-map.js';
+import { MAP_VIEW, normalizeMapFrame, placeMapImage, polygonArea, isRingUsable, isMapPhotoUsable } from '../src/battle-map.js';
 import { normalizeBattle, ringToSvg } from '../src/battle-model.js';
 import { getMockBattle } from '../src/mock-battle.js';
 
@@ -87,4 +87,20 @@ assert.ok(real.y <= ringBox.minY + 1e-6 && real.y + real.height >= ringBox.maxY 
 assert.ok(Math.abs((real.x + real.width / 2) - (ringBox.minX + ringBox.maxX) / 2) < 1e-6, '横向 bbox 中心对齐');
 assert.ok(Math.abs((real.y + real.height / 2) - (ringBox.minY + ringBox.maxY) / 2) < 1e-6, '纵向 bbox 中心对齐');
 
-console.log('battle-map: 6 groups passed');
+// 7. 开关可用性：地址非空 **且** 轮廓有效，三者缺一都算无效（t17）
+//    a) dataUrl 为空串：即使轮廓正常，也不该点亮开关。
+assert.equal(isMapPhotoUsable('', ringPts), false, '空 dataUrl 不可用');
+assert.equal(isMapPhotoUsable('   ', ringPts), false, '纯空白 dataUrl 不可用');
+//    b) points（卡面轮廓点）为空数组：url 有也不能点亮，否则裁切路径为空、底图会被拉满。
+assert.equal(isMapPhotoUsable('data:image/png;base64,AAAA', []), false, '空轮廓点不可用');
+assert.equal(isRingUsable([]), false);
+//    c) ring 点共线（面积为 0）：几何退化，同样不可用。
+const collinear = [[0, 0], [10, 10], [20, 20], [30, 30]];
+assert.equal(polygonArea(collinear), 0, '共线多边形面积为 0');
+assert.equal(isRingUsable(collinear), false, '共线轮廓不可用');
+assert.equal(isMapPhotoUsable('data:image/png;base64,AAAA', collinear), false, '共线轮廓不点亮开关');
+//    d) url + 有效轮廓：可用（正常路径）。
+assert.ok(polygonArea(ringPts) > 0);
+assert.equal(isMapPhotoUsable('data:image/png;base64,AAAA', ringPts), true, '有底图 + 有效轮廓可用');
+
+console.log('battle-map: 7 groups passed');
