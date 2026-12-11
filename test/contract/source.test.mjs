@@ -496,9 +496,15 @@ test('EXP-BATTLE-01 战报在 WebView 里渲染，导出 1080×1440 并可系统
   assert.ok(/methodList:\s*\[[^\]]*'capturePage'/.test(page), 'capturePage 走同步 methodList');
   assert.ok(!/asyncMethodList:\s*\[[^\]]*'capturePage'/.test(page),
     'capturePage 不能留在 asyncMethodList（返回值不回传）');
-  assert.ok(bridge.includes('lastShotPath') && /capturePage\(\):\s*string/.test(bridge),
-    'capturePage 同步返回最近一次预截图路径');
+  assert.ok(bridge.includes('lastShotPath') && /capturePage\(_options: string\):\s*string/.test(bridge),
+    'capturePage 同步接收 rect 并返回 @file 路径');
+  assert.ok(bridge.includes('getSync(') && bridge.includes('packToFile'), '截图/裁剪同步、打包异步');
   assert.ok(bridge.includes('precapture'), '页面就绪/底图更新后先预截图');
+  // 导出尺寸与 Android/PRD 对齐：1080×1440，不是设备密度推导出的 600 宽。
+  assert.ok(bridge.includes('const EXPORT_WIDTH: number = 1080') &&
+    bridge.includes('const EXPORT_HEIGHT: number = 1440'), '导出固定 1080×1440');
+  assert.ok(bridge.includes("'capturePage resized '"), '日志记录最终导出尺寸');
+  assert.ok(bridge.includes('packToFile') && bridge.includes('quality: 65'), 'JPEG q65 落盘');
   assert.ok(bridge.includes('systemShare.ShareController'), '走系统分享面板');
   assert.ok(bridge.includes('systemShare.SharedRecord'), '分享记录用 SharedRecord');
   // 分享类型跟随文件扩展名：jpg 用 general.jpg，png 用 general.png

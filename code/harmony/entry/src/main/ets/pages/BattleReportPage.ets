@@ -95,9 +95,6 @@ export struct BattleReportPage {
                 'asyncMethodList=saveImage,shareImage');
               this.bridge.logProxyProbe('pageEnd methodList=getBattle,getMap,capturePage,back,track,saveImage,shareImage ' +
                 'asyncMethodList=saveImage,shareImage');
-              setTimeout(() => {
-                this.bridge.precapture();
-              }, 1500);
               this.controller.runJavaScript(
                 "JSON.stringify({" +
                 "capturePage: typeof (window.BattleBridge && window.BattleBridge.capturePage)," +

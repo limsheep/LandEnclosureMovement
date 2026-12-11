@@ -10,6 +10,9 @@ import { Nav } from './Nav';
 import { Logger } from '../utils/Logger';
 
 const TAG: string = 'BattleBridge';
+/** 战报导出与 Android/PRD 一致：1080×1440。 */
+const EXPORT_WIDTH: number = 1080;
+const EXPORT_HEIGHT: number = 1440;
 
 /** H5 传过来的导出/保存载荷。 */
 interface BattlePayload {
@@ -42,10 +45,67 @@ export class BattleBridge {
   }
 
   private lastShotPath: string = '';
+  private captureJob: Promise<void> | null = null;
 
-  /** 提供给 H5 的同步方法：返回最近一次预截图的文件路径，避免异步桥不把返回值回传给 JS。 */
-  capturePage(): string {
-    return this.lastShotPath.length > 0 ? '@file:' + this.lastShotPath : '';
+  /**
+   * H5 同步调用：在导出瞬间按 rect 截 Web 组件，裁剪+等比缩放成 1080×1440，
+   * 像素落盘后只回 @file:path。截图/裁剪/缩放都是同步 API，打包异步但 saveImage 会等待。
+   */
+  capturePage(_options: string): string {
+    this.debugLog('capturePage start opts=' + _options);
+    try {
+      let rectX: number = 12;
+      let rectWidth: number = 335;
+      let rectHeight: number = 447;
+      try {
+        const rect = JSON.parse(_options) as Record<string, number>;
+        rectX = Math.max(0, Math.round(Number(rect.x) || rectX));
+        rectWidth = Math.max(1, Math.round(Number(rect.width) || rectWidth));
+        rectHeight = Math.max(1, Math.round(Number(rect.height) || rectHeight));
+      } catch (error) {
+        Logger.warn(TAG, 'capturePage rect parse failed, use card default ' + JSON.stringify(error));
+      }
+      const snapshot = componentSnapshot.getSync('battleWeb');
+      const info = snapshot.getImageInfoSync();
+      const scale: number = info.size.width / 360;
+      const x: number = Math.min(info.size.width - 1, Math.round(rectX * scale));
+      const w: number = Math.min(info.size.width - x, Math.round(rectWidth * scale));
+      const h: number = Math.min(info.size.height, Math.round(rectHeight * scale));
+      snapshot.cropSync({ x: x, y: 0, size: { width: w, height: h } });
+      const cropped = snapshot.getImageInfoSync();
+      // 圈内底图与轮廓来自同一张快照，整体缩放不会改变两者相对位置。
+      snapshot.scaleSync(EXPORT_WIDTH / cropped.size.width, EXPORT_HEIGHT / cropped.size.height);
+      const scaled = snapshot.getImageInfoSync();
+      if (scaled.size.width >= EXPORT_WIDTH && scaled.size.height >= EXPORT_HEIGHT) {
+        snapshot.cropSync({
+          x: Math.max(0, Math.round((scaled.size.width - EXPORT_WIDTH) / 2)),
+          y: Math.max(0, Math.round((scaled.size.height - EXPORT_HEIGHT) / 2)),
+          size: { width: EXPORT_WIDTH, height: EXPORT_HEIGHT }
+        });
+      }
+      const finalInfo = snapshot.getImageInfoSync();
+      const path: string = (this.context as common.UIAbilityContext).cacheDir + '/battle-shot-' + Date.now() + '.jpg';
+      const file = fs.openSync(path, fs.OpenMode.CREATE | fs.OpenMode.READ_WRITE | fs.OpenMode.TRUNC);
+      const packer = image.createImagePacker();
+      this.captureJob = packer.packToFile(snapshot, file.fd, { format: 'image/jpeg', quality: 65 })
+        .then(() => {
+          fs.closeSync(file);
+          this.lastShotPath = path;
+          Logger.info(TAG, 'capturePage file ' + path);
+          this.debugLog('capturePage resized ' + finalInfo.size.width.toString() + 'x' +
+            finalInfo.size.height.toString() + ' ' + path);
+        })
+        .catch((error: Error) => {
+          fs.closeSync(file);
+          Logger.warn(TAG, 'capturePage pack failed ' + JSON.stringify(error));
+          this.debugLog('capturePage pack failed ' + JSON.stringify(error));
+        });
+      return '@file:' + path;
+    } catch (error) {
+      Logger.warn(TAG, 'capturePage failed ' + JSON.stringify(error));
+      this.debugLog('capturePage failed ' + JSON.stringify(error));
+      return '';
+    }
   }
 
   /** 页面就绪/底图更新后先在原生侧截好图，保存时 capturePage 只回短路径。 */
@@ -189,20 +249,9 @@ export class BattleBridge {
     Nav.pop();
   }
 
-  private precaptureTimer: number = -1;
-
   track(event: string, props: string): void {
     Logger.info(TAG, 'track ' + event + ' ' + props);
     this.debugLog('track ' + event + ' ' + props);
-    if (event === 'battle_view' || event === 'battle_map_ready') {
-      if (this.precaptureTimer >= 0) {
-        clearTimeout(this.precaptureTimer);
-      }
-      this.precaptureTimer = setTimeout(() => {
-        this.precaptureTimer = -1;
-        this.precapture();
-      }, 600);
-    }
   }
 
   /** 战报底图联调：日志会被地图 SDK 冲掉，关键结果另写 cache 文件。 */
@@ -253,6 +302,13 @@ export class BattleBridge {
   }
 
   async saveImage(payload: string): Promise<string> {
+    if (this.captureJob !== null) {
+      try {
+        await this.captureJob;
+      } catch (error) {
+        Logger.warn(TAG, 'saveImage wait capture failed ' + JSON.stringify(error));
+      }
+    }
     const path: string = await this.resolveImagePath(payload);
     Logger.info(TAG, 'saveImage start path=' + path);
     try {
@@ -284,6 +340,13 @@ export class BattleBridge {
 
   async shareImage(payload: string): Promise<string> {
     try {
+      if (this.captureJob !== null) {
+        try {
+          await this.captureJob;
+        } catch (error) {
+          Logger.warn(TAG, 'shareImage wait capture failed ' + JSON.stringify(error));
+        }
+      }
       const parsed: BattlePayload = this.parsePayload(payload);
       const text: string = parsed.text ?? '';
       const path: string = await this.resolveImagePath(payload);
