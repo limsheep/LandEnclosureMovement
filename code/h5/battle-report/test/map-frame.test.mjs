@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { MAP_VIEW, normalizeMapFrame, placeMapImage, polygonArea, isRingUsable, isMapPhotoUsable } from '../src/battle-map.js';
+import {
+  MAP_VIEW, MAP_PHASE, MAP_TIMEOUT_MS, MAP_LOADING_GRACE_MS, MAP_HINT,
+  normalizeMapFrame, placeMapImage, polygonArea, isRingUsable, isMapPhotoUsable, resolveMapUi
+} from '../src/battle-map.js';
 import { normalizeBattle, ringToSvg } from '../src/battle-model.js';
 import { getMockBattle } from '../src/mock-battle.js';
 
@@ -103,4 +106,42 @@ assert.equal(isMapPhotoUsable('data:image/png;base64,AAAA', collinear), false, '
 assert.ok(polygonArea(ringPts) > 0);
 assert.equal(isMapPhotoUsable('data:image/png;base64,AAAA', ringPts), true, '有底图 + 有效轮廓可用');
 
-console.log('battle-map: 7 groups passed');
+// 8. 首帧三态：loading / ready / failed（t19）
+//    进页面时 getMap 还没回来，开关必须 disabled=true、显示加载态；ready 之后才允许点，
+//    且 aria-checked 严格跟 showMap（用户手动关过就保持关，不被自动打开）。
+const URL_OK = 'data:image/png;base64,AAAA';
+const loading = resolveMapUi({ phase: MAP_PHASE.loading, url: '', points: ringPts, showMap: true });
+assert.equal(loading.disabled, true, 'loading 时开关必须置灰');
+assert.equal(loading.showLoading, true, 'loading 时圈内要有加载态');
+assert.equal(loading.showImage, false, 'loading 时不画底图');
+assert.equal(loading.checked, false, 'loading 时 aria-checked 不能是 true');
+assert.equal(loading.hint, MAP_HINT.loading, 'loading 提示「正在读取底图…」');
+assert.equal(MAP_TIMEOUT_MS, 8000, '超时门限 8s');
+assert.equal(MAP_LOADING_GRACE_MS, 300, '缓存命中时首帧不闪骨架（300ms 静默窗口）');
+
+const idle = resolveMapUi({ phase: MAP_PHASE.idle, url: URL_OK, points: ringPts, showMap: true });
+assert.equal(idle.disabled, true, 'idle（战报未就绪）也必须置灰');
+
+const readyOn = resolveMapUi({ phase: MAP_PHASE.ready, url: URL_OK, points: ringPts, showMap: true });
+assert.equal(readyOn.disabled, false, 'ready 后开关可点');
+assert.equal(readyOn.checked, true, 'ready + showMap=true → 打开');
+assert.equal(readyOn.showImage, true);
+assert.equal(readyOn.showLoading, false, 'ready 后加载态消失');
+assert.equal(readyOn.hint, '');
+
+const readyOff = resolveMapUi({ phase: MAP_PHASE.ready, url: URL_OK, points: ringPts, showMap: false });
+assert.equal(readyOff.disabled, false, '用户关掉后仍可再点开');
+assert.equal(readyOff.checked, false, 'ready 不强制打开：checked 跟 showMap');
+assert.equal(readyOff.showImage, false);
+
+const failed = resolveMapUi({ phase: MAP_PHASE.failed, url: '', points: ringPts, showMap: true });
+assert.equal(failed.disabled, true, 'failed 时开关置灰');
+assert.equal(failed.hint, MAP_HINT.failed, 'failed 提示「这块地暂时取不到底图」');
+assert.equal(failed.retryable, true, 'failed 允许重试一次');
+assert.equal(failed.showLoading, false);
+
+const readyNoRing = resolveMapUi({ phase: MAP_PHASE.ready, url: URL_OK, points: [], showMap: true });
+assert.equal(readyNoRing.disabled, true, '没有轮廓时不可用');
+assert.equal(readyNoRing.hint, MAP_HINT.noRing);
+
+console.log('battle-map: 8 groups passed');

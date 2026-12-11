@@ -110,6 +110,62 @@ export function isMapPhotoUsable(url, points) {
 }
 
 /**
+ * 底图加载阶段。idle：战报还没拿到，开关不可交互；loading：getMap 在途；ready：有结果；
+ * failed：超时 / 异常 / 原生明确没给底图，允许用户重试一次。
+ */
+export const MAP_PHASE = Object.freeze({
+  idle: 'idle',
+  loading: 'loading',
+  ready: 'ready',
+  failed: 'failed'
+});
+
+/** getMap 的超时门限：安卓同步桥自带上限 6s，H5 再兜 8s，避免一直转圈。 */
+export const MAP_TIMEOUT_MS = 8000;
+
+/**
+ * 首帧静默窗口：原生给的是缓存图时 getMap 会很快回，这段时间先不闪骨架；
+ * 超过窗口还没回（首次拼接、未缓存）才切到 loading 骨架。
+ */
+export const MAP_LOADING_GRACE_MS = 300;
+
+export const MAP_HINT = Object.freeze({
+  loading: '正在读取底图…',
+  failed: '这块地暂时取不到底图',
+  noRing: '这块地没有轮廓，画不了圈内地图'
+});
+
+/**
+ * 开关 / 加载态 / 提示的唯一判定口：UI 只按这里的结果渲染。
+ * - idle、loading、failed 一律 disabled，绝不提前点亮开关（m01684 的 UX 缺口）。
+ * - ready 时 disabled=false，checked 严格跟 showMap 走，不强制打开。
+ */
+export function resolveMapUi({ phase, url, points, showMap }) {
+  const usable = isMapPhotoUsable(url, points);
+  if (phase === MAP_PHASE.idle) {
+    return { disabled: true, checked: false, showImage: false, showLoading: false, hint: '', retryable: false };
+  }
+  if (phase === MAP_PHASE.loading) {
+    return { disabled: true, checked: false, showImage: false, showLoading: true, hint: MAP_HINT.loading, retryable: false };
+  }
+  if (phase === MAP_PHASE.failed) {
+    return { disabled: true, checked: false, showImage: false, showLoading: false, hint: MAP_HINT.failed, retryable: isRingUsable(points) };
+  }
+  if (!usable) {
+    return {
+      disabled: true,
+      checked: false,
+      showImage: false,
+      showLoading: false,
+      hint: isRingUsable(points) ? MAP_HINT.failed : MAP_HINT.noRing,
+      retryable: false
+    };
+  }
+  const show = Boolean(showMap);
+  return { disabled: false, checked: show, showImage: show, showLoading: false, hint: '', retryable: false };
+}
+
+/**
  * 计算 <image> 的 x / y / width / height（卡面 viewBox 单位）。
  * ringPoints 为空（没有轮廓）时返回覆盖整块卡面的取景。
  */

@@ -97,6 +97,11 @@
           <div class="b-map-meta" id="bMapMeta">N 31.2° / E 121.4°</div>
           <div class="b-lock" id="bLock"><i></i> <span id="bLockText">TERRITORY LOCKED</span></div>
           <div class="b-map-empty" id="bMapEmpty" hidden>轮廓暂不可用</div>
+          <!-- 首帧底图还没到时不要留空白：给一个与卡面同风格的扫描态。 -->
+          <div class="b-map__loading" id="bMapLoading" hidden aria-live="polite">
+            <span class="b-map__loading-bar" aria-hidden="true"></span>
+            <span class="b-map__loading-text">正在读取底图…</span>
+          </div>
         </div>
 
         <div class="b-title-row">
@@ -143,8 +148,9 @@
           <span>
             <span class="b-control__label">圈内地图</span><span class="b-control__meta">用真实地图裁进领地轮廓</span>
             <span class="b-control__hint" id="mapHint" hidden>这块地没有轮廓，画不了圈内地图</span>
+            <button class="b-control__retry" id="mapRetryBtn" type="button" hidden>重试</button>
           </span>
-          <button class="b-switch" id="mapSwitch" type="button" role="switch" aria-checked="true" aria-label="圈内地图"></button>
+          <button class="b-switch" id="mapSwitch" type="button" role="switch" aria-checked="false" aria-label="圈内地图" disabled></button>
         </div>
         <div class="b-control">
           <span><span class="b-control__label">显示昵称 / 短号</span><span class="b-control__meta">关闭后显示「匿名跑者」</span></span>

@@ -291,7 +291,7 @@
     }
     async getMap(territoryId2) {
       try {
-        return await callMethod(this.native, "battle.map", { territoryId: territoryId2 }, 5e3);
+        return await callMethod(this.native, "battle.map", { territoryId: territoryId2 }, 8e3);
       } catch (error) {
         if (error.code === "BRIDGE_METHOD_MISSING") {
           return null;
@@ -918,6 +918,43 @@
     const href = typeof url === "string" ? url.trim() : "";
     return href.length > 0 && isRingUsable(points);
   }
+  var MAP_PHASE = Object.freeze({
+    idle: "idle",
+    loading: "loading",
+    ready: "ready",
+    failed: "failed"
+  });
+  var MAP_TIMEOUT_MS = 8e3;
+  var MAP_LOADING_GRACE_MS = 300;
+  var MAP_HINT = Object.freeze({
+    loading: "正在读取底图…",
+    failed: "这块地暂时取不到底图",
+    noRing: "这块地没有轮廓，画不了圈内地图"
+  });
+  function resolveMapUi({ phase, url, points, showMap }) {
+    const usable = isMapPhotoUsable(url, points);
+    if (phase === MAP_PHASE.idle) {
+      return { disabled: true, checked: false, showImage: false, showLoading: false, hint: "", retryable: false };
+    }
+    if (phase === MAP_PHASE.loading) {
+      return { disabled: true, checked: false, showImage: false, showLoading: true, hint: MAP_HINT.loading, retryable: false };
+    }
+    if (phase === MAP_PHASE.failed) {
+      return { disabled: true, checked: false, showImage: false, showLoading: false, hint: MAP_HINT.failed, retryable: isRingUsable(points) };
+    }
+    if (!usable) {
+      return {
+        disabled: true,
+        checked: false,
+        showImage: false,
+        showLoading: false,
+        hint: isRingUsable(points) ? MAP_HINT.failed : MAP_HINT.noRing,
+        retryable: false
+      };
+    }
+    const show = Boolean(showMap);
+    return { disabled: false, checked: show, showImage: show, showLoading: false, hint: "", retryable: false };
+  }
   function placeMapImage(frame, ringPoints, view = MAP_VIEW, cover = 1) {
     const safeFrame = normalizeMapFrame(frame);
     const ring = Array.isArray(ringPoints) && ringPoints.length >= 3 ? bounds(ringPoints) : { minX: 0, minY: 0, maxX: view.width, maxY: view.height, width: view.width, height: view.height, centerX: view.width / 2, centerY: view.height / 2 };
@@ -1018,6 +1055,8 @@
   var mapClipPath = byId("terrClipPath");
   var mapSwitch = byId("mapSwitch");
   var mapHint = byId("mapHint");
+  var mapLoading = byId("bMapLoading");
+  var mapRetryBtn = byId("mapRetryBtn");
   var nameSwitch = byId("nameSwitch");
   var saveBtn = byId("saveBtn");
   var shareLink = byId("shareLink");
@@ -1027,7 +1066,10 @@
     showMap: true,
     showName: true,
     mapImageUrl: null,
-    mapFrame: normalizeMapFrame(null)
+    mapFrame: normalizeMapFrame(null),
+    // idle → loading → ready / failed：开关与加载态都按这个阶段渲染，避免首帧就点亮。
+    mapPhase: MAP_PHASE.idle,
+    mapRetryUsed: false
   };
   var bridgeProbed = false;
   function probeBridge(tag) {
@@ -1174,26 +1216,30 @@
     mapImage.removeAttribute("href");
     mapImage.removeAttributeNS(XLINK_NS, "href");
   }
-  function renderMapHint(ringUsable) {
+  function renderMapHint(text) {
     if (!mapHint) {
       return;
     }
-    setHidden(mapHint, ringUsable);
+    setHidden(mapHint, !text);
+    if (text) {
+      mapHint.textContent = text;
+    }
   }
   function renderMapPhoto() {
     var _a, _b;
     const url = typeof state.mapImageUrl === "string" ? state.mapImageUrl.trim() : "";
     const ring = (_b = (_a = state.battle) == null ? void 0 : _a.ring) != null ? _b : [];
     const ringPoints = ring.length >= 3 ? ringToSvg(ring, MAP_VIEW.width, MAP_VIEW.height, MAP_PAD).points : [];
-    const usable = isMapPhotoUsable(url, ringPoints);
-    renderMapHint(isRingUsable(ringPoints));
-    const show = usable && state.showMap;
-    if (!show) {
+    const ui = resolveMapUi({ phase: state.mapPhase, url, points: ringPoints, showMap: state.showMap });
+    renderMapHint(ui.hint);
+    setHidden(mapLoading, !ui.showLoading);
+    setHidden(mapRetryBtn, !(ui.retryable && !state.mapRetryUsed));
+    mapSwitch.disabled = ui.disabled;
+    mapSwitch.setAttribute("aria-checked", String(ui.checked));
+    mapSwitch.classList.toggle("is-on", ui.checked);
+    if (!ui.showImage) {
       showMapLayer(false);
       clearMapImage();
-      mapSwitch.disabled = !usable;
-      mapSwitch.setAttribute("aria-checked", "false");
-      mapSwitch.classList.toggle("is-on", false);
       return;
     }
     const rect = placeMapImage(state.mapFrame, ringPoints, MAP_VIEW);
@@ -1204,9 +1250,94 @@
     mapImage.setAttribute("href", url);
     mapImage.setAttributeNS(XLINK_NS, "xlink:href", url);
     showMapLayer(true);
-    mapSwitch.disabled = !usable;
-    mapSwitch.setAttribute("aria-checked", "true");
-    mapSwitch.classList.toggle("is-on", true);
+  }
+  function withTimeout2(promise, ms) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        const error = new Error("MAP_TIMEOUT");
+        error.code = "MAP_TIMEOUT";
+        reject(error);
+      }, ms);
+      Promise.resolve(promise).then(
+        (value) => {
+          clearTimeout(timer);
+          resolve(value);
+        },
+        (error) => {
+          clearTimeout(timer);
+          reject(error);
+        }
+      );
+    });
+  }
+  function startMapLoad(isRetry = false) {
+    if (!state.battle) {
+      return;
+    }
+    state.mapPhase = MAP_PHASE.idle;
+    renderMapPhoto();
+    let settled = false;
+    let graceTimer = null;
+    if (isRetry) {
+      state.mapPhase = MAP_PHASE.loading;
+      renderMapPhoto();
+      bridge.track("battle_map_loading", { territoryId: state.battle.id, retry: true });
+    } else {
+      graceTimer = setTimeout(() => {
+        if (settled) {
+          return;
+        }
+        state.mapPhase = MAP_PHASE.loading;
+        renderMapPhoto();
+        bridge.track("battle_map_loading", { territoryId: state.battle.id, retry: false });
+      }, MAP_LOADING_GRACE_MS);
+    }
+    withTimeout2(bridge.getMap(state.battle.id), MAP_TIMEOUT_MS).then(
+      (map) => {
+        settled = true;
+        if (graceTimer) {
+          clearTimeout(graceTimer);
+        }
+        const url = typeof (map == null ? void 0 : map.imageUrl) === "string" && map.imageUrl.trim() ? map.imageUrl : typeof (map == null ? void 0 : map.dataUrl) === "string" && map.dataUrl.trim() ? map.dataUrl : null;
+        state.mapImageUrl = url;
+        state.mapFrame = normalizeMapFrame(map);
+        state.mapPhase = url ? MAP_PHASE.ready : MAP_PHASE.failed;
+        renderMapPhoto();
+        bridge.track(url ? "battle_map_ready" : "battle_map_failed", {
+          territoryId: state.battle.id,
+          reason: url ? "ok" : "empty",
+          hasUrl: Boolean(url),
+          points: state.mapFrame.points.length,
+          width: state.mapFrame.width,
+          height: state.mapFrame.height
+        });
+      },
+      (error) => {
+        var _a, _b;
+        settled = true;
+        if (graceTimer) {
+          clearTimeout(graceTimer);
+        }
+        state.mapImageUrl = null;
+        state.mapFrame = normalizeMapFrame(null);
+        state.mapPhase = MAP_PHASE.failed;
+        renderMapPhoto();
+        bridge.track("battle_map_failed", {
+          territoryId: state.battle.id,
+          reason: (error == null ? void 0 : error.code) === "MAP_TIMEOUT" ? "timeout" : "error",
+          message: String((_b = (_a = error == null ? void 0 : error.message) != null ? _a : error) != null ? _b : "")
+        });
+      }
+    );
+  }
+  function retryMap() {
+    var _a, _b;
+    if (state.mapRetryUsed || state.mapPhase !== MAP_PHASE.failed) {
+      return;
+    }
+    state.mapRetryUsed = true;
+    bridge.track("battle_map_retry", { territoryId: (_b = (_a = state.battle) == null ? void 0 : _a.id) != null ? _b : "" });
+    startMapLoad(true);
   }
   function render() {
     const { battle } = state;
@@ -1239,6 +1370,7 @@
   }
   async function load() {
     probeBridge("load");
+    state.mapRetryUsed = false;
     setHidden(byId("errorState"), true);
     setHidden(byId("loadingState"), false);
     card.setAttribute("aria-busy", "true");
@@ -1247,28 +1379,13 @@
       state.battle = normalizeBattle(raw);
       render();
       bridge.track("battle_view", { territoryId: state.battle.id, style: state.style });
-      if (!state.battle.mapImageUrl) {
-        try {
-          const map = await bridge.getMap(state.battle.id);
-          state.mapImageUrl = (map == null ? void 0 : map.imageUrl) || (map == null ? void 0 : map.dataUrl) || null;
-          state.mapFrame = normalizeMapFrame(map);
-          renderMapPhoto();
-          bridge.track("battle_map_ready", {
-            territoryId: state.battle.id,
-            hasUrl: Boolean(state.mapImageUrl),
-            points: state.mapFrame.points.length,
-            width: state.mapFrame.width,
-            height: state.mapFrame.height
-          });
-        } catch {
-          state.mapImageUrl = null;
-          state.mapFrame = normalizeMapFrame(null);
-          renderMapPhoto();
-        }
-      } else {
+      if (state.battle.mapImageUrl) {
         state.mapImageUrl = state.battle.mapImageUrl;
         state.mapFrame = normalizeMapFrame(null);
+        state.mapPhase = MAP_PHASE.ready;
         renderMapPhoto();
+      } else {
+        startMapLoad(false);
       }
     } catch (error) {
       if (isPreviewMode()) {
@@ -1276,6 +1393,7 @@
           const { getMockBattle: getMockBattle2 } = await Promise.resolve().then(() => (init_mock_battle(), mock_battle_exports));
           state.battle = normalizeBattle(getMockBattle2(territoryId));
           render();
+          startMapLoad(false);
           toast("预览数据", { tone: "info" });
           return;
         } catch {
@@ -1353,10 +1471,16 @@
       });
     }
     byId("mapSwitch").addEventListener("click", () => {
+      if (mapSwitch.disabled) {
+        return;
+      }
       state.showMap = !state.showMap;
       renderMapPhoto();
       bridge.track("battle_map_toggle", { on: state.showMap });
     });
+    if (mapRetryBtn) {
+      mapRetryBtn.addEventListener("click", retryMap);
+    }
     byId("nameSwitch").addEventListener("click", () => {
       state.showName = !state.showName;
       renderOwner();

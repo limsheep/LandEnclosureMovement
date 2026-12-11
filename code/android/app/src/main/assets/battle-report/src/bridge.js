@@ -65,7 +65,8 @@ class NativeBridge {
 
   async getMap(territoryId) {
     try {
-      return await callMethod(this.native, 'battle.map', { territoryId }, 5000);
+      // 与 H5 的 8s 兜底对齐：安卓桥内部 runBlocking 最长 6s，不能被更短的 JS 超时提前掐断。
+      return await callMethod(this.native, 'battle.map', { territoryId }, 8000);
     } catch (error) {
       if (error.code === 'BRIDGE_METHOD_MISSING') {
         return null;

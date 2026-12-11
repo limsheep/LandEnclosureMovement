@@ -1,7 +1,7 @@
 import { createBridge } from './bridge.js';
 import { exportBattle } from './export-flow.js';
 import { normalizeBattle, ringToSvg, formatSport, formatDate } from './battle-model.js';
-import { MAP_VIEW, normalizeMapFrame, placeMapImage, isMapPhotoUsable, isRingUsable } from './battle-map.js';
+import { MAP_VIEW, MAP_PHASE, MAP_TIMEOUT_MS, MAP_LOADING_GRACE_MS, normalizeMapFrame, placeMapImage, resolveMapUi } from './battle-map.js';
 import { byId, setText, setHidden, toast, setButtonBusy, formatClock, isPreviewMode } from './ui.js';
 
 const bridge = createBridge();
@@ -18,6 +18,8 @@ const mapShade = byId('bMapShade');
 const mapClipPath = byId('terrClipPath');
 const mapSwitch = byId('mapSwitch');
 const mapHint = byId('mapHint');
+const mapLoading = byId('bMapLoading');
+const mapRetryBtn = byId('mapRetryBtn');
 const nameSwitch = byId('nameSwitch');
 const saveBtn = byId('saveBtn');
 const shareLink = byId('shareLink');
@@ -28,7 +30,10 @@ const state = {
   showMap: true,
   showName: true,
   mapImageUrl: null,
-  mapFrame: normalizeMapFrame(null)
+  mapFrame: normalizeMapFrame(null),
+  // idle → loading → ready / failed：开关与加载态都按这个阶段渲染，避免首帧就点亮。
+  mapPhase: MAP_PHASE.idle,
+  mapRetryUsed: false
 };
 
 let bridgeProbed = false;
@@ -202,12 +207,15 @@ function clearMapImage() {
   mapImage.removeAttributeNS(XLINK_NS, 'href');
 }
 
-/** 轮廓画不出来时，开关旁给一句可读提示，别让用户对着灰开关猜。 */
-function renderMapHint(ringUsable) {
+/** 开关旁的一句可读提示：加载中 / 取不到底图 / 没有轮廓，别让用户对着灰开关猜。 */
+function renderMapHint(text) {
   if (!mapHint) {
     return;
   }
-  setHidden(mapHint, ringUsable);
+  setHidden(mapHint, !text);
+  if (text) {
+    mapHint.textContent = text;
+  }
 }
 
 function renderMapPhoto() {
@@ -216,16 +224,18 @@ function renderMapPhoto() {
   const ringPoints = ring.length >= 3
     ? ringToSvg(ring, MAP_VIEW.width, MAP_VIEW.height, MAP_PAD).points
     : [];
-  // 可用性 = 有底图 && 轮廓画得出来（点数够、面积不为 0）；不是只看 url。
-  const usable = isMapPhotoUsable(url, ringPoints);
-  renderMapHint(isRingUsable(ringPoints));
-  const show = usable && state.showMap;
-  if (!show) {
+  const ui = resolveMapUi({ phase: state.mapPhase, url, points: ringPoints, showMap: state.showMap });
+
+  renderMapHint(ui.hint);
+  setHidden(mapLoading, !ui.showLoading);
+  setHidden(mapRetryBtn, !(ui.retryable && !state.mapRetryUsed));
+  mapSwitch.disabled = ui.disabled;
+  mapSwitch.setAttribute('aria-checked', String(ui.checked));
+  mapSwitch.classList.toggle('is-on', ui.checked);
+
+  if (!ui.showImage) {
     showMapLayer(false);
     clearMapImage();
-    mapSwitch.disabled = !usable;
-    mapSwitch.setAttribute('aria-checked', 'false');
-    mapSwitch.classList.toggle('is-on', false);
     return;
   }
   const rect = placeMapImage(state.mapFrame, ringPoints, MAP_VIEW);
@@ -236,9 +246,94 @@ function renderMapPhoto() {
   mapImage.setAttribute('href', url);
   mapImage.setAttributeNS(XLINK_NS, 'xlink:href', url);
   showMapLayer(true);
-  mapSwitch.disabled = !usable;
-  mapSwitch.setAttribute('aria-checked', 'true');
-  mapSwitch.classList.toggle('is-on', true);
+}
+
+/** getMap 可能永远 pending（安卓同步桥最长 6s），H5 再超时就转 failed，允许重试一次。 */
+function withTimeout(promise, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      const error = new Error('MAP_TIMEOUT');
+      error.code = 'MAP_TIMEOUT';
+      reject(error);
+    }, ms);
+    Promise.resolve(promise).then(
+      (value) => { clearTimeout(timer); resolve(value); },
+      (error) => { clearTimeout(timer); reject(error); }
+    );
+  });
+}
+
+function startMapLoad(isRetry = false) {
+  if (!state.battle) {
+    return;
+  }
+  // 缓存命中时 getMap 很快回，首帧保持静默（开关仍置灰），避免骨架闪一下；
+  // 首次拼接未缓存才在 grace 之后切到 loading 骨架。重试则立即给加载反馈。
+  state.mapPhase = MAP_PHASE.idle;
+  renderMapPhoto();
+  let settled = false;
+  let graceTimer = null;
+  if (isRetry) {
+    state.mapPhase = MAP_PHASE.loading;
+    renderMapPhoto();
+    bridge.track('battle_map_loading', { territoryId: state.battle.id, retry: true });
+  } else {
+    graceTimer = setTimeout(() => {
+      if (settled) {
+        return;
+      }
+      state.mapPhase = MAP_PHASE.loading;
+      renderMapPhoto();
+      bridge.track('battle_map_loading', { territoryId: state.battle.id, retry: false });
+    }, MAP_LOADING_GRACE_MS);
+  }
+  withTimeout(bridge.getMap(state.battle.id), MAP_TIMEOUT_MS).then(
+    (map) => {
+      settled = true;
+      if (graceTimer) {
+        clearTimeout(graceTimer);
+      }
+      const url = typeof map?.imageUrl === 'string' && map.imageUrl.trim()
+        ? map.imageUrl
+        : (typeof map?.dataUrl === 'string' && map.dataUrl.trim() ? map.dataUrl : null);
+      state.mapImageUrl = url;
+      state.mapFrame = normalizeMapFrame(map);
+      state.mapPhase = url ? MAP_PHASE.ready : MAP_PHASE.failed;
+      renderMapPhoto();
+      bridge.track(url ? 'battle_map_ready' : 'battle_map_failed', {
+        territoryId: state.battle.id,
+        reason: url ? 'ok' : 'empty',
+        hasUrl: Boolean(url),
+        points: state.mapFrame.points.length,
+        width: state.mapFrame.width,
+        height: state.mapFrame.height
+      });
+    },
+    (error) => {
+      settled = true;
+      if (graceTimer) {
+        clearTimeout(graceTimer);
+      }
+      state.mapImageUrl = null;
+      state.mapFrame = normalizeMapFrame(null);
+      state.mapPhase = MAP_PHASE.failed;
+      renderMapPhoto();
+      bridge.track('battle_map_failed', {
+        territoryId: state.battle.id,
+        reason: error?.code === 'MAP_TIMEOUT' ? 'timeout' : 'error',
+        message: String(error?.message ?? error ?? '')
+      });
+    }
+  );
+}
+
+function retryMap() {
+  if (state.mapRetryUsed || state.mapPhase !== MAP_PHASE.failed) {
+    return;
+  }
+  state.mapRetryUsed = true;
+  bridge.track('battle_map_retry', { territoryId: state.battle?.id ?? '' });
+  startMapLoad(true);
 }
 
 function render() {
@@ -277,6 +372,7 @@ function showError(error) {
 
 async function load() {
   probeBridge('load');
+  state.mapRetryUsed = false;
   setHidden(byId('errorState'), true);
   setHidden(byId('loadingState'), false);
   card.setAttribute('aria-busy', 'true');
@@ -285,28 +381,14 @@ async function load() {
     state.battle = normalizeBattle(raw);
     render();
     bridge.track('battle_view', { territoryId: state.battle.id, style: state.style });
-    if (!state.battle.mapImageUrl) {
-      try {
-        const map = await bridge.getMap(state.battle.id);
-        state.mapImageUrl = map?.imageUrl || map?.dataUrl || null;
-        state.mapFrame = normalizeMapFrame(map);
-        renderMapPhoto();
-        bridge.track('battle_map_ready', {
-          territoryId: state.battle.id,
-          hasUrl: Boolean(state.mapImageUrl),
-          points: state.mapFrame.points.length,
-          width: state.mapFrame.width,
-          height: state.mapFrame.height
-        });
-      } catch {
-        state.mapImageUrl = null;
-        state.mapFrame = normalizeMapFrame(null);
-        renderMapPhoto();
-      }
-    } else {
+    if (state.battle.mapImageUrl) {
       state.mapImageUrl = state.battle.mapImageUrl;
       state.mapFrame = normalizeMapFrame(null);
+      state.mapPhase = MAP_PHASE.ready;
       renderMapPhoto();
+    } else {
+      // 首帧先进入 loading 态：开关置灰 + 圈内加载动画，不再出现「开关已亮但圈内空白」。
+      startMapLoad(false);
     }
   } catch (error) {
     if (isPreviewMode()) {
@@ -314,6 +396,7 @@ async function load() {
         const { getMockBattle } = await import('./mock-battle.js');
         state.battle = normalizeBattle(getMockBattle(territoryId));
         render();
+        startMapLoad(false);
         toast('预览数据', { tone: 'info' });
         return;
       } catch {
@@ -394,10 +477,16 @@ function bind() {
     });
   }
   byId('mapSwitch').addEventListener('click', () => {
+    if (mapSwitch.disabled) {
+      return;
+    }
     state.showMap = !state.showMap;
     renderMapPhoto();
     bridge.track('battle_map_toggle', { on: state.showMap });
   });
+  if (mapRetryBtn) {
+    mapRetryBtn.addEventListener('click', retryMap);
+  }
   byId('nameSwitch').addEventListener('click', () => {
     state.showName = !state.showName;
     renderOwner();

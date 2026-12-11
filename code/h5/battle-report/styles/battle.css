@@ -238,6 +238,29 @@ img, svg { display: block; max-width: 100%; }
 .b-control__label { font-size: 13px; }
 .b-control__meta { margin-left: 8px; font-size: 10px; color: var(--faint); }
 .b-control__hint { display: block; margin-top: 2px; font-size: 10px; line-height: 1.5; color: var(--amber); }
+.b-control__retry { margin-top: 2px; padding: 0; border: 0; background: none; font: inherit; font-size: 10px; line-height: 1.5; color: var(--signal); text-decoration: underline; cursor: pointer; }
+
+/* 圈内底图加载态：和卡面同一套 signal 视觉，不出现纯白/空白块。 */
+.b-map__loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  background-image: linear-gradient(90deg, rgba(200, 255, 77, 0.03), rgba(200, 255, 77, 0.12), rgba(200, 255, 77, 0.03));
+  background-size: 200% 100%;
+  animation: b-map-scan 1.6s linear infinite;
+}
+.b-map__loading-bar { width: 18px; height: 1px; background: var(--signal); box-shadow: 0 0 6px var(--signal); }
+@keyframes b-map-scan {
+  from { background-position: 0 0; }
+  to { background-position: -200% 0; }
+}
 .b-switch {
   position: relative;
   width: 46px; height: 44px;
@@ -356,6 +379,6 @@ img, svg { display: block; max-width: 100%; }
   .b-area { font-size: 48px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .b-scan, .b-lock i, .b-territory .b-route { animation: none; }
+  .b-scan, .b-lock i, .b-territory .b-route, .b-map__loading { animation: none; }
   .b-switch::before, .b-switch::after { transition: none; }
 }
