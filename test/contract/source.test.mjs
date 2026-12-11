@@ -493,7 +493,8 @@ test('EXP-BATTLE-01 战报在 WebView 里渲染，导出 1080×1440 并可系统
   assert.ok(bridge.includes('capturePage'), '导出走原生截图');
   assert.ok(bridge.includes('systemShare.ShareController'), '走系统分享面板');
   assert.ok(bridge.includes('systemShare.SharedRecord'), '分享记录用 SharedRecord');
-  assert.ok(bridge.includes("utd: 'general.png'"), '分享类型是 PNG');
+  // 分享类型跟随文件扩展名：jpg 用 general.jpg，png 用 general.png
+  assert.ok(bridge.includes("isJpeg ? 'general.jpg' : 'general.png'"), '分享类型跟随导出格式');
   const exportFlow = fs.readFileSync(
     path.join(RESOURCES_DIR, 'rawfile', 'battle-report', 'src', 'export-flow.js'), 'utf8');
   assert.ok(exportFlow.includes('width: 1080') && exportFlow.includes('height: 1440'),
